@@ -28,7 +28,8 @@ M2 on its own branch, starting with tasks 1, 3 and 5.
 - The view is a chase camera behind the tank. It replaced the fixed isometric view.
 - The mouse moves the aim left and right for now, and up and down later.
 - All driving is relative to the tank, not the map or screen.
-- Enemy tanks use the same tank graphic as the player, in green, with a small health bar above each one.
+- The tank is a 3D model based on Andy's pixel-art reference image: steel gray with a pixel camouflage pattern.
+- Enemy tanks use the same model for now, in green, with a small health bar above each one. Other tank looks come later.
 - Multiple, varied, hand-made maps.
 - Power-ups placed randomly around the map: speed, shield, power, fire rate, and others to be decided.
 - A drone hovers within a short range of the player. It discovers map features and locates enemies.
@@ -40,7 +41,7 @@ Confirmed by Andy:
 
 | Area | Decision |
 |---|---|
-| Rendering | 3D world with placeholder shapes, perspective chase camera |
+| Rendering | 3D world, perspective chase camera. The tank is `TankHull.tscn` and `TankTurret.tscn`, painted by `art/tank_paint.tres`, or `tank_paint_enemy.tres` for enemies. Everything else is placeholder shapes |
 | Enemies (M2) | One type, three on `basic.txt`, always visible |
 | Hits to destroy | Player 5, enemies 3, no healing in M2 |
 | Friendly fire | Enemy shells stop at other enemies but do no damage |
@@ -71,7 +72,7 @@ Use the proposals above until these are answered.
 
 1. Is the drone automatic, or directly steered? Can enemies shoot it down? (M3)
 2. Does the game pause while the overhead map is open? (M4)
-3. What is the art style: realistic, low-poly or stylized? (M7)
+3. What style should the maps and effects have, now that the tank is low-poly with a pixel pattern? (M7)
 4. Which power-ups should there be, including an aiming one, and how should each work? (M5)
 
 To revisit later: other options for aiming. For now there is no crosshair and the turret shows the aim (2026-12-24).

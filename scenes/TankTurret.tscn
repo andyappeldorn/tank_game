@@ -1,0 +1,117 @@
+[gd_scene load_steps=13 format=3]
+
+[ext_resource type="Material" path="res://art/tank_dark.tres" id="dark"]
+[ext_resource type="Material" path="res://art/tank_paint.tres" id="paint"]
+
+[sub_resource type="CylinderMesh" id="mesh_1"]
+material = ExtResource("paint")
+top_radius = 0.34
+bottom_radius = 0.38
+height = 0.25
+radial_segments = 12
+rings = 1
+
+[sub_resource type="BoxMesh" id="mesh_2"]
+material = ExtResource("paint")
+size = Vector3(0.56, 0.22, 0.3)
+
+[sub_resource type="BoxMesh" id="mesh_3"]
+material = ExtResource("paint")
+size = Vector3(0.46, 0.17, 0.1)
+
+[sub_resource type="CylinderMesh" id="mesh_4"]
+material = ExtResource("paint")
+top_radius = 0.065
+bottom_radius = 0.075
+height = 0.2
+radial_segments = 12
+rings = 1
+
+[sub_resource type="CylinderMesh" id="mesh_5"]
+material = ExtResource("paint")
+top_radius = 0.04
+bottom_radius = 0.05
+height = 0.5
+radial_segments = 12
+rings = 1
+
+[sub_resource type="CylinderMesh" id="mesh_6"]
+material = ExtResource("dark")
+top_radius = 0.068
+bottom_radius = 0.068
+height = 0.13
+radial_segments = 12
+rings = 1
+
+[sub_resource type="CylinderMesh" id="mesh_7"]
+material = ExtResource("paint")
+top_radius = 0.11
+bottom_radius = 0.12
+height = 0.1
+radial_segments = 12
+rings = 1
+
+[sub_resource type="CylinderMesh" id="mesh_8"]
+material = ExtResource("dark")
+top_radius = 0.08
+bottom_radius = 0.08
+height = 0.02
+radial_segments = 12
+rings = 1
+
+[sub_resource type="CylinderMesh" id="mesh_9"]
+material = ExtResource("paint")
+top_radius = 0.085
+bottom_radius = 0.085
+height = 0.03
+radial_segments = 12
+rings = 1
+
+[sub_resource type="BoxMesh" id="mesh_10"]
+material = ExtResource("paint")
+size = Vector3(0.44, 0.16, 0.14)
+
+[node name="TankTurret" type="Node3D"]
+
+[node name="Body" type="MeshInstance3D" parent="."]
+position = Vector3(0, -0.075, 0.04)
+mesh = SubResource("mesh_1")
+
+[node name="Cheeks" type="MeshInstance3D" parent="."]
+position = Vector3(0, -0.075, -0.2)
+mesh = SubResource("mesh_2")
+
+[node name="Mantlet" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0, -0.39)
+mesh = SubResource("mesh_3")
+
+[node name="Sleeve" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0, -0.52)
+rotation_degrees = Vector3(-90, 0, 0)
+mesh = SubResource("mesh_4")
+
+[node name="Barrel" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0, -0.83)
+rotation_degrees = Vector3(-90, 0, 0)
+mesh = SubResource("mesh_5")
+
+[node name="MuzzleBrake" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0, -1.135)
+rotation_degrees = Vector3(-90, 0, 0)
+mesh = SubResource("mesh_6")
+
+[node name="Cupola" type="MeshInstance3D" parent="."]
+position = Vector3(-0.15, 0.09, 0.12)
+mesh = SubResource("mesh_7")
+
+[node name="CupolaHatch" type="MeshInstance3D" parent="."]
+position = Vector3(-0.15, 0.15, 0.12)
+mesh = SubResource("mesh_8")
+
+[node name="LoaderHatch" type="MeshInstance3D" parent="."]
+position = Vector3(0.15, 0.06, 0.06)
+mesh = SubResource("mesh_9")
+
+[node name="StowageBox" type="MeshInstance3D" parent="."]
+position = Vector3(0, -0.06, 0.45)
+mesh = SubResource("mesh_10")

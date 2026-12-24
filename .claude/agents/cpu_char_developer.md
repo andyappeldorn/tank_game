@@ -18,7 +18,7 @@ Maps and spawn cells belong to `map-developer`. Player driving, shells and the c
 
 Do not change these unless Andy asks:
 
-- Enemies use the player's tank graphic in bright green, so they stand out from the dull green ground.
+- Enemies use the player's tank model for now, painted with `art/tank_paint_enemy.tres`, a green that stands out from the ground. Other looks come later, so keep the model easy to swap.
 - Each enemy has a small health bar above it. The bar faces the camera, stays level as the tank turns and shrinks with each hit.
 - The player takes 5 hits and enemies take 3, with no healing in M2.
 - Enemy shells stop at other enemies but do no damage to them.
