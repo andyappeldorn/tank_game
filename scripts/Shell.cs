@@ -1,19 +1,31 @@
 using Godot;
+using TankGame.Core;
 
 namespace TankGame;
 
-/// <summary>Flies straight until it hits a wall or tank, or its lifetime runs out.</summary>
+/// <summary>
+/// Flies along the barrel's direction, falling with gravity, until it hits a wall, a tank or the ground,
+/// or its lifetime runs out. Speed, gravity and damage belong to each shell and are read at launch.
+/// </summary>
 public partial class Shell : Node3D
 {
     /// <summary>Emitted when the shell strikes something, but not when it runs out of range. Metal is a tank or target.</summary>
     [Signal] public delegate void StruckEventHandler(Vector3 position, bool metal);
 
     [Export] public float Speed { get; set; } = 22f;
+
+    /// <summary>Downward pull in m/s². Zero flies straight.</summary>
+    [Export(PropertyHint.Range, "0,30,0.1,or_greater")] public float Gravity { get; set; }
+
     [Export] public int Damage { get; set; } = 1;
     [Export] public float LifetimeSeconds { get; set; } = 3f;
     [Export(PropertyHint.Layers3DPhysics)] public uint HitMask { get; set; } = 0b101; // walls, tanks
 
-    private Vector3 _direction;
+    /// <summary>World height of the ground, which has no collision body. It counts as level and endless.</summary>
+    [Export] public float GroundHeight { get; set; }
+
+    private Vector3 _velocity;
+    private float _gravity;
     private Vector3 _sweepStart;
     private Hit _hit;
     private Godot.Collections.Array<Rid> _ignored = [];
@@ -27,15 +39,23 @@ public partial class Shell : Node3D
         GlobalPosition = muzzle;
         ResetPhysicsInterpolation();
         _sweepStart = pivot;
-        _direction = pivot.DirectionTo(muzzle);
+        _velocity = pivot.DirectionTo(muzzle) * Speed;
+        _gravity = Gravity;
         _ignored = [shooter.GetRid()];
         _hit = new Hit(Damage, shooter.Team, pivot);
     }
 
     public override void _PhysicsProcess(double delta)
     {
-        Vector3 next = GlobalPosition + _direction * Speed * (float)delta;
+        Vector3 next = PositionAfter((float)delta);
+        bool lands = TryFindLanding(delta, out Vector3 landing);
+        if (lands)
+        {
+            next = landing;
+        }
+
         using var query = PhysicsRayQueryParameters3D.Create(_sweepStart, next, HitMask, _ignored);
+        query.HitFromInside = true; // a tank may have driven over the shell since the last tick
         using Godot.Collections.Dictionary hit = GetWorld3D().DirectSpaceState.IntersectRay(query);
 
         LifetimeSeconds -= (float)delta;
@@ -45,8 +65,12 @@ public partial class Shell : Node3D
             EmitSignal(SignalName.Struck, hit["position"], target is not null);
             target?.TakeHit(_hit);
         }
+        else if (lands)
+        {
+            EmitSignal(SignalName.Struck, landing, false);
+        }
 
-        if (hit.Count > 0 || LifetimeSeconds <= 0f)
+        if (hit.Count > 0 || lands || LifetimeSeconds <= 0f)
         {
             QueueFree();
             return;
@@ -54,5 +78,33 @@ public partial class Shell : Node3D
 
         GlobalPosition = next;
         _sweepStart = next;
+        _velocity.Y -= _gravity * (float)delta;
+    }
+
+    private Vector3 PositionAfter(float seconds)
+    {
+        Vector3 position = GlobalPosition + _velocity * seconds;
+        position.Y -= (float)ShellFlight.Drop(_gravity, seconds);
+        return position;
+    }
+
+    /// <summary>Finds where the shell meets the ground, if it does so within the given time.</summary>
+    private bool TryFindLanding(double seconds, out Vector3 landing)
+    {
+        landing = default;
+        float height = GlobalPosition.Y - GroundHeight;
+        double landingTime = ShellFlight.SecondsToGround(height, _velocity.Y, _gravity);
+        if (landingTime > seconds)
+        {
+            return false;
+        }
+
+        // A barrel dipped into the ground starts the shell below it, so the ground is met inside the barrel.
+        float pivotHeight = _sweepStart.Y - GroundHeight;
+        landing = height < 0f && pivotHeight > 0f
+            ? _sweepStart.Lerp(GlobalPosition, pivotHeight / (pivotHeight - height))
+            : PositionAfter((float)landingTime);
+        landing.Y = GroundHeight;
+        return true;
     }
 }
