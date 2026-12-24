@@ -11,11 +11,16 @@ namespace TankGame.Tests;
 public class MapFilesTests
 {
     private const float TankRadius = 0.4f; // cells: 0.8 m on a 2 m cell
+    private const int MaxSize = 32; // cells
 
     private static readonly string Folder = Path.Combine(AppContext.BaseDirectory, "maps");
 
     public static TheoryData<string> MapNames =>
         new(Directory.GetFiles(Folder, "*.txt").Select(path => Path.GetFileName(path)));
+
+    /// <summary>Every map except the practice range.</summary>
+    public static TheoryData<string> CombatMapNames =>
+        new(Directory.GetFiles(Folder, "*.txt").Select(path => Path.GetFileName(path)).Where(name => name != "range.txt"));
 
     [Theory]
     [MemberData(nameof(MapNames))]
@@ -76,6 +81,42 @@ public class MapFilesTests
         Assert.False(HasClearLine(MapParser.Parse("P.#.E"), (0, 0), (4, 0)));
     }
 
+    [Theory]
+    [MemberData(nameof(CombatMapNames))]
+    public void CombatMapHasThreeToFiveEnemiesAndNoTargets(string name)
+    {
+        MapData map = Load(name);
+
+        Assert.InRange(map.Enemies.Count, 3, 5);
+        Assert.Empty(map.Targets);
+        Assert.InRange(map.Width, 1, MaxSize);
+        Assert.InRange(map.Height, 1, MaxSize);
+    }
+
+    [Theory]
+    [MemberData(nameof(CombatMapNames))]
+    public void CombatMapHasNoNarrowPassages(string name) => Assert.Empty(NarrowCells(Load(name)));
+
+    [Theory]
+    [MemberData(nameof(CombatMapNames))]
+    public void CombatMapHasTwoWaysIntoEveryArea(string name) => Assert.Empty(Chokepoints(Load(name)));
+
+    [Fact]
+    public void NarrowPassageCheckFindsOneCellGapsAndDiagonalSqueezes()
+    {
+        Assert.Empty(NarrowCells(MapParser.Parse("P....\n.....")));
+        Assert.NotEmpty(NarrowCells(MapParser.Parse("P.#..\n.....")));
+        // Every open cell is in a 2x2 block here, but the two halves meet only between two wall corners.
+        Assert.NotEmpty(NarrowCells(MapParser.Parse("P.##\n...#\n#...\n##..")));
+    }
+
+    [Fact]
+    public void TwoWaysInCheckFindsAnAreaWithOneEntrance()
+    {
+        Assert.Empty(Chokepoints(MapParser.Parse("P.....\n......\n..##..\n..##..\n......\n......")));
+        Assert.NotEmpty(Chokepoints(MapParser.Parse("P..##...\n........\n........\n...##...")));
+    }
+
     [Fact]
     public void BasicHasEnemiesAndRangeHasOnlyTargets()
     {
@@ -105,6 +146,67 @@ public class MapFilesTests
 
         return reached;
     }
+
+    /// <summary>
+    /// Open cells that a route two cells wide from the start does not cover. Such a route moves an open
+    /// 2x2 block one cell at a time, so it cannot pass a one-cell gap or squeeze between two wall corners.
+    /// </summary>
+    private static List<(int Column, int Row)> NarrowCells(MapData map)
+    {
+        HashSet<(int Column, int Row)> blocks = OpenBlocks(map);
+        var covered = new HashSet<(int, int)>();
+        foreach ((int column, int row) in FloodBlocks(blocks, BlockAtStart(map, blocks)))
+        {
+            covered.UnionWith([(column, row), (column + 1, row), (column, row + 1), (column + 1, row + 1)]);
+        }
+
+        return [.. AllCells(map).Where(cell => map.IsPassable(cell.Column, cell.Row) && !covered.Contains(cell))];
+    }
+
+    /// <summary>Open 2x2 blocks that, when obstructed, cut some other block off from the rest of the map.</summary>
+    private static List<(int Column, int Row)> Chokepoints(MapData map)
+    {
+        HashSet<(int Column, int Row)> blocks = OpenBlocks(map);
+        return [.. blocks.Where(obstacle =>
+        {
+            HashSet<(int Column, int Row)> rest = [.. blocks.Where(block =>
+                Math.Abs(block.Column - obstacle.Column) > 1 || Math.Abs(block.Row - obstacle.Row) > 1)];
+            return rest.Count > 0 && FloodBlocks(rest, rest.First()).Count < rest.Count;
+        })];
+    }
+
+    /// <summary>Every open 2x2 block, named by its top left cell.</summary>
+    private static HashSet<(int Column, int Row)> OpenBlocks(MapData map) =>
+        [.. AllCells(map).Where(cell =>
+            map.IsPassable(cell.Column, cell.Row) && map.IsPassable(cell.Column + 1, cell.Row)
+            && map.IsPassable(cell.Column, cell.Row + 1) && map.IsPassable(cell.Column + 1, cell.Row + 1))];
+
+    private static (int Column, int Row) BlockAtStart(MapData map, HashSet<(int Column, int Row)> blocks) =>
+        blocks.First(block => map.PlayerColumn - block.Column is 0 or 1 && map.PlayerRow - block.Row is 0 or 1);
+
+    private static HashSet<(int Column, int Row)> FloodBlocks(
+        HashSet<(int Column, int Row)> blocks, (int Column, int Row) start)
+    {
+        var reached = new HashSet<(int Column, int Row)>();
+        var open = new Stack<(int Column, int Row)>([start]);
+        while (open.TryPop(out var block))
+        {
+            if (blocks.Contains(block) && reached.Add(block))
+            {
+                open.Push((block.Column + 1, block.Row));
+                open.Push((block.Column - 1, block.Row));
+                open.Push((block.Column, block.Row + 1));
+                open.Push((block.Column, block.Row - 1));
+            }
+        }
+
+        return reached;
+    }
+
+    private static IEnumerable<(int Column, int Row)> AllCells(MapData map) =>
+        from row in Enumerable.Range(0, map.Height)
+        from column in Enumerable.Range(0, map.Width)
+        select (column, row);
 
     /// <summary>Whether any straight line joins some part of a tank on one cell to some part of a tank on the other.</summary>
     private static bool HasClearLine(MapData map, (int Column, int Row) from, (int Column, int Row) to)
