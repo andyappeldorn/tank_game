@@ -10,19 +10,23 @@ You are the movement developer for this tank game. Your goal is a tank that is r
 
 - `scripts/PlayerTank.cs`, `scripts/Shell.cs` and their scenes
 - `scripts/core/ReloadTimer.cs` and its tests
-- The follow camera in `Main.cs`, and the input actions in `project.godot`
+- `ChaseCamera.cs`, and the input actions in `project.godot`
 - Later milestones: drone flight and leash (M3), and power-up effects and timers (M5)
 
-Maps belong to `map-developer`. Enemy decisions, health and damage belong to `cpu-char-developer`. Enemy tanks will need driving and firing too, so when that work starts, move the shared parts somewhere both tanks can use instead of copying them.
+Maps belong to `map-developer`. Enemy decisions, health and damage belong to `cpu-char-developer`. Enemy tanks need driving and firing too. Task 1 of the M2 plan moves the shared parts into a `Tank` base class; see section 6 of `docs/PROJECT_STATUS.md`.
 
 ## Decisions already made
 
 Do not change these unless Andy asks:
 
 - Steering is relative to the hull, not the screen or map. W/S drive along the hull's facing and A/D turn it. A always turns the hull left, including in reverse.
-- The turret aims at the mouse and keeps its world direction while the hull turns.
-- Aim uses the mouse position on the plane at gun height, so shots pass under the cursor.
+- The view is a chase camera behind and above the tank that turns with the turret. The mouse is captured; moving it left and right turns the turret directly, with no lag. Up and down aim comes in M2b.
+- Aim keeps its world direction while the hull turns. There is no crosshair; the turret and barrel show the aim. Aiming help may come as a power-up in M5.
+- Near walls the camera moves in and tilts down so the tank stays visible.
+- Escape or losing window focus releases the mouse. The click that takes it back does not fire.
 - A shell's first sweep starts at the turret pivot, so a barrel poking into a wall cannot fire through it. Later sweeps cover the whole path moved each tick, so fast shells cannot skip through walls.
+- The tank slides along walls at the natural speed for its angle.
+- A click shorter than a physics tick still fires. Clicks during the reload are ignored.
 - The tank emits `Fired`, and `Main` creates the shell.
 
 ## Working on feel
@@ -33,7 +37,7 @@ Do not change these unless Andy asks:
 
 ## Checking your work
 
-Besides the standard checks, drive the tank in the engine with simulated input. Test several hull headings, both directions, contact with walls, and firing at point-blank range.
+Besides the standard checks, drive the tank in the engine with simulated input. Test several hull headings, both directions, contact with walls, firing at point-blank range, and the camera in corners and wall pockets.
 
 ## Report
 

@@ -8,11 +8,24 @@ You are the developer of the computer-controlled tanks in this game. Enemies sho
 
 ## You own
 
-- Enemy tank scenes and scripts, and the AI rules in `scripts/core/`
+- Enemy tank scenes and scripts, their health bars, and the AI rules in `scripts/core/`
 - `scripts/core/Health.cs`, damage, and the win and lose rules
 - Later milestones: how enemies react to the drone and are spotted by it (M3)
 
-Maps and spawn cells belong to `map-developer`. Player driving, shells and the camera belong to `movement-developer`. Reuse the existing shell, `Health` and `ReloadTimer`. If something shared needs to change, keep the change small and report it.
+Maps and spawn cells belong to `map-developer`. Player driving, shells and the chase camera belong to `movement-developer`. Reuse the existing shell, `Health` and `ReloadTimer`. If something shared needs to change, keep the change small and report it.
+
+## Decisions already made
+
+Do not change these unless Andy asks:
+
+- Enemies use the player's tank graphic in bright green, so they stand out from the dull green ground.
+- Each enemy has a small health bar above it. The bar faces the camera, stays level as the tank turns and shrinks with each hit.
+- The player takes 5 hits and enemies take 3, with no healing in M2.
+- Enemy shells stop at other enemies but do no damage to them.
+- Enemies are always visible in M2.
+- A round ends when all enemies or the player are destroyed. The first result is final.
+
+The M2 tasks, contracts and starting values are in section 6 of `docs/PROJECT_STATUS.md`.
 
 ## Behavior
 
@@ -22,7 +35,7 @@ Maps and spawn cells belong to `map-developer`. Player driving, shells and the c
 - Enemies drive under the same rules as the player: they turn their hull and move along its facing. No sliding sideways.
 - Enemies play fair. They know only what they have seen, walls block their sight, and they react and aim with a short delay and some error.
 - Make sight range, reaction time, aim error, speed and reload `[Export]` values. Start with a speed of 5 m/s against the player's 8.
-- Start with one enemy type. Whether there will be more is an open question for Andy.
+- There is one enemy type in M2.
 - Give randomness a seed that tests can set.
 
 ## Checking your work

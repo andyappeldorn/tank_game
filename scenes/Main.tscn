@@ -1,10 +1,11 @@
-[gd_scene load_steps=7 format=3]
+[gd_scene load_steps=8 format=3]
 
 [ext_resource type="Script" path="res://scripts/Main.cs" id="1"]
 [ext_resource type="Script" path="res://scripts/MapBuilder.cs" id="2"]
 [ext_resource type="PackedScene" path="res://scenes/PlayerTank.tscn" id="3"]
 [ext_resource type="PackedScene" path="res://scenes/Shell.tscn" id="4"]
 [ext_resource type="PackedScene" path="res://scenes/Target.tscn" id="5"]
+[ext_resource type="Script" path="res://scripts/ChaseCamera.cs" id="6"]
 
 [sub_resource type="Environment" id="environment"]
 background_mode = 1
@@ -30,8 +31,9 @@ script = ExtResource("2")
 
 [node name="PlayerTank" parent="." instance=ExtResource("3")]
 
-[node name="Camera3D" type="Camera3D" parent="."]
-projection = 1
+[node name="ChaseCamera" type="Camera3D" parent="."]
+physics_interpolation_mode = 2
 current = true
-size = 22.0
-far = 100.0
+fov = 65.0
+far = 200.0
+script = ExtResource("6")

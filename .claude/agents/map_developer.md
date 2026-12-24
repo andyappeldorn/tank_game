@@ -23,6 +23,8 @@ Tanks, shells and the drone's flight belong to `movement-developer`. Enemy behav
 - Place cover to break up long sight lines, and give each area at least two ways in.
 - Keep spawns and targets out of the player's line of fire at the start.
 - Water blocks tanks but not shells.
+- The player sees the map from a chase camera 4 m up. Walls are 1.5 m high, so they stop shells but the player can see over them.
+- Practice targets go only on `range.txt` once enemies exist (M2). Enemy paths would run into them.
 - Give each map its own character. Do not rearrange the same blocks.
 
 ## Adding a symbol
@@ -31,7 +33,7 @@ Change the parser, builder and parser tests together, and add the symbol to the 
 
 ## Checking your work
 
-Besides the standard checks, add or extend a unit test that loads every file in `maps/` and checks that it is enclosed and that everything is reachable. For layout changes, take a screenshot of the whole map and look at it.
+Besides the standard checks, add or extend a unit test that loads every file in `maps/` and checks that it is enclosed and that everything is reachable. For layout changes, look at two screenshots: the whole map from a temporary overhead camera, and the chase view from the start position.
 
 ## Report
 

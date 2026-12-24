@@ -3,23 +3,20 @@ using TankGame.Core;
 
 namespace TankGame;
 
-/// <summary>Loads the map, places the player and targets, spawns shells and keeps the camera on the player.</summary>
+/// <summary>Loads the map, places the player and targets, spawns shells and runs the player's view.</summary>
 public partial class Main : Node3D
 {
     [Export(PropertyHint.File, "*.txt")] public string MapPath { get; set; } = "res://maps/basic.txt";
-    [Export] public float CameraYawDegrees { get; set; } = 45f;
-    [Export] public float CameraPitchDegrees { get; set; } = 35f;
-    [Export] public float CameraDistance { get; set; } = 40f;
     [Export] public PackedScene ShellScene { get; set; } = null!;
     [Export] public PackedScene TargetScene { get; set; } = null!;
 
     private PlayerTank _player = null!;
-    private Camera3D _camera = null!;
+    private ChaseCamera _camera = null!;
 
     public override void _Ready()
     {
         _player = GetNode<PlayerTank>("PlayerTank");
-        _camera = GetNode<Camera3D>("Camera3D");
+        _camera = GetNode<ChaseCamera>("ChaseCamera");
         var builder = GetNode<MapBuilder>("Map");
 
         if (!FileAccess.FileExists(MapPath))
@@ -33,6 +30,7 @@ public partial class Main : Node3D
 
         _player.GlobalPosition = builder.ToGlobal(
             builder.CellCenter(map, map.PlayerColumn, map.PlayerRow));
+        _player.ResetPhysicsInterpolation();
         foreach ((int column, int row) in map.Targets)
         {
             var target = TargetScene.Instantiate<Target>();
@@ -41,12 +39,42 @@ public partial class Main : Node3D
         }
 
         _player.Fired += OnPlayerFired;
-
-        _camera.RotationDegrees = new Vector3(-CameraPitchDegrees, CameraYawDegrees, 0f);
-        FollowPlayer();
+        SetMouseCaptured(true);
     }
 
-    public override void _Process(double delta) => FollowPlayer();
+    public override void _Input(InputEvent @event)
+    {
+        if (@event.IsActionPressed("ui_cancel"))
+        {
+            SetMouseCaptured(false);
+        }
+        else if (!_player.GunEnabled && @event is InputEventMouseButton { Pressed: true })
+        {
+            // This click only takes the mouse back. It must not fire.
+            SetMouseCaptured(true);
+            GetViewport().SetInputAsHandled();
+        }
+    }
+
+    public override void _Notification(int what)
+    {
+        // Clicking back into the window then only takes the mouse back, as after Escape.
+        if (what == NotificationApplicationFocusOut && IsNodeReady())
+        {
+            SetMouseCaptured(false);
+        }
+    }
+
+    public override void _Process(double delta)
+    {
+        _camera.Follow(_player.GetGlobalTransformInterpolated().Origin, _player.AimYaw, (float)delta);
+    }
+
+    private void SetMouseCaptured(bool captured)
+    {
+        Input.MouseMode = captured ? Input.MouseModeEnum.Captured : Input.MouseModeEnum.Visible;
+        _player.GunEnabled = captured;
+    }
 
     private void OnPlayerFired(Vector3 pivot, Vector3 muzzle)
     {
@@ -54,7 +82,4 @@ public partial class Main : Node3D
         AddChild(shell);
         shell.Launch(pivot, muzzle, _player);
     }
-
-    private void FollowPlayer() =>
-        _camera.GlobalPosition = _player.GlobalPosition + _camera.GlobalBasis.Z * CameraDistance;
 }

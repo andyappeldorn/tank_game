@@ -40,7 +40,7 @@ func run():
 	quit()
 ```
 
-- To aim at a world point, send mouse motion to `Camera3D.unproject_position(point)`. After moving the tank, wait a few ticks for the camera to catch up.
+- To aim, send `InputEventMouseMotion` with `screen_relative` set. Moving right lowers `PlayerTank.AimYaw` by `MouseDegreesPerPixel` for each pixel. Hull turns do not change it.
 - For a screenshot, run without `--headless`, `await RenderingServer.frame_post_draw`, then save `root.get_texture().get_image()`.
 - Put a `timeout` on every run. A script error can leave the engine running.
 

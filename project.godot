@@ -46,3 +46,7 @@ fire={
 3d_physics/layer_2="water"
 3d_physics/layer_3="tanks"
 3d_physics/layer_4="pickups"
+
+[physics]
+
+common/physics_interpolation=true

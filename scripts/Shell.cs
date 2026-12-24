@@ -20,6 +20,7 @@ public partial class Shell : Node3D
     public void Launch(Vector3 pivot, Vector3 muzzle, CollisionObject3D shooter)
     {
         GlobalPosition = muzzle;
+        ResetPhysicsInterpolation();
         _sweepStart = pivot;
         _direction = pivot.DirectionTo(muzzle);
         _ignored = [shooter.GetRid()];
@@ -28,8 +29,8 @@ public partial class Shell : Node3D
     public override void _PhysicsProcess(double delta)
     {
         Vector3 next = GlobalPosition + _direction * Speed * (float)delta;
-        var query = PhysicsRayQueryParameters3D.Create(_sweepStart, next, HitMask, _ignored);
-        Godot.Collections.Dictionary hit = GetWorld3D().DirectSpaceState.IntersectRay(query);
+        using var query = PhysicsRayQueryParameters3D.Create(_sweepStart, next, HitMask, _ignored);
+        using Godot.Collections.Dictionary hit = GetWorld3D().DirectSpaceState.IntersectRay(query);
 
         LifetimeSeconds -= (float)delta;
         if (hit.Count > 0 && hit["collider"].AsGodotObject() is Target target)

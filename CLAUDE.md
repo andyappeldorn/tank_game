@@ -1,6 +1,6 @@
 # Tank Game
 
-Isometric tank shooter for PC: Godot 4.8 (.NET build), C#, .NET 10. Requirements, design and milestones are in `docs/PROJECT_STATUS.md`. Finish and playtest each milestone before starting the next.
+Tank shooter with a chase camera for PC: Godot 4.8 (.NET build), C#, .NET 10. Requirements, design and milestones are in `docs/PROJECT_STATUS.md`. Finish and playtest each milestone before starting the next.
 
 ## Commands (PowerShell, project root)
 
@@ -32,6 +32,7 @@ dotnet test tests/TankGame.Tests
 - Read input through named actions in `project.godot`.
 - Defer adding or removing physics nodes inside collision callbacks.
 - Physics layers: 1 walls, 2 water, 3 tanks, 4 pickups.
+- Physics interpolation is on. After placing or teleporting a node, call `ResetPhysicsInterpolation()`. Anything that follows a moving node in `_Process` uses `GetGlobalTransformInterpolated()`.
 - Commit `.uid` files. Ignore `.godot/`, `bin/` and `obj/`.
 - Use simple placeholder shapes until the game is fun.
 - After every change: build with no warnings, run the unit tests and the smoke test.
@@ -40,7 +41,8 @@ dotnet test tests/TankGame.Tests
 
 - After the build finishes, run independent checks in parallel (unit tests, smoke test, engine checks), but never two builds of the same project at once.
 - Check behavior in the engine with a temporary GDScript outside the repo: `& $env:GODOT4 --headless --path . --script <file>`. This is the only exception to the no-GDScript rule. Keep each run under a minute and always end it with `quit()`.
-- Simulate input with `Input.parse_input_event`. Run aiming checks headless, because in a window the real mouse overrides simulated movement. Screenshots need a window.
+- Simulate input with `Input.parse_input_event`. Run aiming checks headless, because in a window the real mouse adds its own movement. Screenshots need a window.
+- Headless runs cannot capture the mouse. `PlayerTank.GunEnabled` shows whether the game is taking aim and fire input.
 - Place test tanks on open ground. Contact with a wall changes the result.
 - Python is not installed.
 
