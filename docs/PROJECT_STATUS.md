@@ -6,8 +6,9 @@ Handoff for Claude Code in VS Code. Last updated 2026-12-24.
 
 - The engine, language and editor are chosen: Godot 4.8 (.NET build), C#, VS Code, targeting PC.
 - The game concept is defined (section 2).
-- **No tank game code exists yet.** Start from an empty folder.
-- The toolchain is proven. A throwaway 2D coin-collecting project built with no warnings and ran on Godot 4.8 with .NET SDK 10.0.116 on Linux. The Windows and VS Code setup has not been tested.
+- **First playable version exists:** one basic map (`maps/basic.txt`) and a tank that drives with WASD and stops at walls. No aiming, shells or enemies yet.
+- The Windows toolchain works: .NET SDK 10.0.405 and Godot 4.8 build, test and run the project. F5 and breakpoints in VS Code still need a check by hand.
+- Next: finish M1 with turret aim and shells.
 
 ## 2. Game requirements (from Andy)
 
@@ -17,9 +18,9 @@ Handoff for Claude Code in VS Code. Last updated 2026-12-24.
 - A drone hovers within a short range of the player. It discovers map features and locates enemies.
 - The drone's discoveries populate an overhead map that the player can toggle during a session.
 
-## 3. Proposed design (not yet confirmed by Andy)
+## 3. Proposed design
 
-These are suggestions. Change them freely.
+Andy has confirmed the 3D rendering with a fixed isometric camera, and hand-made maps. The rest are suggestions. Change them freely.
 
 | Area | Proposal | Reason |
 |---|---|---|
@@ -41,11 +42,11 @@ Starting values to tune: 2 m cells, 32x32 maps, player speed 8 m/s, enemy speed 
 
 Use the proposals above until these are answered.
 
-1. Is 3D with a fixed isometric camera acceptable?
+1. ~~Is 3D with a fixed isometric camera acceptable?~~ Yes (2026-12-24).
 2. Is the drone automatic, or directly steered? Can enemies shoot it down?
 3. Does the game pause while the overhead map is open?
 4. Are enemies hidden in the main view until spotted, or only missing from the map?
-5. Are maps hand-made, randomly generated, or both?
+5. ~~Are maps hand-made, randomly generated, or both?~~ Hand-made, starting with one basic map (2026-12-24).
 6. Are there different enemy tank types?
 7. What is the art style: realistic, low-poly or stylized?
 
@@ -53,7 +54,7 @@ Use the proposals above until these are answered.
 
 1. Install the .NET 10 SDK. Godot 4.8 C# projects require it.
 2. Download the **.NET** build of Godot 4.8 and unzip it. Keep the `GodotSharp` folder beside the executable.
-3. Set a `GODOT4` environment variable to the full path of the Godot `_console.exe`, then restart VS Code.
+3. Set a `GODOT4` environment variable to the full path of the Godot `_console.exe`, and `GODOT4_GUI` to the main `.exe` beside it (used by F5), then restart VS Code.
 4. Install the VS Code extensions C# Dev Kit, godot-tools and Claude Code.
 5. In Godot, set VS Code as the external .NET editor in Editor Settings.
 
@@ -108,8 +109,8 @@ scripts/         Godot node classes
 
 Finish and playtest each one before starting the next.
 
-- [ ] **M0 Project:** scaffold, git, `CLAUDE.md`, VS Code build and debug. *Done when F5 in VS Code runs an empty scene and hits a breakpoint.*
-- [ ] **M1 Drive and shoot:** one map from a text file, camera, tank movement, turret aim, shells. *Done when shells stop at walls and driving feels good.*
+- [ ] **M0 Project:** scaffold, git, `CLAUDE.md`, VS Code build and debug. *Done when F5 in VS Code runs an empty scene and hits a breakpoint.* Only the F5 and breakpoint check is left.
+- [ ] **M1 Drive and shoot:** one map from a text file, camera, tank movement, turret aim, shells. *Done when shells stop at walls and driving feels good.* Done so far: map, camera and tank movement.
 - [ ] **M2 Enemies:** health, damage, patrol/chase/attack, win and lose, restart. *Done when a full round can be won and lost.*
 - [ ] **M3 Drone and discovery:** leash, scan radius, discovery grid, enemy spotting. *Done when unscanned areas stay hidden and spotted enemies are tracked.*
 - [ ] **M4 Overhead map:** toggle, terrain, player, drone, enemy and power-up markers. *Done when markers match world positions.*
