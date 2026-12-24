@@ -1,6 +1,6 @@
 # Tank Game: Project Status
 
-Requirements, design decisions, plan and progress. Commands, code structure and conventions are in `CLAUDE.md`. Last updated 2026-12-24.
+Requirements, design decisions, plan and progress. Commands, code structure and conventions are in `CLAUDE.md`. The ordered feature list with current status is in `docs/features.json`, shown in the web dashboard. Last updated 2026-12-24.
 
 ## 1. Where things stand
 

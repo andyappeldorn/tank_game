@@ -1,0 +1,398 @@
+{
+  "features": [
+    {
+      "id": "m0-project-setup",
+      "title": "Project setup with VS Code build and debug",
+      "milestone": "M0",
+      "status": "done",
+      "owner": "main session",
+      "needs": [],
+      "notes": "Confirmed by Andy on 2026-12-24."
+    },
+    {
+      "id": "m1-map-from-text",
+      "title": "Map built from a text file",
+      "milestone": "M1",
+      "status": "done",
+      "owner": "map-developer",
+      "needs": [
+        "m0-project-setup"
+      ],
+      "notes": ""
+    },
+    {
+      "id": "m1-drive-and-aim",
+      "title": "Tank driving, mouse aim and chase camera",
+      "milestone": "M1",
+      "status": "done",
+      "owner": "movement-developer",
+      "needs": [
+        "m1-map-from-text"
+      ],
+      "notes": "Andy is happy with the mouse sensitivity and camera for now."
+    },
+    {
+      "id": "m1-shooting",
+      "title": "Shells and practice targets",
+      "milestone": "M1",
+      "status": "done",
+      "owner": "movement-developer",
+      "needs": [
+        "m1-drive-and-aim"
+      ],
+      "notes": "Playtest passed on 2026-12-24."
+    },
+    {
+      "id": "m2-tank-model",
+      "title": "3D tank model based on Andy's image",
+      "milestone": "M2",
+      "status": "done",
+      "owner": "main session",
+      "needs": [],
+      "notes": "Green paint for enemies is ready. Other tank looks come later."
+    },
+    {
+      "id": "m2-shared-tank",
+      "title": "Shared tank for the player and enemies",
+      "milestone": "M2",
+      "status": "planned",
+      "owner": "movement-developer",
+      "needs": [
+        "m1-shooting"
+      ],
+      "notes": "M2 task 1. Driving must feel the same as before."
+    },
+    {
+      "id": "m2-damage",
+      "title": "Damage and tank hit points",
+      "milestone": "M2",
+      "status": "planned",
+      "owner": "cpu-char-developer",
+      "needs": [
+        "m2-shared-tank"
+      ],
+      "notes": "M2 task 2."
+    },
+    {
+      "id": "m2-enemy-positions",
+      "title": "Enemy start positions on maps and a practice range map",
+      "milestone": "M2",
+      "status": "planned",
+      "owner": "map-developer",
+      "needs": [
+        "m1-shooting"
+      ],
+      "notes": "M2 task 3. Can run alongside tasks 1 and 2."
+    },
+    {
+      "id": "m2-stationary-enemies",
+      "title": "Stationary green enemies with health bars",
+      "milestone": "M2",
+      "status": "planned",
+      "owner": "cpu-char-developer",
+      "needs": [
+        "m2-damage",
+        "m2-enemy-positions"
+      ],
+      "notes": "M2 task 4."
+    },
+    {
+      "id": "m2-win-lose-rule",
+      "title": "Win and lose rule",
+      "milestone": "M2",
+      "status": "planned",
+      "owner": "cpu-char-developer",
+      "needs": [
+        "m1-shooting"
+      ],
+      "notes": "M2 task 5. Can run alongside tasks 1 and 2."
+    },
+    {
+      "id": "m2-round-display",
+      "title": "Show hit points, enemies left and the result, and restart with R",
+      "milestone": "M2",
+      "status": "planned",
+      "owner": "main session",
+      "needs": [
+        "m2-stationary-enemies",
+        "m2-win-lose-rule"
+      ],
+      "notes": "M2 task 6."
+    },
+    {
+      "id": "m2-patrol",
+      "title": "Enemies patrol the map",
+      "milestone": "M2",
+      "status": "planned",
+      "owner": "cpu-char-developer",
+      "needs": [
+        "m2-round-display"
+      ],
+      "notes": "M2 task 7."
+    },
+    {
+      "id": "m2-chase-and-search",
+      "title": "Enemies see, chase and search for the player",
+      "milestone": "M2",
+      "status": "planned",
+      "owner": "cpu-char-developer",
+      "needs": [
+        "m2-patrol"
+      ],
+      "notes": "M2 task 8. Recheck the sight range in the chase view."
+    },
+    {
+      "id": "m2-attack",
+      "title": "Enemies aim and attack",
+      "milestone": "M2",
+      "status": "planned",
+      "owner": "cpu-char-developer",
+      "needs": [
+        "m2-chase-and-search"
+      ],
+      "notes": "M2 task 9. Recheck the attack range in the chase view. Andy playtests M2 after this."
+    },
+    {
+      "id": "m2b-vertical-aim",
+      "title": "Raise and lower the gun with the mouse",
+      "milestone": "M2b",
+      "status": "planned",
+      "owner": "movement-developer",
+      "needs": [
+        "m2-attack"
+      ],
+      "notes": "Shells can also hit the ground."
+    },
+    {
+      "id": "m3-drone-flight",
+      "title": "Drone that hovers within a short range of the player",
+      "milestone": "M3",
+      "status": "planned",
+      "owner": "movement-developer",
+      "needs": [
+        "m2b-vertical-aim"
+      ],
+      "notes": "Andy to decide: automatic or steered, and whether enemies can shoot it down."
+    },
+    {
+      "id": "m3-discovery",
+      "title": "Drone discovers the map as it scans",
+      "milestone": "M3",
+      "status": "planned",
+      "owner": "map-developer",
+      "needs": [
+        "m3-drone-flight"
+      ],
+      "notes": "Unscanned areas stay hidden."
+    },
+    {
+      "id": "m3-enemy-spotting",
+      "title": "Drone locates and tracks enemies",
+      "milestone": "M3",
+      "status": "planned",
+      "owner": "cpu-char-developer",
+      "needs": [
+        "m3-discovery"
+      ],
+      "notes": ""
+    },
+    {
+      "id": "m4-overhead-map",
+      "title": "Overhead map the player can toggle",
+      "milestone": "M4",
+      "status": "planned",
+      "owner": "map-developer",
+      "needs": [
+        "m3-enemy-spotting"
+      ],
+      "notes": "Shows the terrain the drone has discovered. Andy to decide: does the game pause while it is open?"
+    },
+    {
+      "id": "m4-map-markers",
+      "title": "Player, drone, enemy and power-up markers on the overhead map",
+      "milestone": "M4",
+      "status": "planned",
+      "owner": "map-developer",
+      "needs": [
+        "m4-overhead-map"
+      ],
+      "notes": "Power-up markers can only be checked once M5 adds power-ups."
+    },
+    {
+      "id": "m5-power-up-placement",
+      "title": "Power-ups placed randomly on reachable ground",
+      "milestone": "M5",
+      "status": "planned",
+      "owner": "map-developer",
+      "needs": [
+        "m4-map-markers"
+      ],
+      "notes": "Andy to decide the final set of power-ups first."
+    },
+    {
+      "id": "m5-power-up-effects",
+      "title": "Speed, shield, power and fire rate power-ups",
+      "milestone": "M5",
+      "status": "planned",
+      "owner": "movement-developer",
+      "needs": [
+        "m5-power-up-placement"
+      ],
+      "notes": "Every effect must apply and expire correctly."
+    },
+    {
+      "id": "m5-power-up-display",
+      "title": "Show active power-ups and their timers",
+      "milestone": "M5",
+      "status": "planned",
+      "owner": "main session",
+      "needs": [
+        "m5-power-up-effects"
+      ],
+      "notes": ""
+    },
+    {
+      "id": "m6-more-maps",
+      "title": "At least three maps with different layouts",
+      "milestone": "M6",
+      "status": "planned",
+      "owner": "map-developer",
+      "needs": [
+        "m5-power-up-display"
+      ],
+      "notes": ""
+    },
+    {
+      "id": "m6-progression",
+      "title": "Progression between maps",
+      "milestone": "M6",
+      "status": "planned",
+      "owner": "",
+      "needs": [
+        "m6-more-maps"
+      ],
+      "notes": "Proposal: destroying all enemies leads to the next map."
+    },
+    {
+      "id": "m7-art",
+      "title": "Final art",
+      "milestone": "M7",
+      "status": "planned",
+      "owner": "",
+      "needs": [
+        "m6-progression"
+      ],
+      "notes": "Andy to decide the art style: realistic, low-poly or stylized."
+    },
+    {
+      "id": "m7-sound",
+      "title": "Sound",
+      "milestone": "M7",
+      "status": "planned",
+      "owner": "main session",
+      "needs": [
+        "m6-progression"
+      ],
+      "notes": ""
+    },
+    {
+      "id": "m7-menus",
+      "title": "Menus",
+      "milestone": "M7",
+      "status": "planned",
+      "owner": "main session",
+      "needs": [
+        "m6-progression"
+      ],
+      "notes": ""
+    },
+    {
+      "id": "m7-difficulty",
+      "title": "Difficulty",
+      "milestone": "M7",
+      "status": "planned",
+      "owner": "cpu-char-developer",
+      "needs": [
+        "m6-progression"
+      ],
+      "notes": ""
+    },
+    {
+      "id": "m7-windows-export",
+      "title": "Windows export",
+      "milestone": "M7",
+      "status": "planned",
+      "owner": "main session",
+      "needs": [
+        "m7-art",
+        "m7-sound",
+        "m7-menus",
+        "m7-difficulty"
+      ],
+      "notes": ""
+    },
+    {
+      "id": "idea-longer-barrel",
+      "title": "Longer barrel power-up",
+      "milestone": "M5",
+      "status": "idea",
+      "owner": "",
+      "needs": [],
+      "notes": "Andy's idea to make aiming easier. Discuss before M5."
+    },
+    {
+      "id": "idea-aiming-line",
+      "title": "Short aiming line power-up",
+      "milestone": "M5",
+      "status": "idea",
+      "owner": "",
+      "needs": [],
+      "notes": "Andy's idea: a line projected a short distance. Discuss before M5."
+    },
+    {
+      "id": "idea-repair-power-up",
+      "title": "Repair power-up",
+      "milestone": "M5",
+      "status": "idea",
+      "owner": "",
+      "needs": [],
+      "notes": "Proposal, not confirmed by Andy."
+    },
+    {
+      "id": "idea-water",
+      "title": "Water that blocks tanks but not shells",
+      "milestone": "",
+      "status": "idea",
+      "owner": "",
+      "needs": [],
+      "notes": "Proposal, not confirmed by Andy."
+    },
+    {
+      "id": "idea-aiming-options",
+      "title": "Other options for aiming",
+      "milestone": "",
+      "status": "idea",
+      "owner": "",
+      "needs": [],
+      "notes": "For now there is no crosshair and the turret shows the aim."
+    },
+    {
+      "id": "idea-first-person-view",
+      "title": "First-person view",
+      "milestone": "",
+      "status": "idea",
+      "owner": "",
+      "needs": [],
+      "notes": ""
+    },
+    {
+      "id": "idea-hull-corners",
+      "title": "Closer collision shape for the hull corners",
+      "milestone": "",
+      "status": "idea",
+      "owner": "",
+      "needs": [],
+      "notes": "Corners can overlap a wall by up to 0.2 m, and a shell can graze a corner without hitting. Decide whether it matters."
+    }
+  ]
+}

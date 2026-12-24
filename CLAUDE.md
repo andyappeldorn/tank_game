@@ -49,3 +49,10 @@ dotnet test tests/TankGame.Tests
 ## Agents
 
 Agents in `.claude/agents/` own separate areas; each file lists what it owns. After a developer agent changes behavior, have `game-tester` check it. Keep edits to the shared files `Main.cs`, `Main.tscn` and `project.godot` small. Agents do not commit. The main session does that when Andy asks.
+
+## Feature list
+
+- `docs/features.json` is the ordered list of features and their status. Its order is Andy's priority. View and edit it with `dotnet run --project tools/dashboard`, then open http://127.0.0.1:5080.
+- The main session keeps it honest: set a feature to `in_progress` with its owner before starting an agent on it, `testing` while it is checked, and `done` when the checks pass.
+- Read the file again just before editing, because Andy may have changed it in the dashboard.
+- Agents working in a separate git worktree do not edit the list. The main session updates it in the main checkout, which is the one the dashboard shows.
