@@ -242,12 +242,15 @@ function createGroup(name) {
   const down = el('button', { type: 'button', textContent: '\u2193' });
   up.setAttribute('aria-label', `Move all of ${label} up`);
   down.setAttribute('aria-label', `Move all of ${label} down`);
+  const add = el('button', { type: 'button', textContent: 'Add task' });
+  add.setAttribute('aria-label', `Add a task to ${label}`);
   const items = el('ol');
   const group = el('section', { className: 'group' },
-    el('div', { className: 'group-head' }, el('h3', {}, toggle), progress, el('div', { className: 'buttons' }, up, down)), items);
+    el('div', { className: 'group-head' }, el('h3', {}, toggle), progress, el('div', { className: 'buttons' }, add, up, down)), items);
   group.setAttribute('aria-label', label);
   group.parts = { toggle, progress, up, down, items };
   toggle.addEventListener('click', () => setOpen(group, items.hidden));
+  add.addEventListener('click', () => openEditor(null, name));
   up.addEventListener('click', () => stepGroup(name, -1));
   down.addEventListener('click', () => stepGroup(name, 1));
   return group;
@@ -438,8 +441,8 @@ function fillForm(values) {
     f.title + (f.status === 'done' ? ' (done)' : ''))));
 }
 
-function openEditor(feature) {
-  editing = feature ? { ...feature } : { title: '', status: 'idea', owner: '', milestone: '', notes: '', needs: [] };
+function openEditor(feature, milestone = '') {
+  editing = feature ? { ...feature } : { title: '', status: 'idea', owner: '', milestone, notes: '', needs: [] };
   $('editor-heading').textContent = feature ? 'Edit feature' : 'Add feature';
   $('delete').hidden = !feature;
   formError('');
@@ -472,7 +475,7 @@ form.addEventListener('submit', async event => {
     return;
   }
   if (editing.id) await saveEdit(changes);
-  else await saveNew(changes);
+  else await saveNew({ ...changes, milestone: form.elements.milestone.value.trim() });
 });
 
 async function saveEdit(changes) {

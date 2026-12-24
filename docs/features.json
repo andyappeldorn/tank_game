@@ -55,57 +55,57 @@
       "id": "m2-shared-tank",
       "title": "Shared tank for the player and enemies",
       "milestone": "M2 Enemies",
-      "status": "testing",
+      "status": "done",
       "owner": "movement-developer",
       "needs": [
         "m1-shooting"
       ],
-      "notes": "Built, checked and merged. Waiting for the game-tester check."
+      "notes": "game-tester check passed on 2026-12-24."
     },
     {
       "id": "m2-damage",
       "title": "Damage and tank hit points",
       "milestone": "M2 Enemies",
-      "status": "testing",
+      "status": "done",
       "owner": "cpu-char-developer",
       "needs": [
         "m2-shared-tank"
       ],
-      "notes": "Built, checked and merged. Waiting for the game-tester check."
+      "notes": "game-tester check passed on 2026-12-24."
     },
     {
       "id": "m2-enemy-positions",
       "title": "Enemy start positions on maps and a practice range map",
       "milestone": "M2 Enemies",
-      "status": "testing",
+      "status": "done",
       "owner": "map-developer",
       "needs": [
         "m1-shooting"
       ],
-      "notes": "Built, checked and merged. Waiting for the game-tester check."
+      "notes": "game-tester check passed on 2026-12-24."
     },
     {
       "id": "m2-stationary-enemies",
       "title": "Stationary green enemies with health bars",
       "milestone": "M2 Enemies",
-      "status": "testing",
+      "status": "done",
       "owner": "cpu-char-developer",
       "needs": [
         "m2-damage",
         "m2-enemy-positions"
       ],
-      "notes": "Built, checked and merged. Waiting for the game-tester check."
+      "notes": "game-tester check passed on 2026-12-24."
     },
     {
       "id": "m2-first-sounds",
       "title": "First sounds: driving, shooting, hits and misses",
       "milestone": "M2 Enemies",
-      "status": "testing",
+      "status": "done",
       "owner": "sound-developer",
       "needs": [
         "m2-stationary-enemies"
       ],
-      "notes": "Moved ahead of the other sound work by Andy. Measured and merged. Waiting for Andy to listen."
+      "notes": "Andy listened and is happy with the sounds for now (2026-12-24)."
     },
     {
       "id": "m2-win-lose-rule",
@@ -122,19 +122,19 @@
       "id": "m2-round-display",
       "title": "Show hit points, enemies left and the result, and restart with R",
       "milestone": "M2 Enemies",
-      "status": "planned",
+      "status": "testing",
       "owner": "main session",
       "needs": [
         "m2-stationary-enemies",
         "m2-win-lose-rule"
       ],
-      "notes": "M2 task 6."
+      "notes": "M2 task 6. Built and checked by the main session. Waiting for the game-tester check."
     },
     {
       "id": "m2-patrol",
       "title": "Enemies patrol the map",
       "milestone": "M2 Enemies",
-      "status": "planned",
+      "status": "in_progress",
       "owner": "cpu-char-developer",
       "needs": [
         "m2-round-display"
@@ -172,7 +172,18 @@
       "needs": [
         "m2-attack"
       ],
-      "notes": "Shells can also hit the ground."
+      "notes": "Shells can also hit the ground. Andy's shell type idea needs shells to drop with gravity over distance, which is the main reason to aim up and down."
+    },
+    {
+      "id": "idea-shell-types",
+      "title": "Three selectable shell types that trade range for power",
+      "milestone": "M2b Vertical aim",
+      "status": "idea",
+      "owner": "",
+      "needs": [
+        "m2b-vertical-aim"
+      ],
+      "notes": "Andy's idea (2026-12-24). Shells drop with gravity over distance, so range depends on how high the gun is raised. Andy to decide: the three types, how to switch between them, whether ammunition is limited, and whether enemies use them."
     },
     {
       "id": "m6-more-maps",
@@ -275,6 +286,17 @@
         "m5-power-up-placement"
       ],
       "notes": "Every effect must apply and expire correctly."
+    },
+    {
+      "id": "later-earned-power-ups",
+      "title": "Power-ups earned by destroying enemies",
+      "milestone": "Later: Power-ups",
+      "status": "planned",
+      "owner": "",
+      "needs": [
+        "m5-power-up-effects"
+      ],
+      "notes": "On hold. Andy's plan (2026-12-24): one kind is found on the map, the other is earned. Details to decide are in docs/powerups.md."
     },
     {
       "id": "m5-power-up-display",
@@ -404,6 +426,15 @@
       "owner": "",
       "needs": [],
       "notes": "Corners can overlap a wall by up to 0.2 m, and a shell can graze a corner without hitting. Decide whether it matters."
+    },
+    {
+      "id": "idea-hit-areas",
+      "title": "Hit areas that match the narrow and low enemies",
+      "milestone": "",
+      "status": "idea",
+      "owner": "cpu-char-developer",
+      "needs": [],
+      "notes": "Found by game-tester. A shell passes just over the scout and still hits it, and can pass up to 0.3 m beside a half-track and still hit. Matters more with vertical aiming."
     }
   ]
 }

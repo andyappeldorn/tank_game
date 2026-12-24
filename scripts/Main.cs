@@ -5,7 +5,7 @@ using TankGame.Core;
 
 namespace TankGame;
 
-/// <summary>Loads the map, places the player, enemies and targets, spawns shells and runs the player's view.</summary>
+/// <summary>Loads the map, places the player, enemies and targets, spawns shells, runs the player's view and ends the round.</summary>
 public partial class Main : Node3D
 {
     [Export(PropertyHint.File, "*.txt")] public string MapPath { get; set; } = "res://maps/basic.txt";
@@ -21,12 +21,15 @@ public partial class Main : Node3D
     private PlayerTank _player = null!;
     private ChaseCamera _camera = null!;
     private SoundEffects _sounds = null!;
+    private Hud _hud = null!;
+    private Round _round = null!;
 
     public override void _Ready()
     {
         _player = GetNode<PlayerTank>("PlayerTank");
         _camera = GetNode<ChaseCamera>("ChaseCamera");
         _sounds = GetNode<SoundEffects>("SoundEffects");
+        _hud = GetNode<Hud>("Hud");
         var builder = GetNode<MapBuilder>("Map");
 
         if (!Godot.FileAccess.FileExists(MapPath))
@@ -48,7 +51,7 @@ public partial class Main : Node3D
             builder.AddChild(target);
         }
 
-        SpawnEnemies(builder, map);
+        StartRound(SpawnEnemies(builder, map));
         _player.Fired += (pivot, muzzle) => SpawnShell(_player, pivot, muzzle);
         _player.Destroyed += () => _sounds.PlayExplosion(_player.GlobalPosition);
         SetMouseCaptured(true);
@@ -88,12 +91,62 @@ public partial class Main : Node3D
         _player.GunEnabled = captured;
     }
 
-    private void SpawnEnemies(MapBuilder builder, MapData map)
+    private void StartRound(int enemies)
+    {
+        _round = new Round(enemies);
+        _player.Damaged += () => _hud.ShowHitPoints(_player.CurrentHitPoints, _player.HitPoints);
+        _player.Destroyed += () =>
+        {
+            _round.PlayerDestroyed();
+            EndRoundIfDecided();
+        };
+        _hud.RestartRequested += Restart;
+
+        _hud.ShowHitPoints(_player.CurrentHitPoints, _player.HitPoints);
+        if (enemies > 0)
+        {
+            _hud.ShowEnemiesLeft(enemies);
+        }
+        else
+        {
+            _hud.HideEnemies();
+        }
+    }
+
+    private void OnEnemyDestroyed()
+    {
+        _round.EnemyDestroyed();
+        _hud.ShowEnemiesLeft(_round.EnemiesLeft);
+        EndRoundIfDecided();
+    }
+
+    /// <summary>Freezes the game and shows the result. The HUD keeps running and waits for the restart key.</summary>
+    private void EndRoundIfDecided()
+    {
+        if (_round.State == RoundState.Playing || GetTree().Paused)
+        {
+            return;
+        }
+
+        _hud.ShowResult(_round.State);
+        SetMouseCaptured(false);
+        GetTree().Paused = true;
+    }
+
+    private void Restart()
+    {
+        // The pause belongs to the tree, so it would outlast the reload.
+        GetTree().Paused = false;
+        GetTree().ReloadCurrentScene();
+    }
+
+    /// <summary>Returns how many enemies it placed.</summary>
+    private int SpawnEnemies(MapBuilder builder, MapData map)
     {
         PackedScene[] types = [.. EnemyScenes];
         if (types.Length == 0)
         {
-            return;
+            return 0;
         }
 
         (EnemySeed == 0 ? new Random() : new Random(EnemySeed)).Shuffle(types);
@@ -106,8 +159,11 @@ public partial class Main : Node3D
             enemy.Rotation = new Vector3(0f, Mathf.Atan2(-toPlayer.X, -toPlayer.Z), 0f);
             enemy.Fired += (pivot, muzzle) => SpawnShell(enemy, pivot, muzzle);
             enemy.Destroyed += () => _sounds.PlayExplosion(enemy.GlobalPosition);
+            enemy.Destroyed += OnEnemyDestroyed;
             builder.AddChild(enemy);
         }
+
+        return map.Enemies.Count;
     }
 
     private void SpawnShell(Tank shooter, Vector3 pivot, Vector3 muzzle)

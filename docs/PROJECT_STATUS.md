@@ -4,7 +4,7 @@ Requirements, design decisions, plan and progress. Commands, code structure and 
 
 ## 1. Where things stand
 
-M0 and M1 are done. M2 is under way: tasks 1 to 5 of its plan (section 6) and the first sounds are built, and task 6 is next.
+M0 and M1 are done. M2 is under way: tasks 1 to 6 of its plan (section 6) and the first sounds are built, and task 7 is next.
 
 **What works now**
 
@@ -14,13 +14,14 @@ M0 and M1 are done. M2 is under way: tasks 1 to 5 of its plan (section 6) and th
 - **Shooting:** left click fires, and holding it keeps firing. Shells stop at walls.
 - **Mouse:** captured while playing. `Esc` or switching to another window releases it, and a click takes it back without firing.
 - **Enemies:** three at a time, chosen at random from five types, with health bars. They stand still and do not shoot yet.
-- **Sound:** engines and tracks that follow speed, shots, separate tank and wall hits, and explosions. Andy has not judged them yet.
+- **Round:** the player's hit points are at the bottom left and the enemies left at the top right. Winning or losing freezes the game and shows the result, and R starts a new round on the same map.
+- **Sound:** engines and tracks that follow speed, shots, separate tank and wall hits, and explosions. Andy is happy with them for now (2026-12-24).
 - **Practice targets:** three, on `maps/range.txt`. Green until damaged, then red, destroyed by five hits.
 - **Maps:** `maps/basic.txt` (16x16 cells) and the practice range `maps/range.txt`.
 
 **Next**
 
-A `game-tester` check of the work so far, then M2 task 6: hit points, enemies left, the result and restart.
+A `game-tester` check of the work so far, then M2 task 7: enemies patrol the map.
 
 **Known issue:** the hull's corners can overlap a wall by up to 0.2 m, and a shell can visibly graze a corner without hitting it, because the collision shapes are simpler than the visible ones. Decide after the playtest whether it matters.
 
@@ -33,7 +34,7 @@ A `game-tester` check of the work so far, then M2 task 6: hit points, enemies le
 - The tank is a 3D model based on Andy's pixel-art reference image: steel gray with a pixel camouflage pattern.
 - Enemies are green, with a small health bar above each one, and differ in how many hits they take. They use the player's model and four others: scout car, half-track, crawler and heavy tank, sized realistically against the player's tank.
 - Multiple, varied, hand-made maps.
-- Later, not in development now: power-ups placed randomly around the map (speed, shield, power, fire rate, and others to be decided).
+- Later, not in development now: two kinds of power-ups, found at random places around the map or earned by destroying enemies (speed, shield, power, fire rate, and others to be decided).
 - Later, as one of the power-ups: a drone that hovers within a short range of the player, discovers map features and locates enemies.
 - Later, with the drone: its discoveries populate an overhead map that the player can toggle during a session.
 
@@ -75,7 +76,7 @@ Use the proposals above until these are answered.
 1. Is the drone automatic, or directly steered? Can enemies shoot it down? How long does the power-up last? (Later)
 2. Does the game pause while the overhead map is open? (Later)
 3. What style should the maps and effects have, now that the tank is low-poly with a pixel pattern? (M7)
-4. Which power-ups should there be, including an aiming one, and how should each work? (Later)
+4. Which power-ups should there be, including an aiming one, and how should each work? (Later) The full list is in `docs/powerups.md`.
 
 To revisit later: other options for aiming. For now there is no crosshair and the turret shows the aim (2026-12-24).
 
