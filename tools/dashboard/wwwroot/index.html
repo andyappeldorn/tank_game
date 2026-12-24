@@ -27,15 +27,15 @@
         <h2 id="list-heading" tabindex="-1">Feature list</h2>
         <button id="add" type="button" class="primary" disabled>Add feature</button>
       </div>
-      <p class="muted">The order is the priority, highest first. Drag a feature by its handle or use the arrow buttons.</p>
+      <p class="muted">Features are grouped under their major task. The order is the priority, highest first. Drag a feature by its handle or use the arrows to move it within its major task. Use Edit to move it to another one.</p>
       <div class="filters">
-        <label>Milestone <select id="filter-milestone"></select></label>
+        <label>Major task <select id="filter-milestone"></select></label>
         <label>Status <select id="filter-status"></select></label>
         <label class="check"><input id="show-done" type="checkbox"> Show done</label>
         <span id="count" class="muted"></span>
       </div>
       <p id="filter-hint" class="muted" hidden>Some features are hidden. A feature you move lands right beside the visible one you move it past, and hidden features keep their order.</p>
-      <ol id="list"></ol>
+      <div id="list"></div>
       <p id="empty" class="muted" hidden>No features match these filters.</p>
     </section>
   </main>
@@ -49,7 +49,7 @@
       <div class="columns">
         <label>Status <select name="status"></select></label>
         <label>Owner <select name="owner"></select></label>
-        <label>Milestone <input name="milestone" maxlength="20" list="milestones" autocomplete="off"></label>
+        <label>Major task <input name="milestone" maxlength="20" list="milestones" autocomplete="off"></label>
       </div>
       <datalist id="milestones"></datalist>
       <label>Notes <textarea name="notes" rows="4" maxlength="4000"></textarea></label>

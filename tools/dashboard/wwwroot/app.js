@@ -16,6 +16,7 @@ let state = null;      // the last good answer from the server
 let dragged = null;    // id of the feature being dragged
 let editing = null;    // the feature as it was when the editor opened; {} for a new one
 const rows = new Map(); // id -> list row, reused so that updates do not disturb focus or open menus
+const groups = new Map(); // major task -> its section of the list, reused for the same reason
 
 // All text goes in through textContent, never as HTML.
 function el(tag, props = {}, ...children) {
@@ -137,7 +138,8 @@ function renderUpdated() {
 
 const find = id => state.features.find(f => f.id === id);
 const unmet = f => f.status === 'done' ? [] : f.needs.map(id => find(id) ?? { title: id }).filter(n => n.status !== 'done');
-const details = f => [f.milestone || 'No milestone', f.owner || 'No owner yet'].join(', ');
+const NO_GROUP = 'Not in a major task';
+const details = f => [f.milestone || NO_GROUP, f.owner || 'No owner yet'].join(', ');
 const nextUp = () => state.features.find(f => f.status === 'planned' && !unmet(f).length);
 
 function visibleFeatures() {
@@ -175,9 +177,9 @@ function renderNow() {
 function renderFilters() {
   const milestones = [...new Set(state.features.map(f => f.milestone))];
   const select = $('filter-milestone');
-  // "=" marks a real choice, so that "No milestone" differs from "All".
+  // "=" marks a real choice, so that "Not in a major task" differs from "All".
   const options = [['', 'All'], ...milestones.filter(Boolean).map(m => ['=' + m, m])];
-  if (milestones.includes('')) options.push(['=', 'No milestone']);
+  if (milestones.includes('')) options.push(['=', NO_GROUP]);
   setOptions(select, options, options.some(([v]) => v === select.value) ? select.value : '');
   $('milestones').replaceChildren(...milestones.filter(Boolean).map(m => el('option', { value: m })));
 }
@@ -192,12 +194,23 @@ function renderList() {
   for (const [id, row] of rows) {
     if (!ids.has(id)) { row.remove(); rows.delete(id); }
   }
-  visible.forEach((feature, index) => {
-    if (!rows.has(feature.id)) rows.set(feature.id, createRow(feature.id));
-    const row = rows.get(feature.id);
-    updateRow(row, feature, feature === next, index === 0, index === visible.length - 1);
-    if (list.children[index] !== row) list.insertBefore(row, list.children[index] ?? null);
+  const names = groupNames(visible);
+  names.forEach((name, position) => {
+    if (!groups.has(name)) groups.set(name, createGroup(name));
+    const group = groups.get(name);
+    updateGroup(group, name, position === 0, position === names.length - 1);
+    placeAt(list, group, position);
+    const members = visible.filter(f => f.milestone === name);
+    members.forEach((feature, index) => {
+      if (!rows.has(feature.id)) rows.set(feature.id, createRow(feature.id));
+      const row = rows.get(feature.id);
+      updateRow(row, feature, feature === next, index === 0, index === members.length - 1);
+      placeAt(group.parts.items, row, index);
+    });
   });
+  for (const [name, group] of groups) {
+    if (!names.includes(name)) { group.remove(); groups.delete(name); }
+  }
 
   // Moving, removing or disabling an element drops its focus, so put it back nearby.
   if (hadFocus && document.activeElement !== focused || focused?.disabled) {
@@ -210,6 +223,46 @@ function renderList() {
   const filtered = $('filter-milestone').value !== '' || $('filter-status').value !== '';
   $('filter-hint').hidden = !filtered || !visible.length;
   $('empty').hidden = visible.length > 0;
+}
+
+// Major tasks in the order in which they first appear in the list.
+const groupNames = features => [...new Set(features.map(f => f.milestone))];
+
+function placeAt(parent, node, index) {
+  if (parent.children[index] !== node) parent.insertBefore(node, parent.children[index] ?? null);
+}
+
+function createGroup(name) {
+  const label = name || NO_GROUP;
+  const title = el('span', { textContent: label });
+  const toggle = el('button', { type: 'button', className: 'toggle' }, title);
+  toggle.setAttribute('aria-expanded', 'true');
+  const progress = el('span', { className: 'muted' });
+  const up = el('button', { type: 'button', textContent: '\u2191' });
+  const down = el('button', { type: 'button', textContent: '\u2193' });
+  up.setAttribute('aria-label', `Move all of ${label} up`);
+  down.setAttribute('aria-label', `Move all of ${label} down`);
+  const items = el('ol');
+  const group = el('section', { className: 'group' },
+    el('div', { className: 'group-head' }, el('h3', {}, toggle), progress, el('div', { className: 'buttons' }, up, down)), items);
+  group.setAttribute('aria-label', label);
+  group.parts = { toggle, progress, up, down, items };
+  toggle.addEventListener('click', () => setOpen(group, items.hidden));
+  up.addEventListener('click', () => stepGroup(name, -1));
+  down.addEventListener('click', () => stepGroup(name, 1));
+  return group;
+}
+
+function setOpen(group, open) {
+  group.parts.items.hidden = !open;
+  group.parts.toggle.setAttribute('aria-expanded', String(open));
+}
+
+function updateGroup(group, name, isFirst, isLast) {
+  const all = state.features.filter(f => f.milestone === name);
+  setText(group.parts.progress, `${all.filter(f => f.status === 'done').length} of ${all.length} done`);
+  group.parts.up.disabled = isFirst;
+  group.parts.down.disabled = isLast;
 }
 
 function createRow(id) {
@@ -238,7 +291,7 @@ function createRow(id) {
   const down = el('button', { type: 'button', textContent: '\u2193' });
   const edit = el('button', { type: 'button', textContent: 'Edit' });
   const row = el('li', { className: 'row' }, handle,
-    el('div', { className: 'main' }, el('h3', {}, title, badge), meta, waiting, notes),
+    el('div', { className: 'main' }, el('h4', {}, title, badge), meta, waiting, notes),
     status, el('div', { className: 'buttons' }, up, down, edit));
   row.dataset.id = id;
   row.parts = { title, badge, meta, waiting, notes, status, up, down, edit };
@@ -271,7 +324,7 @@ function updateRow(row, feature, isNext, isFirst, isLast) {
   row.classList.toggle('done', feature.status === 'done');
   setText(p.title, feature.title);
   p.badge.hidden = !isNext;
-  setText(p.meta, details(feature));
+  setText(p.meta, feature.owner || 'No owner yet');
   const needs = unmet(feature);
   p.waiting.hidden = !needs.length;
   setText(p.waiting, 'Waiting for: ' + needs.map(n => n.title).join('; '));
@@ -297,34 +350,62 @@ function move(id, target, side) {
 
 function step(id, direction) {
   return save('Order saved.', () => {
-    const visible = visibleFeatures();
+    const visible = visibleFeatures().filter(f => f.milestone === find(id)?.milestone);
     const index = visible.findIndex(f => f.id === id);
     const target = index < 0 ? null : visible[index + direction];
     return target && { method: 'POST', path: featurePath(id) + '/move', body: { [direction < 0 ? 'before' : 'after']: target.id } };
   });
 }
 
+// Moves a whole major task past its visible neighbor, one feature at a time.
+async function stepGroup(name, direction) {
+  const names = groupNames(visibleFeatures());
+  const other = names[names.indexOf(name) + direction];
+  if (other === undefined) return;
+  const [moving, target] = direction < 0 ? [name, other] : [other, name];
+  for (const id of state.features.filter(f => f.milestone === moving).map(f => f.id)) {
+    const result = await save('Order saved.', () => {
+      const first = state.features.find(f => f.milestone === target);
+      return first && find(id) && { method: 'POST', path: featurePath(id) + '/move', body: { before: first.id } };
+    });
+    if (!result.ok) return;
+  }
+}
+
+// Agents follow the order of the file, so a feature that joins a major task is stored right after its last one.
+function joinGroup(id) {
+  return save('Saved.', () => {
+    const last = state.features.findLast(f => f.id !== id && f.milestone === find(id)?.milestone);
+    return last && { method: 'POST', path: featurePath(id) + '/move', body: { after: last.id } };
+  });
+}
+
+// A drag stays within its major task. The editor moves a feature to another one.
+const dragItems = () => rows.get(dragged)?.parentElement;
+const inDragGroup = event => dragged && dragItems()?.contains(event.target);
+
 function dropPlace(y) {
-  for (const row of list.children) {
+  const items = dragItems();
+  for (const row of items.children) {
     const box = row.getBoundingClientRect();
     if (y < box.top + box.height / 2) return { row, side: 'before' };
   }
-  return { row: list.lastElementChild, side: 'after' };
+  return { row: items.lastElementChild, side: 'after' };
 }
 
 function clearDropMarks() {
-  for (const row of list.children) row.classList.remove('drop-before', 'drop-after');
+  for (const row of rows.values()) row.classList.remove('drop-before', 'drop-after');
 }
 
 list.addEventListener('dragover', event => {
-  if (!dragged) return;
-  event.preventDefault();
   clearDropMarks();
+  if (!inDragGroup(event)) return;
+  event.preventDefault();
   const { row, side } = dropPlace(event.clientY);
   if (row.dataset.id !== dragged) row.classList.add('drop-' + side);
 });
 list.addEventListener('drop', event => {
-  if (!dragged) return;
+  if (!inDragGroup(event)) return;
   event.preventDefault();
   const { row, side } = dropPlace(event.clientY);
   move(dragged, row.dataset.id, side);
@@ -417,6 +498,7 @@ async function saveEdit(changes) {
   setBusy(true);
   const id = editing.id;
   const result = await save('Saved.', () => ({ method: 'PUT', path: featurePath(id), body: { changes } }));
+  if (result.ok && 'milestone' in changes) await joinGroup(id);
   setBusy(false);
   if (result.ok) editor.close();
   else formError(result.error);
@@ -425,17 +507,19 @@ async function saveEdit(changes) {
 async function saveNew(changes) {
   setBusy(true);
   const before = new Set(state.features.map(f => f.id));
-  const result = await save('Added at the end of the list.', () => ({ method: 'POST', path: '/api/features', body: { feature: changes } }));
+  const result = await save('Added.', () => ({ method: 'POST', path: '/api/features', body: { feature: changes } }));
+  const added = result.ok && state.features.find(f => !before.has(f.id));
+  if (added) await joinGroup(added.id);
   setBusy(false);
   if (!result.ok) { formError(result.error); return; }
   editor.close();
-  const added = state.features.find(f => !before.has(f.id));
   if (!added) return;
   if (!rows.has(added.id)) {
     $('filter-milestone').value = $('filter-status').value = '';
     $('show-done').checked ||= added.status === 'done';
     renderList();
   }
+  setOpen(groups.get(added.milestone), true);
   rows.get(added.id).parts.edit.focus();
 }
 

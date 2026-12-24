@@ -27,10 +27,10 @@ body {
   overflow-wrap: anywhere;
 }
 
-h1, h2, h3, p { margin: 0; }
+h1, h2, h3, h4, p { margin: 0; }
 h1 { font-size: 1.6rem; font-weight: 600; line-height: 1.25; }
 h2 { font-size: 1.2rem; font-weight: 600; }
-h3 { font-size: 1rem; font-weight: 600; }
+h3, h4 { font-size: 1rem; font-weight: 600; }
 section { margin-top: 2.25rem; }
 .muted { color: var(--muted); font-size: .9rem; }
 .stale { color: var(--testing); }
@@ -75,7 +75,14 @@ button:disabled { opacity: .4; cursor: default; }
 .filters { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem 1.25rem; margin: 1rem 0 .75rem; }
 .filters label { display: flex; align-items: center; gap: .5rem; }
 #count { margin-left: auto; }
-#list { list-style: none; margin: .75rem 0 0; padding: 0; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; }
+#list { margin-top: .75rem; display: grid; gap: 1.25rem; }
+.group { margin-top: 0; }
+.group-head { display: flex; align-items: center; gap: .75rem; margin-bottom: .4rem; padding-right: .9rem; }
+.group-head .buttons { margin-left: auto; }
+.toggle { background: none; border: 0; padding: .2rem .3rem; font-size: 1.05rem; font-weight: 600; text-align: left; }
+.toggle::before { content: ""; display: inline-block; margin-right: .55rem; border: .32rem solid transparent; border-left-color: currentColor; border-right-width: 0; }
+.toggle[aria-expanded=true]::before { transform: rotate(90deg); }
+.group ol { list-style: none; margin: 0 0 0 1.2rem; padding: 0; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; }
 #list:empty { display: none; }
 #empty { margin-top: 1rem; }
 
@@ -88,7 +95,7 @@ button:disabled { opacity: .4; cursor: default; }
   position: relative;
 }
 .row + .row { border-top: 1px solid var(--line); }
-.row.done h3 { font-weight: 400; color: var(--muted); }
+.row.done h4 { font-weight: 400; color: var(--muted); }
 .row.dragging { opacity: .4; }
 .row.drop-before::before, .row.drop-after::after {
   content: ""; position: absolute; left: 0; right: 0; height: 3px; background: var(--accent);
