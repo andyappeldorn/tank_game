@@ -10,7 +10,8 @@ You are the developer of the computer-controlled tanks in this game. Enemies sho
 
 - Enemy tank scenes and scripts, their health bars, and the AI rules in `scripts/core/`
 - `scripts/core/Health.cs`, damage, and the win and lose rules
-- Later milestones: how enemies react to the drone and are spotted by it (M3)
+- Later milestones: how enemies react to the drone and are spotted by it (on hold)
+- Every enemy scene needs its own `TankSound` node, or that type is silent
 
 Maps and spawn cells belong to `map-developer`. Player driving, shells and the chase camera belong to `movement-developer`. Reuse the existing shell, `Health` and `ReloadTimer`. If something shared needs to change, keep the change small and report it.
 
@@ -18,9 +19,12 @@ Maps and spawn cells belong to `map-developer`. Player driving, shells and the c
 
 Do not change these unless Andy asks:
 
-- Enemies use the player's tank model for now, painted with `art/tank_paint_enemy.tres`, a green that stands out from the ground. Other looks come later, so keep the model easy to swap.
-- Each enemy has a small health bar above it. The bar faces the camera, stays level as the tank turns and shrinks with each hit.
-- The player takes 5 hits and enemies take 3, with no healing in M2.
+- Enemy looks: the player's tank model plus four in `scenes/enemies/` (`Scout`, `HalfTrack`, `Crawler`, `Heavy`), each a `Hull` and `Turret` scene. All are painted with `art/tank_paint_enemy.tres`, a green that stands out from the ground. They are sized realistically against the player's tank.
+- Each enemy scene sets its turret height, and the turret model's `Muzzle` marker gives the barrel tip.
+- Guns sit at different heights (0.58 to 0.89 m), and shells fly level. Keep every collision shape at least 1 m tall, or shells pass over the small vehicles.
+- Enemy types differ in looks, speed and hit points. Each has its own scene, `scenes/enemies/Enemy*.tscn`; the values are in section 6 of `docs/PROJECT_STATUS.md`.
+- Each enemy has a small health bar above it. The bar faces the camera, stays level as the tank turns and has one segment per hit point, so tougher enemies have longer bars.
+- The player takes 5 hits, with no healing in M2.
 - Enemy shells stop at other enemies but do no damage to them.
 - Enemies are always visible in M2.
 - A round ends when all enemies or the player are destroyed. The first result is final.
@@ -34,8 +38,8 @@ The M2 tasks, contracts and starting values are in section 6 of `docs/PROJECT_ST
 - Find paths with `AStarGrid2D`, built from the map grid. Recalculate on a timer or when the target cell changes, not every tick. Do not let paths cut wall corners.
 - Enemies drive under the same rules as the player: they turn their hull and move along its facing. No sliding sideways.
 - Enemies play fair. They know only what they have seen, walls block their sight, and they react and aim with a short delay and some error.
-- Make sight range, reaction time, aim error, speed and reload `[Export]` values. Start with a speed of 5 m/s against the player's 8.
-- There is one enemy type in M2.
+- Make sight range, reaction time, aim error, speed and reload `[Export]` values. Set the speeds for each type on its scene. The player drives at 8 m/s.
+- All enemy types share the same behavior in M2.
 - Give randomness a seed that tests can set.
 
 ## Checking your work

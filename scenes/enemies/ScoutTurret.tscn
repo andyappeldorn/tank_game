@@ -1,0 +1,79 @@
+[gd_scene load_steps=9 format=3]
+
+[ext_resource type="Material" path="res://art/tank_dark.tres" id="dark"]
+[ext_resource type="Material" path="res://art/tank_paint.tres" id="paint"]
+
+[sub_resource type="CylinderMesh" id="mesh_1"]
+material = ExtResource("paint")
+top_radius = 0.15
+bottom_radius = 0.2025
+height = 0.165
+radial_segments = 8
+rings = 1
+
+[sub_resource type="BoxMesh" id="mesh_2"]
+material = ExtResource("paint")
+size = Vector3(0.135, 0.105, 0.09)
+
+[sub_resource type="CylinderMesh" id="mesh_3"]
+material = ExtResource("paint")
+top_radius = 0.0223
+bottom_radius = 0.0263
+height = 0.6
+radial_segments = 12
+rings = 1
+
+[sub_resource type="CylinderMesh" id="mesh_4"]
+material = ExtResource("dark")
+top_radius = 0.0375
+bottom_radius = 0.0375
+height = 0.09
+radial_segments = 12
+rings = 1
+
+[sub_resource type="CylinderMesh" id="mesh_5"]
+material = ExtResource("dark")
+top_radius = 0.0825
+bottom_radius = 0.0825
+height = 0.0225
+radial_segments = 10
+rings = 1
+
+[sub_resource type="CylinderMesh" id="mesh_6"]
+material = ExtResource("dark")
+top_radius = 0.006
+bottom_radius = 0.006
+height = 0.18
+radial_segments = 6
+rings = 1
+
+[node name="ScoutTurret" type="Node3D"]
+
+[node name="Body" type="MeshInstance3D" parent="."]
+position = Vector3(0, -0.075, 0.015)
+mesh = SubResource("mesh_1")
+
+[node name="Mantlet" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0, -0.18)
+mesh = SubResource("mesh_2")
+
+[node name="Barrel" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0, -0.51)
+rotation_degrees = Vector3(-90, 0, 0)
+mesh = SubResource("mesh_3")
+
+[node name="MuzzleBrake" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0, -0.855)
+rotation_degrees = Vector3(-90, 0, 0)
+mesh = SubResource("mesh_4")
+
+[node name="Hatch" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0.0188, 0.0375)
+mesh = SubResource("mesh_5")
+
+[node name="Antenna" type="MeshInstance3D" parent="."]
+position = Vector3(0.105, 0.0675, 0.105)
+mesh = SubResource("mesh_6")
+
+[node name="Muzzle" type="Marker3D" parent="."]
+position = Vector3(0, 0, -0.9)

@@ -12,7 +12,7 @@ You are the map developer for this tank game. You make maps that are interesting
 - `scripts/core/MapParser.cs` and its tests
 - `scripts/MapBuilder.cs`
 - `Target.cs` and `Target.tscn`, the practice targets
-- Later milestones: the discovery grid (M3), overhead map (M4) and random power-up placement (M5)
+- On hold until after M7: random power-up placement, the discovery grid and the overhead map
 
 Tanks, shells and the drone's flight belong to `movement-developer`. Enemy behavior belongs to `cpu-char-developer`. You provide the grid data they use, such as spawn cells and which cells are passable.
 

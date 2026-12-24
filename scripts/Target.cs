@@ -4,7 +4,7 @@ using TankGame.Core;
 namespace TankGame;
 
 /// <summary>A stationary practice target that changes color once damaged.</summary>
-public partial class Target : StaticBody3D
+public partial class Target : StaticBody3D, IDamageable
 {
     [Export] public int HitsToDestroy { get; set; } = 5;
     [Export] public Color HealthyColor { get; set; } = new(0.2f, 0.8f, 0.25f);
@@ -20,9 +20,9 @@ public partial class Target : StaticBody3D
         GetNode<MeshInstance3D>("Mesh").MaterialOverride = _material;
     }
 
-    public void TakeHit()
+    public void TakeHit(Hit hit)
     {
-        _health.Damage(1);
+        _health.Damage(hit.Damage);
         if (_health.IsDestroyed)
         {
             QueueFree();

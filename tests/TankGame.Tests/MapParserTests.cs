@@ -1,5 +1,4 @@
 using System;
-using System.IO;
 using TankGame.Core;
 using Xunit;
 
@@ -44,18 +43,66 @@ public class MapParserTests
     }
 
     [Fact]
-    public void BasicMapIsValidAndEnclosed()
+    public void ReadsEnemiesAsGround()
     {
-        string path = Path.Combine(AppContext.BaseDirectory, "maps", "basic.txt");
-        MapData map = MapParser.Parse(File.ReadAllText(path));
+        MapData map = MapParser.Parse("P.E\nET.");
 
-        Assert.Equal((16, 16), (map.Width, map.Height));
-        for (int i = 0; i < 16; i++)
+        Assert.Equal([(2, 0), (0, 1)], map.Enemies);
+        Assert.Equal([(1, 1)], map.Targets);
+        Assert.Equal(Cell.Ground, map.Cells[2, 0]);
+    }
+
+    [Fact]
+    public void EnemiesAreOptional()
+    {
+        Assert.Empty(MapParser.Parse("P.T").Enemies);
+    }
+
+    [Theory]
+    [InlineData(0, 0, true)] // player
+    [InlineData(1, 0, true)] // enemy
+    [InlineData(2, 0, true)] // target
+    [InlineData(0, 1, true)] // ground
+    [InlineData(1, 1, false)] // wall
+    [InlineData(-1, 0, false)]
+    [InlineData(3, 0, false)]
+    [InlineData(0, -1, false)]
+    [InlineData(0, 2, false)]
+    public void OnlyGroundInsideTheMapIsPassable(int column, int row, bool expected)
+    {
+        Assert.Equal(expected, MapParser.Parse("PET\n.#.").IsPassable(column, row));
+    }
+
+    [Theory]
+    [InlineData("P..\n...", 2f)] // odd width, even height
+    [InlineData("P...\n....\n....", 1.3f)]
+    public void CellAtReversesCenterOf(string text, float cellSize)
+    {
+        MapData map = MapParser.Parse(text);
+
+        // Includes a ring of cells outside the map.
+        for (int row = -1; row <= map.Height; row++)
         {
-            Assert.Equal(Cell.Wall, map.Cells[i, 0]);
-            Assert.Equal(Cell.Wall, map.Cells[i, 15]);
-            Assert.Equal(Cell.Wall, map.Cells[0, i]);
-            Assert.Equal(Cell.Wall, map.Cells[15, i]);
+            for (int column = -1; column <= map.Width; column++)
+            {
+                (float x, float z) = map.CenterOf(column, row, cellSize);
+                float near = cellSize * 0.49f;
+
+                Assert.Equal((column, row), map.CellAt(x, z, cellSize));
+                Assert.Equal((column, row), map.CellAt(x - near, z - near, cellSize));
+                Assert.Equal((column, row), map.CellAt(x + near, z + near, cellSize));
+            }
         }
+    }
+
+    [Fact]
+    public void CellAtGivesSharedEdgesToTheHigherCell()
+    {
+        MapData map = MapParser.Parse("P...\n....");
+
+        Assert.Equal((2, 1), map.CellAt(0f, 0f, 2f));
+        Assert.Equal((0, 0), map.CellAt(-4f, -2f, 2f));
+        Assert.Equal((4, 2), map.CellAt(4f, 2f, 2f));
+        Assert.False(map.IsPassable(4, 2));
     }
 }

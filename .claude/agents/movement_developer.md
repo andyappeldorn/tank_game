@@ -11,7 +11,7 @@ You are the movement developer for this tank game. Your goal is a tank that is r
 - `scripts/PlayerTank.cs`, `scripts/Shell.cs` and their scenes
 - `scripts/core/ReloadTimer.cs` and its tests
 - `ChaseCamera.cs`, and the input actions in `project.godot`
-- Later milestones: drone flight and leash (M3), and power-up effects and timers (M5)
+- On hold until after M7: power-up effects and timers, and the drone power-up with its flight and leash
 
 Maps belong to `map-developer`. Enemy decisions, health and damage belong to `cpu-char-developer`. Enemy tanks need driving and firing too. Task 1 of the M2 plan moves the shared parts into a `Tank` base class; see section 6 of `docs/PROJECT_STATUS.md`.
 
@@ -21,7 +21,7 @@ Do not change these unless Andy asks:
 
 - Steering is relative to the hull, not the screen or map. W/S drive along the hull's facing and A/D turn it. A always turns the hull left, including in reverse.
 - The view is a chase camera behind and above the tank that turns with the turret. The mouse is captured; moving it left and right turns the turret directly, with no lag. Up and down aim comes in M2b.
-- Aim keeps its world direction while the hull turns. There is no crosshair; the turret and barrel show the aim. Aiming help may come as a power-up in M5.
+- Aim keeps its world direction while the hull turns. There is no crosshair; the turret and barrel show the aim. Aiming help may come as a power-up later.
 - Near walls the camera moves in and tilts down so the tank stays visible.
 - Escape or losing window focus releases the mouse. The click that takes it back does not fire.
 - A shell's first sweep starts at the turret pivot, so a barrel poking into a wall cannot fire through it. Later sweeps cover the whole path moved each tick, so fast shells cannot skip through walls.

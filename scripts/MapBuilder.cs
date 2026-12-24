@@ -50,8 +50,16 @@ public partial class MapBuilder : Node3D
     }
 
     /// <summary>Center of a cell at ground level, in this node's space.</summary>
-    public Vector3 CellCenter(MapData map, int column, int row) => new(
-        (column + 0.5f - map.Width / 2f) * CellSize,
-        0f,
-        (row + 0.5f - map.Height / 2f) * CellSize);
+    public Vector3 CellCenter(MapData map, int column, int row)
+    {
+        (float x, float z) = map.CenterOf(column, row, CellSize);
+        return new Vector3(x, 0f, z);
+    }
+
+    /// <summary>
+    /// The cell containing a position in this node's space, ignoring height. Positions outside the map
+    /// are not clamped: they give a cell for which <see cref="MapData.IsPassable"/> is false.
+    /// </summary>
+    public (int Column, int Row) CellAt(MapData map, Vector3 position) =>
+        map.CellAt(position.X, position.Z, CellSize);
 }

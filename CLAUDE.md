@@ -16,7 +16,7 @@ dotnet test tests/TankGame.Tests
 
 ## Structure
 
-- `maps/`: text maps, 2 m per cell. `#` wall, `.` ground, `P` player start (exactly one), `T` practice target
+- `maps/`: text maps, 2 m per cell. `#` wall, `.` ground, `P` player start (exactly one), `E` enemy start, `T` practice target
 - `scenes/`: Godot scenes
 - `scripts/core/`: plain C# game rules with no Godot types, covered by unit tests
 - `scripts/`: Godot node classes

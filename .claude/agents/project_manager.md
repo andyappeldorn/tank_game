@@ -15,9 +15,10 @@ Start by reading `docs/features.json`, `docs/PROJECT_STATUS.md`, `git log` and `
 | `map-developer` | Map files, parsing and building, terrain, spawn and pickup placement, discovery grid, overhead map |
 | `movement-developer` | Player tank, turret, shells, chase camera, drone flight, power-up effects on the tank |
 | `cpu-char-developer` | Enemy tanks: AI, health bars, pathfinding, detection, enemy combat, health and damage, win and lose rules |
+| `sound-developer` | Sound effects, music, audio buses, volume balance, sources and licenses of audio files |
 | `game-tester` | Nothing. Tests finished work in the running game and reports bugs |
 
-The rest of the HUD, menus, sound and export have no owner yet. Leave them to the main session.
+The rest of the HUD, menus and export have no owner yet. Leave them to the main session.
 
 ## Feature list
 

@@ -4,7 +4,7 @@ Requirements, design decisions, plan and progress. Commands, code structure and 
 
 ## 1. Where things stand
 
-M0 and M1 are done. The next step is M2, whose plan is approved (section 6).
+M0 and M1 are done. M2 is under way: tasks 1 to 5 of its plan (section 6) and the first sounds are built, and task 6 is next.
 
 **What works now**
 
@@ -13,12 +13,14 @@ M0 and M1 are done. The next step is M2, whose plan is approved (section 6).
 - **Aiming:** moving the mouse left and right turns the turret. Turning the hull does not move the aim. The turret and barrel show the aim; there is no crosshair.
 - **Shooting:** left click fires, and holding it keeps firing. Shells stop at walls.
 - **Mouse:** captured while playing. `Esc` or switching to another window releases it, and a click takes it back without firing.
-- **Practice targets:** three, behind cover. Green until damaged, then red, destroyed by five hits.
-- **Map:** one, `maps/basic.txt`, 16x16 cells.
+- **Enemies:** three at a time, chosen at random from five types, with health bars. They stand still and do not shoot yet.
+- **Sound:** engines and tracks that follow speed, shots, separate tank and wall hits, and explosions. Andy has not judged them yet.
+- **Practice targets:** three, on `maps/range.txt`. Green until damaged, then red, destroyed by five hits.
+- **Maps:** `maps/basic.txt` (16x16 cells) and the practice range `maps/range.txt`.
 
 **Next**
 
-M2 on its own branch, starting with tasks 1, 3 and 5.
+A `game-tester` check of the work so far, then M2 task 6: hit points, enemies left, the result and restart.
 
 **Known issue:** the hull's corners can overlap a wall by up to 0.2 m, and a shell can visibly graze a corner without hitting it, because the collision shapes are simpler than the visible ones. Decide after the playtest whether it matters.
 
@@ -29,11 +31,11 @@ M2 on its own branch, starting with tasks 1, 3 and 5.
 - The mouse moves the aim left and right for now, and up and down later.
 - All driving is relative to the tank, not the map or screen.
 - The tank is a 3D model based on Andy's pixel-art reference image: steel gray with a pixel camouflage pattern.
-- Enemy tanks use the same model for now, in green, with a small health bar above each one. Other tank looks come later.
+- Enemies are green, with a small health bar above each one, and differ in how many hits they take. They use the player's model and four others: scout car, half-track, crawler and heavy tank, sized realistically against the player's tank.
 - Multiple, varied, hand-made maps.
-- Power-ups placed randomly around the map: speed, shield, power, fire rate, and others to be decided.
-- A drone hovers within a short range of the player. It discovers map features and locates enemies.
-- The drone's discoveries populate an overhead map that the player can toggle during a session.
+- Later, not in development now: power-ups placed randomly around the map (speed, shield, power, fire rate, and others to be decided).
+- Later, as one of the power-ups: a drone that hovers within a short range of the player, discovers map features and locates enemies.
+- Later, with the drone: its discoveries populate an overhead map that the player can toggle during a session.
 
 ## 3. Design
 
@@ -42,8 +44,8 @@ Confirmed by Andy:
 | Area | Decision |
 |---|---|
 | Rendering | 3D world, perspective chase camera. The tank is `TankHull.tscn` and `TankTurret.tscn`, painted by `art/tank_paint.tres`, or `tank_paint_enemy.tres` for enemies. Everything else is placeholder shapes |
-| Enemies (M2) | One type, three on `basic.txt`, always visible |
-| Hits to destroy | Player 5, enemies 3, no healing in M2 |
+| Enemies (M2) | Five types that differ in looks, speed and hit points, with the same behavior; three on `basic.txt`, chosen at random each round, always visible |
+| Hits to destroy | Player 5, enemies 2 to 7 by type (section 6), no healing in M2 |
 | Friendly fire | Enemy shells stop at other enemies but do no damage |
 | Round end | The game freezes and shows the result; R replays the same map |
 | Practice targets | Move to their own map, `range.txt`, when enemies arrive |
@@ -56,10 +58,10 @@ Proposals, free to change:
 | Drone | Drifts toward the aim point within a leash distance of the tank; reveals everything in its scan radius | Scouting becomes a choice without extra controls |
 | Undiscovered areas | Dark in the world and blank on the map until scanned | Gives the drone a purpose |
 | Enemies on the map | Live marker while scanned, faded last-known marker afterward | Encourages hunting |
-| Overhead map | Drawn from discovery data, toggled with M, game keeps running | Decide in M4 whether it turns with the view |
+| Overhead map | Drawn from discovery data, toggled with M, game keeps running | Decide later whether it turns with the view |
 | Enemy AI | Patrol, chase, attack, then search the last-known position | Simple states that are easy to test |
 | Extra power-up | Repair | One of the power-ups still to be decided |
-| Aiming power-up | A longer barrel, or an aiming line projected a short distance (Andy's idea) | Makes aiming help something to find. Discuss before M5 |
+| Aiming power-up | A longer barrel, or an aiming line projected a short distance (Andy's idea) | Makes aiming help something to find. Discuss before starting power-ups |
 | Progression | Destroying all enemies leads to the next map (M6) | Clear goal |
 
 **Values in use, all exported on the scenes:** speed 8 m/s, hull turn 150°/s, mouse 0.1° per pixel, reload 0.5 s, shell 22 m/s. The camera is 7 m back, 4 m up and tilted down 18°. Andy playtested the mouse sensitivity and camera and is happy with them for now (2026-12-24).
@@ -70,10 +72,10 @@ Proposals, free to change:
 
 Use the proposals above until these are answered.
 
-1. Is the drone automatic, or directly steered? Can enemies shoot it down? (M3)
-2. Does the game pause while the overhead map is open? (M4)
+1. Is the drone automatic, or directly steered? Can enemies shoot it down? How long does the power-up last? (Later)
+2. Does the game pause while the overhead map is open? (Later)
 3. What style should the maps and effects have, now that the tank is low-poly with a pixel pattern? (M7)
-4. Which power-ups should there be, including an aiming one, and how should each work? (M5)
+4. Which power-ups should there be, including an aiming one, and how should each work? (Later)
 
 To revisit later: other options for aiming. For now there is no crosshair and the turret shows the aim (2026-12-24).
 
@@ -85,11 +87,14 @@ Finish and playtest each one before starting the next.
 - [x] **M1 Drive and shoot:** one map from a text file, chase camera, tank movement, turret aim, shells. *Done when shells stop at walls and driving feels good.* Playtest and `game-tester` check passed (2026-12-24).
 - [ ] **M2 Enemies:** health, damage, patrol/chase/attack, health bars, win and lose, restart. *Done when a full round can be won and lost.* Plan approved.
 - [ ] **M2b Vertical aim:** mouse up and down raises and lowers the gun, and shells can hit the ground. *Done when shots land where the barrel points at any height.*
-- [ ] **M3 Drone and discovery:** leash, scan radius, discovery grid, enemy spotting. *Done when unscanned areas stay hidden and spotted enemies are tracked.*
-- [ ] **M4 Overhead map:** toggle, terrain, player, drone, enemy and power-up markers. *Done when markers match world positions.*
-- [ ] **M5 Power-ups:** random placement on reachable ground, effects, timers, HUD. *Done when every effect applies and expires correctly.*
 - [ ] **M6 More maps:** at least three with different layouts, and progression between them. *Done when every enemy and open area is reachable on each map.*
 - [ ] **M7 Polish:** art, sound, menus, difficulty, Windows export.
+
+**Later, after M7.** Andy put power-ups on hold and made the drone one of them (2026-12-24), so M3 to M5 are no longer used. In this order:
+
+- [ ] **Power-ups:** random placement on reachable ground, effects, timers, HUD. *Done when every effect applies and expires correctly.*
+- [ ] **Drone power-up and discovery:** leash, scan radius, discovery grid, enemy spotting. *Done when unscanned areas stay hidden and spotted enemies are tracked.*
+- [ ] **Overhead map:** toggle, terrain, player, drone, enemy and power-up markers. *Done when markers match world positions.*
 
 ## 6. M2 plan
 
@@ -100,7 +105,7 @@ Starts after the M1 playtest. The game stays playable after every task.
 | 1 | Move driving, turret and firing into a shared `Tank` base class and scene | movement | M1 | The player feels no difference and measures the same as M1 |
 | 2 | Add the damage contract and tank hit points | cpu-char | 1 | Targets still take five hits; a tank at zero stops moving, firing and blocking |
 | 3 | Add `E`, passability and `CellAt`; create `range.txt`; place three enemies | map | M1 | Every map is tested as enclosed and reachable; no `E` has a clear line to `P` |
-| 4 | Spawn stationary green enemies with health bars | cpu-char | 2, 3 | One per `E`; the bar faces the camera, stays level and shrinks with each of 3 hits |
+| 4 | Spawn stationary green enemies with health bars | cpu-char | 2, 3 | One per `E`; the bar faces the camera, stays level and has one segment per hit point |
 | 5 | Write the win and lose rule | cpu-char | M1 | Tests cover win, loss, the first result being final, and zero enemies |
 | 6 | Show player hit points, enemies left and the result; R restarts | main session | 4, 5 | Win and forced loss both show, the world freezes, and repeated restarts are clean |
 | 7 | Patrol with `AStarGrid2D` | cpu-char | 6 | Enemies do not cut corners and recover when blocked |
@@ -123,6 +128,7 @@ protected bool TryFire();
 public enum Team { Player, Enemy }
 public readonly record struct Hit(int Damage, Team Team, Vector3 Origin);
 public interface IDamageable { void TakeHit(Hit hit); }
+// Tank also has HitPoints, CurrentHitPoints and IsDestroyed. Main.EnemySeed repeats a choice of enemies for tests.
 // Shell.Launch takes the shooting Tank. Tank emits Damaged, and Destroyed once.
 
 // Map (task 3)
@@ -137,7 +143,17 @@ enum RoundState { Playing, Won, Lost }  // the first result is final; a round wi
 - Destroyed tanks are hidden and disabled, not freed, because the camera and enemies refer to the player.
 - Restart reloads the scene. Unpause first, since the pause survives a reload.
 
-**Enemy starting values:** 3 hits, 5 m/s, reload 1.5 s, turret 120°/s, sight 12 m, attack range 10 m, reaction 0.5 s, aim error up to 4°. The ranges were chosen for the old view from above. In the chase view the player can see across the whole map, so recheck them in tasks 8 and 9.
+**Enemy types**, against 5 hits, 8 m/s and 150°/s for the player:
+
+| Type | Hits | Speed | Hull turn |
+|---|---|---|---|
+| Scout | 2 | 7 m/s | 150°/s |
+| Half-track | 3 | 6 m/s | 110°/s |
+| Tank (the player's model) | 5 | 5 m/s | 100°/s |
+| Crawler | 4 | 4 m/s | 130°/s |
+| Heavy | 7 | 3 m/s | 70°/s |
+
+**Other enemy starting values:** reload 1.5 s, turret 120°/s, sight 12 m, attack range 10 m, reaction 0.5 s, aim error up to 4°. The ranges were chosen for the old view from above. In the chase view the player can see across the whole map, so recheck them in tasks 8 and 9.
 
 **Risks:** driving feel changing in task 1, tanks getting stuck on corners or each other, and difficulty being a guess until task 9.
 

@@ -3,7 +3,7 @@
     {
       "id": "m0-project-setup",
       "title": "Project setup with VS Code build and debug",
-      "milestone": "M0",
+      "milestone": "M0 Project",
       "status": "done",
       "owner": "main session",
       "needs": [],
@@ -12,7 +12,7 @@
     {
       "id": "m1-map-from-text",
       "title": "Map built from a text file",
-      "milestone": "M1",
+      "milestone": "M1 Drive and shoot",
       "status": "done",
       "owner": "map-developer",
       "needs": [
@@ -23,7 +23,7 @@
     {
       "id": "m1-drive-and-aim",
       "title": "Tank driving, mouse aim and chase camera",
-      "milestone": "M1",
+      "milestone": "M1 Drive and shoot",
       "status": "done",
       "owner": "movement-developer",
       "needs": [
@@ -34,7 +34,7 @@
     {
       "id": "m1-shooting",
       "title": "Shells and practice targets",
-      "milestone": "M1",
+      "milestone": "M1 Drive and shoot",
       "status": "done",
       "owner": "movement-developer",
       "needs": [
@@ -45,7 +45,7 @@
     {
       "id": "m2-tank-model",
       "title": "3D tank model based on Andy's image",
-      "milestone": "M2",
+      "milestone": "M2 Enemies",
       "status": "done",
       "owner": "main session",
       "needs": [],
@@ -54,53 +54,64 @@
     {
       "id": "m2-shared-tank",
       "title": "Shared tank for the player and enemies",
-      "milestone": "M2",
-      "status": "planned",
+      "milestone": "M2 Enemies",
+      "status": "testing",
       "owner": "movement-developer",
       "needs": [
         "m1-shooting"
       ],
-      "notes": "M2 task 1. Driving must feel the same as before."
+      "notes": "Built, checked and merged. Waiting for the game-tester check."
     },
     {
       "id": "m2-damage",
       "title": "Damage and tank hit points",
-      "milestone": "M2",
-      "status": "planned",
+      "milestone": "M2 Enemies",
+      "status": "testing",
       "owner": "cpu-char-developer",
       "needs": [
         "m2-shared-tank"
       ],
-      "notes": "M2 task 2."
+      "notes": "Built, checked and merged. Waiting for the game-tester check."
     },
     {
       "id": "m2-enemy-positions",
       "title": "Enemy start positions on maps and a practice range map",
-      "milestone": "M2",
-      "status": "planned",
+      "milestone": "M2 Enemies",
+      "status": "testing",
       "owner": "map-developer",
       "needs": [
         "m1-shooting"
       ],
-      "notes": "M2 task 3. Can run alongside tasks 1 and 2."
+      "notes": "Built, checked and merged. Waiting for the game-tester check."
     },
     {
       "id": "m2-stationary-enemies",
       "title": "Stationary green enemies with health bars",
-      "milestone": "M2",
-      "status": "planned",
+      "milestone": "M2 Enemies",
+      "status": "testing",
       "owner": "cpu-char-developer",
       "needs": [
         "m2-damage",
         "m2-enemy-positions"
       ],
-      "notes": "M2 task 4."
+      "notes": "Built, checked and merged. Waiting for the game-tester check."
+    },
+    {
+      "id": "m2-first-sounds",
+      "title": "First sounds: driving, shooting, hits and misses",
+      "milestone": "M2 Enemies",
+      "status": "testing",
+      "owner": "sound-developer",
+      "needs": [
+        "m2-stationary-enemies"
+      ],
+      "notes": "Moved ahead of the other sound work by Andy. Measured and merged. Waiting for Andy to listen."
     },
     {
       "id": "m2-win-lose-rule",
       "title": "Win and lose rule",
-      "milestone": "M2",
-      "status": "planned",
+      "milestone": "M2 Enemies",
+      "status": "done",
       "owner": "cpu-char-developer",
       "needs": [
         "m1-shooting"
@@ -110,7 +121,7 @@
     {
       "id": "m2-round-display",
       "title": "Show hit points, enemies left and the result, and restart with R",
-      "milestone": "M2",
+      "milestone": "M2 Enemies",
       "status": "planned",
       "owner": "main session",
       "needs": [
@@ -122,7 +133,7 @@
     {
       "id": "m2-patrol",
       "title": "Enemies patrol the map",
-      "milestone": "M2",
+      "milestone": "M2 Enemies",
       "status": "planned",
       "owner": "cpu-char-developer",
       "needs": [
@@ -133,7 +144,7 @@
     {
       "id": "m2-chase-and-search",
       "title": "Enemies see, chase and search for the player",
-      "milestone": "M2",
+      "milestone": "M2 Enemies",
       "status": "planned",
       "owner": "cpu-char-developer",
       "needs": [
@@ -144,7 +155,7 @@
     {
       "id": "m2-attack",
       "title": "Enemies aim and attack",
-      "milestone": "M2",
+      "milestone": "M2 Enemies",
       "status": "planned",
       "owner": "cpu-char-developer",
       "needs": [
@@ -155,7 +166,7 @@
     {
       "id": "m2b-vertical-aim",
       "title": "Raise and lower the gun with the mouse",
-      "milestone": "M2b",
+      "milestone": "M2b Vertical aim",
       "status": "planned",
       "owner": "movement-developer",
       "needs": [
@@ -164,108 +175,20 @@
       "notes": "Shells can also hit the ground."
     },
     {
-      "id": "m3-drone-flight",
-      "title": "Drone that hovers within a short range of the player",
-      "milestone": "M3",
-      "status": "planned",
-      "owner": "movement-developer",
-      "needs": [
-        "m2b-vertical-aim"
-      ],
-      "notes": "Andy to decide: automatic or steered, and whether enemies can shoot it down."
-    },
-    {
-      "id": "m3-discovery",
-      "title": "Drone discovers the map as it scans",
-      "milestone": "M3",
-      "status": "planned",
-      "owner": "map-developer",
-      "needs": [
-        "m3-drone-flight"
-      ],
-      "notes": "Unscanned areas stay hidden."
-    },
-    {
-      "id": "m3-enemy-spotting",
-      "title": "Drone locates and tracks enemies",
-      "milestone": "M3",
-      "status": "planned",
-      "owner": "cpu-char-developer",
-      "needs": [
-        "m3-discovery"
-      ],
-      "notes": ""
-    },
-    {
-      "id": "m4-overhead-map",
-      "title": "Overhead map the player can toggle",
-      "milestone": "M4",
-      "status": "planned",
-      "owner": "map-developer",
-      "needs": [
-        "m3-enemy-spotting"
-      ],
-      "notes": "Shows the terrain the drone has discovered. Andy to decide: does the game pause while it is open?"
-    },
-    {
-      "id": "m4-map-markers",
-      "title": "Player, drone, enemy and power-up markers on the overhead map",
-      "milestone": "M4",
-      "status": "planned",
-      "owner": "map-developer",
-      "needs": [
-        "m4-overhead-map"
-      ],
-      "notes": "Power-up markers can only be checked once M5 adds power-ups."
-    },
-    {
-      "id": "m5-power-up-placement",
-      "title": "Power-ups placed randomly on reachable ground",
-      "milestone": "M5",
-      "status": "planned",
-      "owner": "map-developer",
-      "needs": [
-        "m4-map-markers"
-      ],
-      "notes": "Andy to decide the final set of power-ups first."
-    },
-    {
-      "id": "m5-power-up-effects",
-      "title": "Speed, shield, power and fire rate power-ups",
-      "milestone": "M5",
-      "status": "planned",
-      "owner": "movement-developer",
-      "needs": [
-        "m5-power-up-placement"
-      ],
-      "notes": "Every effect must apply and expire correctly."
-    },
-    {
-      "id": "m5-power-up-display",
-      "title": "Show active power-ups and their timers",
-      "milestone": "M5",
-      "status": "planned",
-      "owner": "main session",
-      "needs": [
-        "m5-power-up-effects"
-      ],
-      "notes": ""
-    },
-    {
       "id": "m6-more-maps",
       "title": "At least three maps with different layouts",
-      "milestone": "M6",
+      "milestone": "M6 More maps",
       "status": "planned",
       "owner": "map-developer",
       "needs": [
-        "m5-power-up-display"
+        "m2b-vertical-aim"
       ],
       "notes": ""
     },
     {
       "id": "m6-progression",
       "title": "Progression between maps",
-      "milestone": "M6",
+      "milestone": "M6 More maps",
       "status": "planned",
       "owner": "",
       "needs": [
@@ -276,7 +199,7 @@
     {
       "id": "m7-art",
       "title": "Final art",
-      "milestone": "M7",
+      "milestone": "M7 Polish",
       "status": "planned",
       "owner": "",
       "needs": [
@@ -287,9 +210,9 @@
     {
       "id": "m7-sound",
       "title": "Sound",
-      "milestone": "M7",
+      "milestone": "M7 Polish",
       "status": "planned",
-      "owner": "main session",
+      "owner": "sound-developer",
       "needs": [
         "m6-progression"
       ],
@@ -298,7 +221,7 @@
     {
       "id": "m7-menus",
       "title": "Menus",
-      "milestone": "M7",
+      "milestone": "M7 Polish",
       "status": "planned",
       "owner": "main session",
       "needs": [
@@ -309,7 +232,7 @@
     {
       "id": "m7-difficulty",
       "title": "Difficulty",
-      "milestone": "M7",
+      "milestone": "M7 Polish",
       "status": "planned",
       "owner": "cpu-char-developer",
       "needs": [
@@ -320,7 +243,7 @@
     {
       "id": "m7-windows-export",
       "title": "Windows export",
-      "milestone": "M7",
+      "milestone": "M7 Polish",
       "status": "planned",
       "owner": "main session",
       "needs": [
@@ -332,31 +255,119 @@
       "notes": ""
     },
     {
+      "id": "m5-power-up-placement",
+      "title": "Power-ups placed randomly on reachable ground",
+      "milestone": "Later: Power-ups",
+      "status": "planned",
+      "owner": "map-developer",
+      "needs": [
+        "m7-windows-export"
+      ],
+      "notes": "On hold by Andy (2026-12-24). Andy to decide the final set of power-ups first."
+    },
+    {
+      "id": "m5-power-up-effects",
+      "title": "Speed, shield, power and fire rate power-ups",
+      "milestone": "Later: Power-ups",
+      "status": "planned",
+      "owner": "movement-developer",
+      "needs": [
+        "m5-power-up-placement"
+      ],
+      "notes": "Every effect must apply and expire correctly."
+    },
+    {
+      "id": "m5-power-up-display",
+      "title": "Show active power-ups and their timers",
+      "milestone": "Later: Power-ups",
+      "status": "planned",
+      "owner": "main session",
+      "needs": [
+        "m5-power-up-effects"
+      ],
+      "notes": ""
+    },
+    {
       "id": "idea-longer-barrel",
       "title": "Longer barrel power-up",
-      "milestone": "M5",
+      "milestone": "Later: Power-ups",
       "status": "idea",
       "owner": "",
       "needs": [],
-      "notes": "Andy's idea to make aiming easier. Discuss before M5."
+      "notes": "Andy's idea to make aiming easier. Discuss before starting power-ups."
     },
     {
       "id": "idea-aiming-line",
       "title": "Short aiming line power-up",
-      "milestone": "M5",
+      "milestone": "Later: Power-ups",
       "status": "idea",
       "owner": "",
       "needs": [],
-      "notes": "Andy's idea: a line projected a short distance. Discuss before M5."
+      "notes": "Andy's idea: a line projected a short distance. Discuss before starting power-ups."
     },
     {
       "id": "idea-repair-power-up",
       "title": "Repair power-up",
-      "milestone": "M5",
+      "milestone": "Later: Power-ups",
       "status": "idea",
       "owner": "",
       "needs": [],
       "notes": "Proposal, not confirmed by Andy."
+    },
+    {
+      "id": "m3-drone-flight",
+      "title": "Drone power-up that hovers within a short range of the player",
+      "milestone": "Later: Drone",
+      "status": "planned",
+      "owner": "movement-developer",
+      "needs": [
+        "m5-power-up-display"
+      ],
+      "notes": "Moved later by Andy (2026-12-24): the drone will be a power-up. Andy to decide: how long it lasts, automatic or steered, and whether enemies can shoot it down."
+    },
+    {
+      "id": "m3-discovery",
+      "title": "Drone discovers the map as it scans",
+      "milestone": "Later: Drone",
+      "status": "planned",
+      "owner": "map-developer",
+      "needs": [
+        "m3-drone-flight"
+      ],
+      "notes": "Unscanned areas stay hidden."
+    },
+    {
+      "id": "m3-enemy-spotting",
+      "title": "Drone locates and tracks enemies",
+      "milestone": "Later: Drone",
+      "status": "planned",
+      "owner": "cpu-char-developer",
+      "needs": [
+        "m3-discovery"
+      ],
+      "notes": ""
+    },
+    {
+      "id": "m4-overhead-map",
+      "title": "Overhead map the player can toggle",
+      "milestone": "Later: Overhead map",
+      "status": "planned",
+      "owner": "map-developer",
+      "needs": [
+        "m3-enemy-spotting"
+      ],
+      "notes": "Shows the terrain the drone has discovered. Andy to decide: does the game pause while it is open?"
+    },
+    {
+      "id": "m4-map-markers",
+      "title": "Player, drone, enemy and power-up markers on the overhead map",
+      "milestone": "Later: Overhead map",
+      "status": "planned",
+      "owner": "map-developer",
+      "needs": [
+        "m4-overhead-map"
+      ],
+      "notes": ""
     },
     {
       "id": "idea-water",

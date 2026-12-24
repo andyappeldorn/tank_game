@@ -1,0 +1,222 @@
+[gd_scene load_steps=18 format=3]
+
+[ext_resource type="Material" path="res://art/tank_dark.tres" id="dark"]
+[ext_resource type="Material" path="res://art/tank_paint.tres" id="paint"]
+[ext_resource type="Material" path="res://art/tank_rust.tres" id="rust"]
+[ext_resource type="Material" path="res://art/tank_track.tres" id="track"]
+[ext_resource type="Material" path="res://art/tank_wheel.tres" id="wheel"]
+
+[sub_resource type="BoxMesh" id="mesh_1"]
+material = ExtResource("track")
+size = Vector3(0.2691, 0.46, 1.725)
+
+[sub_resource type="CylinderMesh" id="mesh_2"]
+material = ExtResource("track")
+top_radius = 0.23
+bottom_radius = 0.23
+height = 0.2691
+radial_segments = 14
+rings = 1
+
+[sub_resource type="CylinderMesh" id="mesh_3"]
+material = ExtResource("wheel")
+top_radius = 0.1518
+bottom_radius = 0.1518
+height = 0.031
+radial_segments = 12
+rings = 1
+
+[sub_resource type="BoxMesh" id="mesh_4"]
+material = ExtResource("paint")
+size = Vector3(0.8487, 0.345, 1.955)
+
+[sub_resource type="BoxMesh" id="mesh_5"]
+material = ExtResource("paint")
+size = Vector3(1.3455, 0.115, 1.955)
+
+[sub_resource type="BoxMesh" id="mesh_6"]
+material = ExtResource("paint")
+size = Vector3(1.035, 0.1035, 1.38)
+
+[sub_resource type="BoxMesh" id="mesh_7"]
+material = ExtResource("paint")
+size = Vector3(0.8694, 0.391, 0.0575)
+
+[sub_resource type="BoxMesh" id="mesh_8"]
+material = ExtResource("rust")
+size = Vector3(0.9315, 0.069, 0.069)
+
+[sub_resource type="BoxMesh" id="mesh_9"]
+material = ExtResource("paint")
+size = Vector3(0.0311, 0.161, 1.495)
+
+[sub_resource type="BoxMesh" id="mesh_10"]
+material = ExtResource("rust")
+size = Vector3(0.621, 0.0345, 0.391)
+
+[sub_resource type="CylinderMesh" id="mesh_11"]
+material = ExtResource("dark")
+top_radius = 0.069
+bottom_radius = 0.069
+height = 0.391
+radial_segments = 10
+rings = 1
+
+[sub_resource type="CylinderMesh" id="mesh_12"]
+material = ExtResource("rust")
+top_radius = 0.0575
+bottom_radius = 0.0575
+height = 0.0575
+radial_segments = 10
+rings = 1
+
+[node name="HeavyHull" type="Node3D"]
+
+[node name="TrackL" type="MeshInstance3D" parent="."]
+position = Vector3(-0.5485, 0.253, 0)
+mesh = SubResource("mesh_1")
+
+[node name="TrackLFront" type="MeshInstance3D" parent="."]
+position = Vector3(-0.5485, 0.253, -0.8625)
+rotation_degrees = Vector3(0, 0, 90)
+mesh = SubResource("mesh_2")
+
+[node name="TrackLRear" type="MeshInstance3D" parent="."]
+position = Vector3(-0.5485, 0.253, 0.8625)
+rotation_degrees = Vector3(0, 0, 90)
+mesh = SubResource("mesh_2")
+
+[node name="WheelL1" type="MeshInstance3D" parent="."]
+position = Vector3(-0.6883, 0.253, -0.8625)
+rotation_degrees = Vector3(0, 0, 90)
+mesh = SubResource("mesh_3")
+
+[node name="WheelL2" type="MeshInstance3D" parent="."]
+position = Vector3(-0.6883, 0.253, -0.575)
+rotation_degrees = Vector3(0, 0, 90)
+mesh = SubResource("mesh_3")
+
+[node name="WheelL3" type="MeshInstance3D" parent="."]
+position = Vector3(-0.6883, 0.253, -0.2875)
+rotation_degrees = Vector3(0, 0, 90)
+mesh = SubResource("mesh_3")
+
+[node name="WheelL4" type="MeshInstance3D" parent="."]
+position = Vector3(-0.6883, 0.253, 0)
+rotation_degrees = Vector3(0, 0, 90)
+mesh = SubResource("mesh_3")
+
+[node name="WheelL5" type="MeshInstance3D" parent="."]
+position = Vector3(-0.6883, 0.253, 0.2875)
+rotation_degrees = Vector3(0, 0, 90)
+mesh = SubResource("mesh_3")
+
+[node name="WheelL6" type="MeshInstance3D" parent="."]
+position = Vector3(-0.6883, 0.253, 0.575)
+rotation_degrees = Vector3(0, 0, 90)
+mesh = SubResource("mesh_3")
+
+[node name="WheelL7" type="MeshInstance3D" parent="."]
+position = Vector3(-0.6883, 0.253, 0.8625)
+rotation_degrees = Vector3(0, 0, 90)
+mesh = SubResource("mesh_3")
+
+[node name="TrackR" type="MeshInstance3D" parent="."]
+position = Vector3(0.5485, 0.253, 0)
+mesh = SubResource("mesh_1")
+
+[node name="TrackRFront" type="MeshInstance3D" parent="."]
+position = Vector3(0.5485, 0.253, -0.8625)
+rotation_degrees = Vector3(0, 0, 90)
+mesh = SubResource("mesh_2")
+
+[node name="TrackRRear" type="MeshInstance3D" parent="."]
+position = Vector3(0.5485, 0.253, 0.8625)
+rotation_degrees = Vector3(0, 0, 90)
+mesh = SubResource("mesh_2")
+
+[node name="WheelR1" type="MeshInstance3D" parent="."]
+position = Vector3(0.6883, 0.253, -0.8625)
+rotation_degrees = Vector3(0, 0, 90)
+mesh = SubResource("mesh_3")
+
+[node name="WheelR2" type="MeshInstance3D" parent="."]
+position = Vector3(0.6883, 0.253, -0.575)
+rotation_degrees = Vector3(0, 0, 90)
+mesh = SubResource("mesh_3")
+
+[node name="WheelR3" type="MeshInstance3D" parent="."]
+position = Vector3(0.6883, 0.253, -0.2875)
+rotation_degrees = Vector3(0, 0, 90)
+mesh = SubResource("mesh_3")
+
+[node name="WheelR4" type="MeshInstance3D" parent="."]
+position = Vector3(0.6883, 0.253, 0)
+rotation_degrees = Vector3(0, 0, 90)
+mesh = SubResource("mesh_3")
+
+[node name="WheelR5" type="MeshInstance3D" parent="."]
+position = Vector3(0.6883, 0.253, 0.2875)
+rotation_degrees = Vector3(0, 0, 90)
+mesh = SubResource("mesh_3")
+
+[node name="WheelR6" type="MeshInstance3D" parent="."]
+position = Vector3(0.6883, 0.253, 0.575)
+rotation_degrees = Vector3(0, 0, 90)
+mesh = SubResource("mesh_3")
+
+[node name="WheelR7" type="MeshInstance3D" parent="."]
+position = Vector3(0.6883, 0.253, 0.8625)
+rotation_degrees = Vector3(0, 0, 90)
+mesh = SubResource("mesh_3")
+
+[node name="LowerHull" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0.368, 0)
+mesh = SubResource("mesh_4")
+
+[node name="Deck" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0.552, 0)
+mesh = SubResource("mesh_5")
+
+[node name="UpperHull" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0.6497, 0.1725)
+mesh = SubResource("mesh_6")
+
+[node name="RamPlate" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0.391, -1.012)
+rotation_degrees = Vector3(16, 0, 0)
+mesh = SubResource("mesh_7")
+
+[node name="RamTeeth" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0.23, -1.0695)
+mesh = SubResource("mesh_8")
+
+[node name="SkirtLeft" type="MeshInstance3D" parent="."]
+position = Vector3(-0.6779, 0.4485, 0)
+mesh = SubResource("mesh_9")
+
+[node name="SkirtRight" type="MeshInstance3D" parent="."]
+position = Vector3(0.6779, 0.4485, 0)
+mesh = SubResource("mesh_9")
+
+[node name="Vents" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0.713, 0.644)
+mesh = SubResource("mesh_10")
+
+[node name="StackLeft" type="MeshInstance3D" parent="."]
+position = Vector3(-0.414, 0.828, 0.851)
+mesh = SubResource("mesh_11")
+
+[node name="StackRight" type="MeshInstance3D" parent="."]
+position = Vector3(0.414, 0.828, 0.851)
+mesh = SubResource("mesh_11")
+
+[node name="LightLeft" type="MeshInstance3D" parent="."]
+position = Vector3(-0.5175, 0.644, -0.9545)
+rotation_degrees = Vector3(90, 0, 0)
+mesh = SubResource("mesh_12")
+
+[node name="LightRight" type="MeshInstance3D" parent="."]
+position = Vector3(0.5175, 0.644, -0.9545)
+rotation_degrees = Vector3(90, 0, 0)
+mesh = SubResource("mesh_12")

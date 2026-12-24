@@ -1,0 +1,136 @@
+using Godot;
+using TankGame.Core;
+
+namespace TankGame;
+
+/// <summary>
+/// Shared driving, turret and gun. Derived tanks decide what to do each tick in <see cref="Act"/>.
+/// </summary>
+public abstract partial class Tank : CharacterBody3D, IDamageable
+{
+    /// <summary>The paint built into the tank model, which <see cref="Paint"/> replaces.</summary>
+    private const string ModelPaintPath = "res://art/tank_paint.tres";
+
+    /// <summary>Emitted when the gun fires, with the turret's pivot and the barrel tip in world space.</summary>
+    [Signal] public delegate void FiredEventHandler(Vector3 pivot, Vector3 muzzle);
+
+    /// <summary>Emitted when a hit does damage, including the last one.</summary>
+    [Signal] public delegate void DamagedEventHandler();
+
+    /// <summary>Emitted once, when no hit points are left.</summary>
+    [Signal] public delegate void DestroyedEventHandler();
+
+    [Export] public int HitPoints { get; set; } = 5;
+    [Export] public float Speed { get; set; } = 8f;
+    [Export] public float TurnRateDegrees { get; set; } = 150f;
+    [Export] public float ReloadSeconds { get; set; } = 0.5f;
+
+    /// <summary>Repaints the model. Leave empty to keep the model's own paint. Read once, in _Ready.</summary>
+    [Export] public Material? Paint { get; set; }
+
+    /// <summary>Where the gun points, in radians. Kept in world space, so turning the hull does not move the aim.</summary>
+    public float AimYaw { get; protected set; }
+
+    public abstract Team Team { get; }
+    public int CurrentHitPoints => _health.Current;
+    public bool IsDestroyed => _health.IsDestroyed;
+
+    private readonly ReloadTimer _reload = new();
+    private Health _health = null!;
+    private Node3D _turret = null!;
+    private Node3D _muzzle = null!;
+
+    public override void _Ready()
+    {
+        _health = new Health(HitPoints);
+        _turret = GetNode<Node3D>("Turret");
+        _muzzle = GetNode<Node3D>("Turret/Muzzle");
+        AimYaw = _turret.GlobalRotation.Y;
+        ApplyPaint();
+    }
+
+    public sealed override void _PhysicsProcess(double delta)
+    {
+        _reload.Advance(delta);
+        Act((float)delta);
+        PointTurret();
+    }
+
+    /// <summary>Takes damage from the other team. Shells from its own side stop but do no harm.</summary>
+    public void TakeHit(Hit hit)
+    {
+        if (IsDestroyed || hit.Team == Team)
+        {
+            return;
+        }
+
+        _health.Damage(hit.Damage);
+        EmitSignal(SignalName.Damaged);
+        if (IsDestroyed)
+        {
+            Disable();
+            EmitSignal(SignalName.Destroyed);
+        }
+    }
+
+    /// <summary>Called every physics tick to drive, aim and fire.</summary>
+    protected abstract void Act(float delta);
+
+    /// <summary>
+    /// Turns the hull and drives it along its own facing. Both inputs run from -1 to 1;
+    /// positive throttle is forward and positive turn is left.
+    /// </summary>
+    protected void Drive(float throttle, float turn, float delta)
+    {
+        RotateY(turn * Mathf.DegToRad(TurnRateDegrees) * delta);
+        Velocity = -GlobalBasis.Z * throttle * Speed;
+        MoveAndSlide();
+    }
+
+    /// <summary>Fires along <see cref="AimYaw"/> if the gun is loaded. Returns whether it fired.</summary>
+    protected bool TryFire()
+    {
+        if (!_reload.TryFire(ReloadSeconds))
+        {
+            return false;
+        }
+
+        // The hull or the aim may have turned since the turret was last placed.
+        PointTurret();
+        EmitSignal(SignalName.Fired, _turret.GlobalPosition, _muzzle.GlobalPosition);
+        return true;
+    }
+
+    /// <summary>Hides the tank and takes it out of play. It is not freed, because the camera and others refer to it.</summary>
+    private void Disable()
+    {
+        Hide();
+        CollisionLayer = 0;
+        CollisionMask = 0;
+        ProcessMode = ProcessModeEnum.Disabled;
+    }
+
+    private void PointTurret() => _turret.GlobalRotation = new Vector3(0f, AimYaw, 0f);
+
+    /// <summary>Overrides the paint on this tank's own mesh nodes, because tanks share meshes and materials.</summary>
+    private void ApplyPaint()
+    {
+        if (Paint is null)
+        {
+            return;
+        }
+
+        // Nodes from the instanced model scenes are not owned by this scene, hence owned: false.
+        foreach (Node node in FindChildren("*", nameof(MeshInstance3D), recursive: true, owned: false))
+        {
+            var mesh = (MeshInstance3D)node;
+            for (int surface = 0; surface < mesh.GetSurfaceOverrideMaterialCount(); surface++)
+            {
+                if (mesh.GetActiveMaterial(surface)?.ResourcePath == ModelPaintPath)
+                {
+                    mesh.SetSurfaceOverrideMaterial(surface, Paint);
+                }
+            }
+        }
+    }
+}
