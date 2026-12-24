@@ -11,7 +11,9 @@ public partial class MapBuilder : Node3D
     [Export] public float CellSize { get; set; } = 2f;
     [Export] public float WallHeight { get; set; } = 1.5f;
     [Export] public Color GroundColor { get; set; } = new(0.42f, 0.5f, 0.32f);
-    [Export] public Color WallColor { get; set; } = new(0.62f, 0.58f, 0.52f);
+
+    /// <summary>Shared by all walls.</summary>
+    [Export] public Material WallMaterial { get; set; } = null!;
 
     public void Build(MapData map)
     {
@@ -25,7 +27,6 @@ public partial class MapBuilder : Node3D
         var size = new Vector3(CellSize, WallHeight, CellSize);
         var mesh = new BoxMesh { Size = size };
         var shape = new BoxShape3D { Size = size };
-        var material = new StandardMaterial3D { AlbedoColor = WallColor };
 
         for (int row = 0; row < map.Height; row++)
         {
@@ -42,7 +43,7 @@ public partial class MapBuilder : Node3D
                     CollisionLayer = WallLayer,
                     CollisionMask = 0,
                 };
-                wall.AddChild(new MeshInstance3D { Mesh = mesh, MaterialOverride = material });
+                wall.AddChild(new MeshInstance3D { Mesh = mesh, MaterialOverride = WallMaterial });
                 wall.AddChild(new CollisionShape3D { Shape = shape });
                 AddChild(wall);
             }

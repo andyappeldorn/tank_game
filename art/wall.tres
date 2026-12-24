@@ -1,0 +1,17 @@
+[gd_resource type="ShaderMaterial" load_steps=4 format=3]
+
+[ext_resource type="Shader" path="res://art/wall.gdshader" id="1"]
+[ext_resource type="Texture2D" path="res://assets/walls/brick_wall.jpg" id="2"]
+[ext_resource type="Texture2D" path="res://assets/walls/concrete_bare.jpg" id="3"]
+
+[resource]
+shader = ExtResource("1")
+shader_parameter/brick_texture = ExtResource("2")
+shader_parameter/cap_texture = ExtResource("3")
+shader_parameter/brick_tint = Color(0.9, 0.86, 0.84, 1)
+shader_parameter/cap_tint = Color(0.8, 0.79, 0.77, 1)
+shader_parameter/brick_size = 2.0
+shader_parameter/cap_size = 4.0
+shader_parameter/cap_height = 0.2
+shader_parameter/cap_rows = Vector2(0.08, 0.72)
+shader_parameter/evenness = 1.0
