@@ -35,3 +35,15 @@ dotnet test tests/TankGame.Tests
 - Commit `.uid` files. Ignore `.godot/`, `bin/` and `obj/`.
 - Use simple placeholder shapes until the game is fun.
 - After every change: build with no warnings, run the unit tests and the smoke test.
+
+## Checking changes
+
+- After the build finishes, run independent checks in parallel (unit tests, smoke test, engine checks), but never two builds of the same project at once.
+- Check behavior in the engine with a temporary GDScript outside the repo: `& $env:GODOT4 --headless --path . --script <file>`. This is the only exception to the no-GDScript rule. Keep each run under a minute and always end it with `quit()`.
+- Simulate input with `Input.parse_input_event`. Run aiming checks headless, because in a window the real mouse overrides simulated movement. Screenshots need a window.
+- Place test tanks on open ground. Contact with a wall changes the result.
+- Python is not installed.
+
+## Agents
+
+Agents in `.claude/agents/` own separate areas; each file lists what it owns. After a developer agent changes behavior, have `game-tester` check it. Keep edits to the shared files `Main.cs`, `Main.tscn` and `project.godot` small. Agents do not commit. The main session does that when Andy asks.
