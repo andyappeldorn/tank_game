@@ -18,7 +18,7 @@ script = ExtResource("1")
 HitPoints = 7
 Speed = 3.0
 TurnRateDegrees = 70.0
-ReloadSeconds = 1.5
+ReloadSeconds = 2.0
 Paint = ExtResource("3")
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="."]

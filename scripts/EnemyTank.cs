@@ -8,8 +8,8 @@ using Point = System.Numerics.Vector2;
 namespace TankGame;
 
 /// <summary>
-/// A computer-controlled tank. It patrols the map until it sees the player, chases while it does, and
-/// searches the last known position when it loses the player or is hit. It does not fire yet.
+/// A computer-controlled tank. It patrols the map until it sees the player, chases and fires while it does, and
+/// searches the last known position when it loses the player or is hit.
 /// </summary>
 public partial class EnemyTank : Tank
 {
@@ -41,7 +41,16 @@ public partial class EnemyTank : Tank
     [Export] public float MostPatienceSeconds { get; set; } = 1.2f;
 
     /// <summary>How far the tank sees, in meters. It sees all around, but not through walls.</summary>
-    [Export] public float SightRange { get; set; } = 12f;
+    [Export] public float SightRange { get; set; } = NormalSightRange;
+
+    /// <summary>The farthest the tank fires, in meters between the centers.</summary>
+    [Export] public float AttackRange { get; set; } = 10f;
+
+    /// <summary>The most the tank aims beside the player, either way. Chosen again for every shot.</summary>
+    [Export] public float AimErrorDegrees { get; set; } = 4f;
+
+    /// <summary>Aims and chases as usual but does not fire.</summary>
+    [Export] public bool HoldFire { get; set; }
 
     /// <summary>How long the player must stay in sight before the tank reacts.</summary>
     [Export] public float ReactionSeconds { get; set; } = 0.5f;
@@ -61,6 +70,8 @@ public partial class EnemyTank : Tank
     /// <summary>How far around the last known position the tank looks, in cells driven.</summary>
     [Export] public int SearchCells { get; set; } = 3;
 
+    public const float NormalSightRange = 12f;
+
     public override Team Team => Team.Enemy;
 
     public EnemyState State => _mind.State;
@@ -72,9 +83,12 @@ public partial class EnemyTank : Tank
     private const float ChaseSlack = 1f;
 
     private const uint WallLayer = 1;
+    private const uint TankLayer = 1 << 2;
 
     private Tank _player = null!;
     private EnemyMind _mind = null!;
+    private Gunner _gunner = null!;
+    private Node3D _turret = null!;
     private EnemyState _lastState;
     private float _replan;
     private bool _isWaiting;
@@ -103,6 +117,8 @@ public partial class EnemyTank : Tank
     {
         base._Ready();
         _mind = new EnemyMind(ReactionSeconds, LookAroundSeconds, SearchMostSeconds);
+        _gunner = new Gunner(AttackRange, Mathf.DegToRad(AimErrorDegrees), _random);
+        _turret = GetNode<Node3D>("Turret");
         var bar = GetNode<HealthBar>("HealthBar");
         bar.Display(CurrentHitPoints, HitPoints);
         Damaged += () => bar.Display(CurrentHitPoints, HitPoints);
@@ -121,6 +137,10 @@ public partial class EnemyTank : Tank
             _replan = 0f;
             _pause = 0f;
             _isWaiting = false;
+            if (State == EnemyState.Chase)
+            {
+                _gunner.ChooseError();
+            }
         }
 
         switch (State)
@@ -139,6 +159,7 @@ public partial class EnemyTank : Tank
         if (AimTarget() is { } yaw)
         {
             TurnTurret(yaw, delta);
+            Attack(seesPlayer, yaw, delta);
         }
     }
 
@@ -155,7 +176,7 @@ public partial class EnemyTank : Tank
     }
 
     /// <summary>
-    /// Where the turret should point: at the player in a chase, at the last known position on the way
+    /// Where the turret should point: a little beside the player in a chase, at the last known position on the way
     /// there, and otherwise along the route. Null leaves it where it is.
     /// </summary>
     private float? AimTarget()
@@ -164,10 +185,32 @@ public partial class EnemyTank : Tank
         Point toTarget = _mind.LastKnown - MapPosition;
         if (watches && toTarget.LengthSquared() > 1f)
         {
-            return Mathf.Atan2(-toTarget.X, -toTarget.Y);
+            float error = State == EnemyState.Chase ? _gunner.AimError : 0f;
+            return Mathf.Atan2(-toTarget.X, -toTarget.Y) + error;
         }
 
         return _route is null ? null : _routeYaw;
+    }
+
+    /// <summary>Fires when the turret points where it should and nothing is in the way.</summary>
+    private void Attack(bool seesPlayer, float yaw, float delta)
+    {
+        float distance = Point.Distance(MapPositionOf(_player), MapPosition);
+        bool isClear = seesPlayer && HasClearShot(distance);
+        if (_gunner.Update(State, seesPlayer, distance, Mathf.AngleDifference(AimYaw, yaw), isClear, HoldFire, delta) && TryFire())
+        {
+            _gunner.ChooseError();
+        }
+    }
+
+    /// <summary>Whether a shell fired now would meet no wall or other enemy before it is as far away as the player.</summary>
+    private bool HasClearShot(float distance)
+    {
+        Vector3 pivot = _turret.GlobalPosition;
+        Vector3 end = pivot + Vector3.Forward.Rotated(Vector3.Up, AimYaw) * distance;
+        using var query = PhysicsRayQueryParameters3D.Create(pivot, end, WallLayer | TankLayer, [GetRid()]);
+        using Godot.Collections.Dictionary hit = GetWorld3D().DirectSpaceState.IntersectRay(query);
+        return hit.Count == 0 || hit["collider"].AsGodotObject() == _player;
     }
 
     /// <summary>Whether no wall hides the middle of the player and it is near enough.</summary>

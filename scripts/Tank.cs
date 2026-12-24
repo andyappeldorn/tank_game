@@ -38,6 +38,9 @@ public abstract partial class Tank : CharacterBody3D, IDamageable
     public int CurrentHitPoints => _health.Current;
     public bool IsDestroyed => _health.IsDestroyed;
 
+    /// <summary>Hits do no damage. Shells still stop at the tank.</summary>
+    public bool IsInvulnerable { get; set; }
+
     private readonly ReloadTimer _reload = new();
     private Health _health = null!;
     private Node3D _turret = null!;
@@ -63,7 +66,7 @@ public abstract partial class Tank : CharacterBody3D, IDamageable
     /// <summary>Takes damage from the other team. Shells from its own side stop but do no harm.</summary>
     public void TakeHit(Hit hit)
     {
-        if (IsDestroyed || hit.Team == Team)
+        if (IsDestroyed || IsInvulnerable || hit.Team == Team)
         {
             return;
         }

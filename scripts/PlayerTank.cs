@@ -8,7 +8,20 @@ public partial class PlayerTank : Tank
     [Export] public float MouseDegreesPerPixel { get; set; } = 0.1f;
 
     /// <summary>Whether the mouse aims and fires. Off while the cursor is released.</summary>
-    public bool GunEnabled { get; set; }
+    public bool GunEnabled
+    {
+        get;
+        set
+        {
+            field = value;
+            if (!value)
+            {
+                // A trigger from before must not fire when the gun comes back.
+                _triggerHeld = false;
+                _clicked = false;
+            }
+        }
+    }
 
     public override Team Team => Team.Player;
 

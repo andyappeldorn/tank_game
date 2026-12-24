@@ -1,0 +1,44 @@
+using TankGame.Core;
+using Xunit;
+
+namespace TankGame.Tests;
+
+public class GameSettingsTests
+{
+    [Fact]
+    public void AreNormalUntilSomethingIsSet()
+    {
+        Assert.True(new GameSettings().IsNormal);
+        Assert.False(new GameSettings { SightRange = 12f }.IsNormal);
+        Assert.False(new GameSettings { EnemiesHoldFire = true }.IsNormal);
+        Assert.False(new GameSettings { PlayerInvulnerable = true }.IsNormal);
+        Assert.False(new GameSettings { MapPath = "res://maps/range.txt" }.IsNormal);
+        Assert.False(new GameSettings { Enemies = 0 }.IsNormal);
+    }
+
+    [Fact]
+    public void AreNormalAgainOnceEverythingIsSetBack()
+    {
+        var settings = new GameSettings { SightRange = 20f, EnemiesHoldFire = true, Enemies = 1 };
+        settings.SightRange = null;
+        settings.EnemiesHoldFire = false;
+        Assert.False(settings.IsNormal);
+
+        settings.Enemies = null;
+        Assert.True(settings.IsNormal);
+    }
+
+    [Theory]
+    [InlineData(null, 3, 3)]
+    [InlineData(null, 0, 0)]
+    [InlineData(0, 3, 0)]
+    [InlineData(1, 3, 1)]
+    [InlineData(3, 3, 3)]
+    [InlineData(4, 3, 3)]
+    [InlineData(2, 0, 0)]
+    [InlineData(-1, 3, 0)]
+    public void PlaceAllEnemiesByDefaultAndNoMoreThanFit(int? requested, int starts, int placed)
+    {
+        Assert.Equal(placed, new GameSettings { Enemies = requested }.EnemiesToPlace(starts));
+    }
+}
