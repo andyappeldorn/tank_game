@@ -35,6 +35,15 @@ public class MapParserTests
     }
 
     [Fact]
+    public void ReadsTargetsAsGround()
+    {
+        MapData map = MapParser.Parse("P.T\nT..");
+
+        Assert.Equal([(2, 0), (0, 1)], map.Targets);
+        Assert.Equal(Cell.Ground, map.Cells[2, 0]);
+    }
+
+    [Fact]
     public void BasicMapIsValidAndEnclosed()
     {
         string path = Path.Combine(AppContext.BaseDirectory, "maps", "basic.txt");

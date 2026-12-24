@@ -1,8 +1,10 @@
-[gd_scene load_steps=5 format=3]
+[gd_scene load_steps=7 format=3]
 
 [ext_resource type="Script" path="res://scripts/Main.cs" id="1"]
 [ext_resource type="Script" path="res://scripts/MapBuilder.cs" id="2"]
 [ext_resource type="PackedScene" path="res://scenes/PlayerTank.tscn" id="3"]
+[ext_resource type="PackedScene" path="res://scenes/Shell.tscn" id="4"]
+[ext_resource type="PackedScene" path="res://scenes/Target.tscn" id="5"]
 
 [sub_resource type="Environment" id="environment"]
 background_mode = 1
@@ -13,6 +15,8 @@ ambient_light_energy = 0.5
 
 [node name="Main" type="Node3D"]
 script = ExtResource("1")
+ShellScene = ExtResource("4")
+TargetScene = ExtResource("5")
 
 [node name="WorldEnvironment" type="WorldEnvironment" parent="."]
 environment = SubResource("environment")

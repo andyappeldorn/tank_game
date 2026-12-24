@@ -6,9 +6,9 @@ Handoff for Claude Code in VS Code. Last updated 2026-12-24.
 
 - The engine, language and editor are chosen: Godot 4.8 (.NET build), C#, VS Code, targeting PC.
 - The game concept is defined (section 2).
-- **First playable version exists:** one basic map (`maps/basic.txt`) and a tank that drives with WASD and stops at walls. No aiming, shells or enemies yet.
+- **First playable version exists:** one basic map (`maps/basic.txt`) and a tank that steers with WASD relative to its own facing, aims its turret at the mouse and fires shells with left click (hold to keep firing). Tank and shells stop at walls. Three stationary practice targets sit behind cover, each green until damaged, then red, and destroyed by five hits. No enemies yet.
 - The Windows toolchain works: .NET SDK 10.0.405 and Godot 4.8 build, test and run the project. F5 and breakpoints in VS Code still need a check by hand.
-- Next: finish M1 with turret aim and shells.
+- Next: playtest M1 for driving and shooting feel, then start M2.
 
 ## 2. Game requirements (from Andy)
 
@@ -25,8 +25,8 @@ Andy has confirmed the 3D rendering with a fixed isometric camera, and hand-made
 | Area | Proposal | Reason |
 |---|---|---|
 | Rendering | 3D world, orthographic camera at a fixed isometric angle (45° yaw, about 35° down) | Turret rotation, walls and line of sight are simpler than with 2D isometric sprites |
-| Controls | WASD moves relative to the screen, mouse aims the turret, left click fires, M toggles the map | Hull and turret move independently |
-| Maps | Grid of cells loaded from text files, e.g. `#` building, `^` rock, `~` water, `.` ground, `P` player, `E` enemy | Easy for a person or Claude to write, edit and compare |
+| Controls | W/S drive forward and back along the hull's facing, A/D turn the hull, mouse aims the turret, left click fires, M toggles the map | Hull and turret move independently |
+| Maps | Grid of cells loaded from text files, e.g. `#` building, `^` rock, `~` water, `.` ground, `P` player, `T` practice target, `E` enemy | Easy for a person or Claude to write, edit and compare |
 | Water | Blocks tanks but not shells | Makes maps play differently |
 | Drone | Drifts toward the aim point, limited to a leash distance around the tank; reveals everything in its scan radius | Scouting becomes a choice without extra controls |
 | Undiscovered areas | Dark in the world and blank on the map until scanned | Gives the drone a purpose |
@@ -110,7 +110,7 @@ scripts/         Godot node classes
 Finish and playtest each one before starting the next.
 
 - [ ] **M0 Project:** scaffold, git, `CLAUDE.md`, VS Code build and debug. *Done when F5 in VS Code runs an empty scene and hits a breakpoint.* Only the F5 and breakpoint check is left.
-- [ ] **M1 Drive and shoot:** one map from a text file, camera, tank movement, turret aim, shells. *Done when shells stop at walls and driving feels good.* Done so far: map, camera and tank movement.
+- [ ] **M1 Drive and shoot:** one map from a text file, camera, tank movement, turret aim, shells. *Done when shells stop at walls and driving feels good.* All features are in; only the playtest for feel is left.
 - [ ] **M2 Enemies:** health, damage, patrol/chase/attack, win and lose, restart. *Done when a full round can be won and lost.*
 - [ ] **M3 Drone and discovery:** leash, scan radius, discovery grid, enemy spotting. *Done when unscanned areas stay hidden and spotted enemies are tracked.*
 - [ ] **M4 Overhead map:** toggle, terrain, player, drone, enemy and power-up markers. *Done when markers match world positions.*
