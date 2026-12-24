@@ -122,46 +122,68 @@
       "id": "m2-round-display",
       "title": "Show hit points, enemies left and the result, and restart with R",
       "milestone": "M2 Enemies",
-      "status": "testing",
+      "status": "done",
       "owner": "main session",
       "needs": [
         "m2-stationary-enemies",
         "m2-win-lose-rule"
       ],
-      "notes": "M2 task 6. Built and checked by the main session. Waiting for the game-tester check."
+      "notes": "M2 task 6. game-tester check passed on 2026-12-24."
+    },
+    {
+      "id": "m2-end-pause",
+      "title": "Short pause before the end-of-round freeze",
+      "milestone": "M2 Enemies",
+      "status": "done",
+      "owner": "main session",
+      "needs": [
+        "m2-round-display"
+      ],
+      "notes": "game-tester check passed on 2026-12-24."
     },
     {
       "id": "m2-patrol",
       "title": "Enemies patrol the map",
       "milestone": "M2 Enemies",
-      "status": "in_progress",
+      "status": "done",
       "owner": "cpu-char-developer",
       "needs": [
         "m2-round-display"
       ],
-      "notes": "M2 task 7."
+      "notes": "game-tester check passed on 2026-12-24, with the fix for shells passing through moving enemies."
     },
     {
       "id": "m2-chase-and-search",
       "title": "Enemies see, chase and search for the player",
       "milestone": "M2 Enemies",
-      "status": "planned",
+      "status": "done",
       "owner": "cpu-char-developer",
       "needs": [
         "m2-patrol"
       ],
-      "notes": "M2 task 8. Recheck the sight range in the chase view."
+      "notes": "game-tester check passed on 2026-12-24. Andy to judge: sight range (12 m now, 16 m suggested; the tester found escaping on basic hard even at 12 m) and the 5 m chase distance."
     },
     {
       "id": "m2-attack",
       "title": "Enemies aim and attack",
       "milestone": "M2 Enemies",
       "status": "planned",
-      "owner": "cpu-char-developer",
+      "owner": "sr-software-dev-manager",
       "needs": [
         "m2-chase-and-search"
       ],
-      "notes": "M2 task 9. Recheck the attack range in the chase view. Andy playtests M2 after this."
+      "notes": "M2 task 9. Not started. Next task in the shared work folder, once chase has passed its check. Recheck the attack range in the chase view. Andy playtests M2 after this."
+    },
+    {
+      "id": "idea-admin-panel",
+      "title": "Admin mode with a panel of switches that change how the game behaves",
+      "milestone": "M2 Enemies",
+      "status": "planned",
+      "owner": "sr-software-dev-manager",
+      "needs": [
+        "m2-attack"
+      ],
+      "notes": "Agreed by Andy (2026-12-24), to build right after enemies can shoot and before the M2 playtest. First switches: enemy sight range, enemies shoot or hold fire, player cannot be destroyed, map and number of enemies. Shell gravity is added when falling shells are merged. Suggested: left out of the released game. More switches can follow."
     },
     {
       "id": "m2b-vertical-aim",
@@ -172,36 +194,58 @@
       "needs": [
         "m2-attack"
       ],
-      "notes": "Shells can also hit the ground. Andy's shell type idea needs shells to drop with gravity over distance, which is the main reason to aim up and down."
+      "notes": "Part 1, shells that drop and hit the ground, is built on branch work/falling-shells; it still needs a game-tester check. Part 2, raising the gun, waits for m2-attack. Suggested first gravity value 4 m/s2, for Andy to judge."
     },
     {
       "id": "idea-shell-types",
       "title": "Three selectable shell types that trade range for power",
       "milestone": "M2b Vertical aim",
-      "status": "idea",
-      "owner": "",
+      "status": "planned",
+      "owner": "movement-developer",
       "needs": [
         "m2b-vertical-aim"
       ],
-      "notes": "Andy's idea (2026-12-24). Shells drop with gravity over distance, so range depends on how high the gun is raised. Andy to decide: the three types, how to switch between them, whether ammunition is limited, and whether enemies use them."
+      "notes": "Decided by Andy (2026-12-24): light (long range, least damage, 1), standard, and heavy (short range, most damage). Keys 1 to 3 choose the type. Unlimited ammunition. Player only at first. Shells drop with gravity over distance, so range depends on how high the gun is raised. Starts when both parts of vertical aim are done."
+    },
+    {
+      "id": "idea-sight-cone",
+      "title": "Enemy sight that reaches farther while the enemy stands still",
+      "milestone": "M2c Sight",
+      "status": "planned",
+      "owner": "sr-software-dev-manager",
+      "needs": [
+        "m2-attack"
+      ],
+      "notes": "Andy (2026-12-24): sight starts at short range and extends the longer a tank is stationary, only in the direction of the turret, as a narrow vision cone. For both sides by release, enemies first. Values to choose and playtest: shortest and longest range, time to extend, cone width, and whether it shrinks at once when moving."
+    },
+    {
+      "id": "m2c-player-sight",
+      "title": "Player sight that reaches farther while standing still",
+      "milestone": "M2c Sight",
+      "status": "planned",
+      "owner": "sr-software-dev-manager",
+      "needs": [
+        "idea-sight-cone"
+      ],
+      "notes": "The same rule as for enemies, needed by release. Enemies are always visible now, so this also needs a way to hide the ones out of sight. Andy to decide: hidden completely, or a faded last known position."
     },
     {
       "id": "m6-more-maps",
       "title": "At least three maps with different layouts",
       "milestone": "M6 More maps",
-      "status": "planned",
+      "status": "testing",
       "owner": "map-developer",
       "needs": [
         "m2b-vertical-aim"
       ],
-      "notes": ""
+      "notes": "town.txt and lanes.txt passed driving, rounds, patrol and chase. On branch work/new-maps until Andy has playtested M2."
     },
     {
       "id": "m6-progression",
       "title": "Progression between maps",
       "milestone": "M6 More maps",
       "status": "planned",
-      "owner": "",
+      "owner": "sr-software-dev-manager",
       "needs": [
         "m6-more-maps"
       ],
@@ -212,7 +256,7 @@
       "title": "Final art",
       "milestone": "M7 Polish",
       "status": "planned",
-      "owner": "",
+      "owner": "cpu-char-developer",
       "needs": [
         "m6-progression"
       ],
@@ -234,7 +278,7 @@
       "title": "Menus",
       "milestone": "M7 Polish",
       "status": "planned",
-      "owner": "main session",
+      "owner": "sr-software-dev-manager",
       "needs": [
         "m6-progression"
       ],
@@ -245,7 +289,7 @@
       "title": "Difficulty",
       "milestone": "M7 Polish",
       "status": "planned",
-      "owner": "cpu-char-developer",
+      "owner": "sr-software-dev-manager",
       "needs": [
         "m6-progression"
       ],
@@ -292,7 +336,7 @@
       "title": "Power-ups earned by destroying enemies",
       "milestone": "Later: Power-ups",
       "status": "planned",
-      "owner": "",
+      "owner": "sr-software-dev-manager",
       "needs": [
         "m5-power-up-effects"
       ],
@@ -303,7 +347,7 @@
       "title": "Show active power-ups and their timers",
       "milestone": "Later: Power-ups",
       "status": "planned",
-      "owner": "main session",
+      "owner": "sr-software-dev-manager",
       "needs": [
         "m5-power-up-effects"
       ],
@@ -363,7 +407,7 @@
       "title": "Drone locates and tracks enemies",
       "milestone": "Later: Drone",
       "status": "planned",
-      "owner": "cpu-char-developer",
+      "owner": "sr-software-dev-manager",
       "needs": [
         "m3-discovery"
       ],
@@ -432,7 +476,7 @@
       "title": "Hit areas that match the narrow and low enemies",
       "milestone": "",
       "status": "idea",
-      "owner": "cpu-char-developer",
+      "owner": "sr-software-dev-manager",
       "needs": [],
       "notes": "Found by game-tester. A shell passes just over the scout and still hits it, and can pass up to 0.3 m beside a half-track and still hit. Matters more with vertical aiming."
     }

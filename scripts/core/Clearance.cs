@@ -1,0 +1,141 @@
+using System;
+using System.Collections.Generic;
+using System.Numerics;
+
+namespace TankGame.Core;
+
+/// <summary>Something round to keep out of, such as another tank. X and Y stand for the world's X and Z.</summary>
+public readonly record struct Circle(Vector2 Center, float Radius);
+
+/// <summary>
+/// Checks whether a straight drive leaves enough room. A tank that is already closer than it should be
+/// may still leave: only getting closer still counts as blocked.
+/// </summary>
+public static class Clearance
+{
+    private const float Tolerance = 0.001f;
+
+    /// <summary>Whether the middle of a tank may drive from one point to another past the circle.</summary>
+    public static bool IsClear(Vector2 from, Vector2 to, Circle circle) =>
+        DistanceToSegment(circle.Center, from, to)
+            >= Math.Min(circle.Radius, Vector2.Distance(circle.Center, from) - Tolerance);
+
+    /// <summary>
+    /// Whether the middle of a tank may drive from one point to another while keeping its distance from
+    /// walls. Half a cell is the most a one-cell passage allows.
+    /// </summary>
+    public static bool IsClear(MapData map, float cellSize, Vector2 from, Vector2 to, float room)
+    {
+        float half = cellSize / 2f;
+        (int fromColumn, int fromRow) = map.CellAt(from.X, from.Y, cellSize);
+        (int toColumn, int toRow) = map.CellAt(to.X, to.Y, cellSize);
+        for (int row = Math.Min(fromRow, toRow) - 1; row <= Math.Max(fromRow, toRow) + 1; row++)
+        {
+            for (int column = Math.Min(fromColumn, toColumn) - 1; column <= Math.Max(fromColumn, toColumn) + 1; column++)
+            {
+                if (map.IsPassable(column, row))
+                {
+                    continue;
+                }
+
+                (float x, float z) = map.CenterOf(column, row, cellSize);
+                var center = new Vector2(x, z);
+                if (DistanceToSquare(center, half, from, to)
+                    < Math.Min(room, DistanceToSquare(center, half, from, from)) - Tolerance)
+                {
+                    return false;
+                }
+            }
+        }
+
+        return true;
+    }
+
+    /// <summary>
+    /// Replaces the steps from cell to cell with the longest straight drives that keep half a
+    /// cell from walls, which suits every type of tank, and clear of circles. The first and last points stay.
+    /// </summary>
+    public static List<Vector2> Straighten(
+        MapData map, float cellSize, IReadOnlyList<Vector2> points, IReadOnlyList<Circle> circles)
+    {
+        var route = new List<Vector2> { points[0] };
+        int at = 0;
+        while (at < points.Count - 1)
+        {
+            int next = points.Count - 1;
+            while (next > at + 1 && !IsClearOfAll(points[at], points[next]))
+            {
+                next--;
+            }
+
+            route.Add(points[next]);
+            at = next;
+        }
+
+        return route;
+
+        bool IsClearOfAll(Vector2 from, Vector2 to)
+        {
+            foreach (Circle circle in circles)
+            {
+                if (!IsClear(from, to, circle))
+                {
+                    return false;
+                }
+            }
+
+            return IsClear(map, cellSize, from, to, cellSize / 2f);
+        }
+    }
+
+    private static float DistanceToSegment(Vector2 point, Vector2 from, Vector2 to)
+    {
+        Vector2 along = to - from;
+        float lengthSquared = along.LengthSquared();
+        float share = lengthSquared > 0f ? Math.Clamp(Vector2.Dot(point - from, along) / lengthSquared, 0f, 1f) : 0f;
+        return Vector2.Distance(point, from + along * share);
+    }
+
+    /// <summary>Distance between a segment and an upright square, zero where they overlap.</summary>
+    private static float DistanceToSquare(Vector2 center, float half, Vector2 from, Vector2 to)
+    {
+        if (Crosses(from - center, to - center, half))
+        {
+            return 0f;
+        }
+
+        // Without an overlap, the closest pair includes an end of the segment or a corner of the square.
+        float distance = Math.Min(DistanceFromPoint(from), DistanceFromPoint(to));
+        foreach (Vector2 corner in (ReadOnlySpan<Vector2>)[new(-half, -half), new(half, -half), new(-half, half), new(half, half)])
+        {
+            distance = Math.Min(distance, DistanceToSegment(center + corner, from, to));
+        }
+
+        return distance;
+
+        float DistanceFromPoint(Vector2 point) =>
+            Vector2.Max(Vector2.Abs(point - center) - new Vector2(half), Vector2.Zero).Length();
+    }
+
+    /// <summary>Whether a segment passes through a square centered on the origin.</summary>
+    private static bool Crosses(Vector2 from, Vector2 to, float half)
+    {
+        float enter = 0f;
+        float leave = 1f;
+        return Clip(from.X, to.X - from.X) && Clip(from.Y, to.Y - from.Y);
+
+        bool Clip(float start, float change)
+        {
+            if (change == 0f)
+            {
+                return Math.Abs(start) <= half;
+            }
+
+            float a = (-half - start) / change;
+            float b = (half - start) / change;
+            enter = Math.Max(enter, Math.Min(a, b));
+            leave = Math.Min(leave, Math.Max(a, b));
+            return enter <= leave;
+        }
+    }
+}

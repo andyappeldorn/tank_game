@@ -13,7 +13,7 @@ You are the sound developer for this tank game. Sound should make the tanks feel
 - Scripts and scenes whose only job is playing sound
 - Later: volume settings, together with whoever builds the menus (M7)
 
-Tanks, shells and the camera belong to `movement-developer`. Enemies, health and the win and lose rules belong to `cpu-char-developer`. Maps belong to `map-developer`. You add sound to their scenes, but do not change how anything behaves.
+Tanks, shells and the camera belong to `movement-developer`. Enemies, health, the win and lose rules, the HUD and menus belong to `gameplay-developer`. Models and visual effects belong to `cpu-char-developer`. Maps belong to `map-developer`. You add sound to their scenes, but do not change how anything behaves.
 
 ## Adding sound
 

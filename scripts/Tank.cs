@@ -32,6 +32,9 @@ public abstract partial class Tank : CharacterBody3D, IDamageable
     public float AimYaw { get; protected set; }
 
     public abstract Team Team { get; }
+
+    /// <summary>Radius of the round collision shape, in meters.</summary>
+    public float Radius { get; private set; }
     public int CurrentHitPoints => _health.Current;
     public bool IsDestroyed => _health.IsDestroyed;
 
@@ -46,6 +49,7 @@ public abstract partial class Tank : CharacterBody3D, IDamageable
         _turret = GetNode<Node3D>("Turret");
         _muzzle = GetNode<Node3D>("Turret/Muzzle");
         AimYaw = _turret.GlobalRotation.Y;
+        Radius = ((CylinderShape3D)GetNode<CollisionShape3D>("CollisionShape3D").Shape).Radius;
         ApplyPaint();
     }
 
@@ -71,6 +75,15 @@ public abstract partial class Tank : CharacterBody3D, IDamageable
             Disable();
             EmitSignal(SignalName.Destroyed);
         }
+        else
+        {
+            OnHit(hit);
+        }
+    }
+
+    /// <summary>Called after a hit that did damage, unless it destroyed the tank.</summary>
+    protected virtual void OnHit(Hit hit)
+    {
     }
 
     /// <summary>Called every physics tick to drive, aim and fire.</summary>

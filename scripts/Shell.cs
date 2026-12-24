@@ -36,6 +36,7 @@ public partial class Shell : Node3D
     {
         Vector3 next = GlobalPosition + _direction * Speed * (float)delta;
         using var query = PhysicsRayQueryParameters3D.Create(_sweepStart, next, HitMask, _ignored);
+        query.HitFromInside = true; // a tank may have driven over the shell since the last tick
         using Godot.Collections.Dictionary hit = GetWorld3D().DirectSpaceState.IntersectRay(query);
 
         LifetimeSeconds -= (float)delta;

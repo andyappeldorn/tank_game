@@ -1,0 +1,149 @@
+using System.Collections.Generic;
+using Godot;
+using TankGame.Core;
+using Point = System.Numerics.Vector2;
+
+namespace TankGame;
+
+/// <summary>
+/// Finds routes across a map centered on the world's origin, around walls and other tanks.
+/// All enemies share one.
+/// </summary>
+public sealed class PathGrid
+{
+    /// <summary>Room a moving tank keeps from walls when it skips the middle of its cell, in meters.</summary>
+    private const float LeastWallGap = 0.02f;
+
+    public MapData Map { get; }
+
+    private readonly float _cellSize;
+    private readonly AStarGrid2D _grid;
+
+    public PathGrid(MapData map, float cellSize)
+    {
+        Map = map;
+        _cellSize = cellSize;
+        _grid = new AStarGrid2D
+        {
+            Region = new Rect2I(0, 0, map.Width, map.Height),
+            // Diagonal steps past a wall would cut its corner.
+            DiagonalMode = AStarGrid2D.DiagonalModeEnum.OnlyIfNoObstacles,
+            DefaultComputeHeuristic = AStarGrid2D.Heuristic.Octile,
+            DefaultEstimateHeuristic = AStarGrid2D.Heuristic.Octile,
+        };
+        _grid.Update();
+        for (int row = 0; row < map.Height; row++)
+        {
+            for (int column = 0; column < map.Width; column++)
+            {
+                _grid.SetPointSolid(new Vector2I(column, row), !map.IsPassable(column, row));
+            }
+        }
+    }
+
+    public (int Column, int Row) CellAt(Point position) => Map.CellAt(position.X, position.Y, _cellSize);
+
+    /// <summary>The open cells whose middle a tank cannot stand on because of the circles.</summary>
+    public HashSet<(int Column, int Row)> CellsWithin(IReadOnlyList<Circle> circles)
+    {
+        var cells = new HashSet<(int Column, int Row)>();
+        foreach (Circle circle in circles)
+        {
+            var reach = new Point(circle.Radius);
+            (int left, int top) = CellAt(circle.Center - reach);
+            (int right, int bottom) = CellAt(circle.Center + reach);
+            for (int row = top; row <= bottom; row++)
+            {
+                for (int column = left; column <= right; column++)
+                {
+                    if (Map.IsPassable(column, row)
+                        && Point.DistanceSquared(CenterOf(column, row), circle.Center) < circle.Radius * circle.Radius)
+                    {
+                        cells.Add((column, row));
+                    }
+                }
+            }
+        }
+
+        return cells;
+    }
+
+    /// <summary>
+    /// The points to drive through from a position to the middle of a cell, or null when walls or the
+    /// circles leave no way there.
+    /// </summary>
+    /// <param name="radius">Radius of the tank that will drive.</param>
+    /// <param name="isMoving">Goes straight on instead of first lining up on the middle of its cell, where walls allow.</param>
+    public List<Point>? FindRoute(
+        Point from, (int Column, int Row) destination, float radius, IReadOnlyList<Circle> circles, bool isMoving = false)
+    {
+        (int Column, int Row) start = CellAt(from);
+        HashSet<(int Column, int Row)> occupied = CellsWithin(circles);
+        if (!occupied.Remove(start))
+        {
+            return FindRoute(from, start, destination, occupied, circles, viaStartCenter: true, isMoving ? radius + LeastWallGap : null);
+        }
+
+        // Another tank is on the middle of this cell, so leave without going there. Prefer a neighbor
+        // that can be reached without touching a wall.
+        var avoided = new HashSet<(int Column, int Row)>(occupied);
+        for (int row = start.Row - 1; row <= start.Row + 1; row++)
+        {
+            for (int column = start.Column - 1; column <= start.Column + 1; column++)
+            {
+                if ((column, row) != start && Map.IsPassable(column, row)
+                    && !Clearance.IsClear(Map, _cellSize, from, CenterOf(column, row), radius))
+                {
+                    avoided.Add((column, row));
+                }
+            }
+        }
+
+        return FindRoute(from, start, destination, avoided, circles, viaStartCenter: false)
+            ?? FindRoute(from, start, destination, occupied, circles, viaStartCenter: false);
+    }
+
+    private List<Point>? FindRoute(
+        Point from,
+        (int Column, int Row) start,
+        (int Column, int Row) destination,
+        HashSet<(int Column, int Row)> avoided,
+        IReadOnlyList<Circle> circles,
+        bool viaStartCenter,
+        float? roomToSkip = null)
+    {
+        SetSolid(avoided, true);
+        Godot.Collections.Array<Vector2I> cells = _grid.GetIdPath(
+            new Vector2I(start.Column, start.Row), new Vector2I(destination.Column, destination.Row));
+        SetSolid(avoided, false);
+        if (cells.Count == 0)
+        {
+            return null;
+        }
+
+        // Going to the middle of the start cell first keeps the tank off the walls.
+        bool skipsCenter = cells.Count > 1 && (!viaStartCenter || (roomToSkip is { } room
+            && Clearance.IsClear(Map, _cellSize, from, CenterOf(cells[1].X, cells[1].Y), room)));
+        var points = new List<Point> { from };
+        for (int i = skipsCenter ? 1 : 0; i < cells.Count; i++)
+        {
+            points.Add(CenterOf(cells[i].X, cells[i].Y));
+        }
+
+        return Clearance.Straighten(Map, _cellSize, points, circles);
+    }
+
+    private Point CenterOf(int column, int row)
+    {
+        (float x, float z) = Map.CenterOf(column, row, _cellSize);
+        return new Point(x, z);
+    }
+
+    private void SetSolid(HashSet<(int Column, int Row)> cells, bool solid)
+    {
+        foreach ((int column, int row) in cells)
+        {
+            _grid.SetPointSolid(new Vector2I(column, row), solid);
+        }
+    }
+}

@@ -4,7 +4,7 @@ Requirements, design decisions, plan and progress. Commands, code structure and 
 
 ## 1. Where things stand
 
-M0 and M1 are done. M2 is under way: tasks 1 to 6 of its plan (section 6) and the first sounds are built, and task 7 is next.
+M0 and M1 are done. M2 is under way: tasks 1 to 8 of its plan (section 6) and the first sounds are built, and task 9 is next.
 
 **What works now**
 
@@ -13,15 +13,15 @@ M0 and M1 are done. M2 is under way: tasks 1 to 6 of its plan (section 6) and th
 - **Aiming:** moving the mouse left and right turns the turret. Turning the hull does not move the aim. The turret and barrel show the aim; there is no crosshair.
 - **Shooting:** left click fires, and holding it keeps firing. Shells stop at walls.
 - **Mouse:** captured while playing. `Esc` or switching to another window releases it, and a click takes it back without firing.
-- **Enemies:** three at a time, chosen at random from five types, with health bars. They stand still and do not shoot yet.
-- **Round:** the player's hit points are at the bottom left and the enemies left at the top right. Winning or losing freezes the game and shows the result, and R starts a new round on the same map.
+- **Enemies:** three at a time, chosen at random from five types, with health bars. They patrol the map, chase the player when they see it, and search when they lose it. They do not shoot yet.
+- **Round:** the player's hit points are at the bottom left and the enemies left at the top right. About a second after a win or loss the game freezes and shows the result, and R starts a new round on the same map.
 - **Sound:** engines and tracks that follow speed, shots, separate tank and wall hits, and explosions. Andy is happy with them for now (2026-12-24).
 - **Practice targets:** three, on `maps/range.txt`. Green until damaged, then red, destroyed by five hits.
 - **Maps:** `maps/basic.txt` (16x16 cells) and the practice range `maps/range.txt`.
 
 **Next**
 
-A `game-tester` check of the work so far, then M2 task 7: enemies patrol the map.
+M2 task 9: enemies aim and attack. Then an admin panel with switches for testing, and after that Andy playtests M2.
 
 **Known issue:** the hull's corners can overlap a wall by up to 0.2 m, and a shell can visibly graze a corner without hitting it, because the collision shapes are simpler than the visible ones. Decide after the playtest whether it matters.
 
@@ -48,7 +48,9 @@ Confirmed by Andy:
 | Enemies (M2) | Five types that differ in looks, speed and hit points, with the same behavior; three on `basic.txt`, chosen at random each round, always visible |
 | Hits to destroy | Player 5, enemies 2 to 7 by type (section 6), no healing in M2 |
 | Friendly fire | Enemy shells stop at other enemies but do no damage |
-| Round end | The game freezes and shows the result; R replays the same map |
+| Round end | The result is fixed when the last tank is destroyed. The game runs on for about 1 s so the explosion can be seen, then freezes and shows the result; R replays the same map |
+| Shell types (after M2b) | Light (long range, least damage, 1), standard, and heavy (short range, most damage). Keys 1 to 3 choose the type, ammunition is unlimited, and only the player has them at first. Shells drop with gravity; Andy judges how strongly |
+| License | None (2026-12-24) |
 | Practice targets | Move to their own map, `range.txt`, when enemies arrive |
 
 Proposals, free to change:
@@ -77,6 +79,7 @@ Use the proposals above until these are answered.
 2. Does the game pause while the overhead map is open? (Later)
 3. What style should the maps and effects have, now that the tank is low-poly with a pixel pattern? (M7)
 4. Which power-ups should there be, including an aiming one, and how should each work? (Later) The full list is in `docs/powerups.md`.
+5. How far should enemies see on `basic.txt`? 12 m now, 16 m recommended: every enemy then finds a waiting player within a minute. (M2)
 
 To revisit later: other options for aiming. For now there is no crosshair and the turret shows the aim (2026-12-24).
 
@@ -87,7 +90,8 @@ Finish and playtest each one before starting the next.
 - [x] **M0 Project:** scaffold, git, `CLAUDE.md`, VS Code build and debug. *Done when F5 in VS Code runs the game and hits a breakpoint.* Confirmed by Andy (2026-12-24).
 - [x] **M1 Drive and shoot:** one map from a text file, chase camera, tank movement, turret aim, shells. *Done when shells stop at walls and driving feels good.* Playtest and `game-tester` check passed (2026-12-24).
 - [ ] **M2 Enemies:** health, damage, patrol/chase/attack, health bars, win and lose, restart. *Done when a full round can be won and lost.* Plan approved.
-- [ ] **M2b Vertical aim:** mouse up and down raises and lowers the gun, and shells can hit the ground. *Done when shots land where the barrel points at any height.*
+- [ ] **M2b Vertical aim:** mouse up and down raises and lowers the gun, and shells can hit the ground. *Done when shots land where the barrel points at any height.* The three shell types follow, once this works.
+- [ ] **M2c Sight:** sight starts short and reaches farther the longer a tank stands still, only where the turret points, in a narrow cone. Enemies first, then the player; both by release. *Done when standing still and pointing the turret decide what a tank can see.*
 - [ ] **M6 More maps:** at least three with different layouts, and progression between them. *Done when every enemy and open area is reachable on each map.*
 - [ ] **M7 Polish:** art, sound, menus, difficulty, Windows export.
 
@@ -111,7 +115,7 @@ Starts after the M1 playtest. The game stays playable after every task.
 | 6 | Show player hit points, enemies left and the result; R restarts | main session | 4, 5 | Win and forced loss both show, the world freezes, and repeated restarts are clean |
 | 7 | Patrol with `AStarGrid2D` | cpu-char | 6 | Enemies do not cut corners and recover when blocked |
 | 8 | See, chase and search | cpu-char | 7 | Every state change is unit tested; walls block sight; being hit triggers a search |
-| 9 | Aim and attack | cpu-char | 8 | Enemies fire only with a clear line, after a delay and with aim error; a round can be lost |
+| 9 | Aim and attack | sr-software-dev-manager | 8 | Enemies fire only with a clear line, after a delay and with aim error; a round can be lost |
 
 - **Parallel work:** tasks 3 and 5 can run alongside 1 and 2, in separate git worktrees. Tasks 1, 4, 6 and 7 all edit `Main.cs`, so they run in order.
 - **`game-tester` checks** after tasks 1 to 3 together, then after 6, 7 and 9.
@@ -129,7 +133,7 @@ protected bool TryFire();
 public enum Team { Player, Enemy }
 public readonly record struct Hit(int Damage, Team Team, Vector3 Origin);
 public interface IDamageable { void TakeHit(Hit hit); }
-// Tank also has HitPoints, CurrentHitPoints and IsDestroyed. Main.EnemySeed repeats a choice of enemies for tests.
+// Tank also has HitPoints, CurrentHitPoints and IsDestroyed. Main.EnemySeed repeats a choice of enemies and their patrols for tests.
 // Shell.Launch takes the shooting Tank. Tank emits Damaged, and Destroyed once.
 
 // Map (task 3)
@@ -143,6 +147,12 @@ enum RoundState { Playing, Won, Lost }  // the first result is final; a round wi
 
 - Destroyed tanks are hidden and disabled, not freed, because the camera and enemies refer to the player.
 - Restart reloads the scene. Unpause first, since the pause survives a reload.
+
+**Patrol (task 7):** an enemy drives to a random cell it can reach, at least 5 cells away, pauses 0.5 to 1.5 s and picks another. It turns in place at corners, and the turret leads the turn. It stops 0.8 m short of another tank. After 0.4 to 1.2 s without progress it gives up and drives somewhere else, around tanks within 6 m. `EnemyTank.SetDestination` and `FollowRoute` drive to any cell, and `SetDestination` refuses a cell that a nearby tank is on. `Main.EnemySeed` also repeats the patrols.
+
+**Chase and search (task 8):** an enemy sees the player within 12 m in any direction unless a wall is between their centers. After 0.5 s in sight it chases, and stops 5 m away. When it loses sight, or is hit by the player while not chasing, it drives to the last known position or to where the shot came from. It looks around within 3 cells for 6 s, then patrols again. A search never lasts longer than 20 s. The turret points at the player or the last known position. The rules are in `EnemyMind` and `SearchRules`. All values are exported on `EnemyTank`.
+
+**For task 9:** `AimTarget()` gives the turret angle in one place, so aim error belongs there. `SeesPlayer()` checks only walls, so a clear shot also needs a check for other enemies in the line of fire.
 
 **Enemy types**, against 5 hits, 8 m/s and 150°/s for the player:
 

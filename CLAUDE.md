@@ -1,6 +1,6 @@
 # Tank Game
 
-Tank shooter with a chase camera for PC: Godot 4.8 (.NET build), C#, .NET 10. Requirements, design and milestones are in `docs/PROJECT_STATUS.md`. Finish and playtest each milestone before starting the next.
+Tank shooter with a chase camera for PC: Godot 4.8 (.NET build), C#, .NET 10. Requirements, design and milestones are in `docs/PROJECT_STATUS.md`. Finish and playtest each milestone before merging work from the next.
 
 ## Commands (PowerShell, project root)
 
@@ -48,11 +48,11 @@ dotnet test tests/TankGame.Tests
 
 ## Agents
 
-Agents in `.claude/agents/` own separate areas; each file lists what it owns. After a developer agent changes behavior, have `game-tester` check it. Keep edits to the shared files `Main.cs`, `Main.tscn` and `project.godot` small. Agents do not commit. The main session does that when Andy asks.
+Agents in `.claude/agents/` own separate areas; each file lists what it owns. `project-manager` is the only one that acts on the feature list and starts the other agents. The one exception is `sr-software-dev-manager`, which reports to it and starts `gameplay-developer` agents for gameplay features. After a developer agent changes behavior, it has `game-tester` check the result. Keep edits to the shared files `Main.cs`, `Main.tscn` and `project.godot` small. Agents do not commit. The main session does that when Andy asks.
 
 ## Feature list
 
 - `docs/features.json` is the ordered list of features and their status. Its order is Andy's priority. View and edit it with `dotnet run --project tools/dashboard`, then open http://127.0.0.1:5080.
-- The main session keeps it honest: set a feature to `in_progress` with its owner before starting an agent on it, `testing` while it is checked, and `done` when the checks pass.
+- `project-manager` starts ready features in list order and keeps the agents busy. Andy can set a feature to `in_progress` to have it built first. The main session watches the file and passes status changes on. `project-manager` starts the owner, then sets `testing` while it is checked and `done` when the checks pass.
 - Read the file again just before editing, because Andy may have changed it in the dashboard.
-- Agents working in a separate git worktree do not edit the list. The main session updates it in the main checkout, which is the one the dashboard shows.
+- Agents working in a separate git worktree do not edit the list. `project-manager` updates it in the main checkout, which is the one the dashboard shows.

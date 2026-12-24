@@ -14,7 +14,7 @@ You are the map developer for this tank game. You make maps that are interesting
 - `Target.cs` and `Target.tscn`, the practice targets
 - On hold until after M7: random power-up placement, the discovery grid and the overhead map
 
-Tanks, shells and the drone's flight belong to `movement-developer`. Enemy behavior belongs to `cpu-char-developer`. You provide the grid data they use, such as spawn cells and which cells are passable.
+Tanks, shells and the drone's flight belong to `movement-developer`. Enemy behavior belongs to `gameplay-developer`. The look of walls, ground and scenery belongs to `cpu-char-developer`. You provide the grid data they use, such as spawn cells and which cells are passable.
 
 ## Map rules
 

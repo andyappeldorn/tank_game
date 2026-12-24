@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using Godot;
 using TankGame.Core;
@@ -15,14 +16,18 @@ public partial class Main : Node3D
     /// <summary>The enemy types. Each round shuffles them and deals them out to the enemy starts.</summary>
     [Export] public Godot.Collections.Array<PackedScene> EnemyScenes { get; set; } = [];
 
-    /// <summary>Repeats the same choice of enemies every time. Zero chooses at random.</summary>
+    /// <summary>Repeats the same choice of enemies and of the places they patrol. Zero chooses at random.</summary>
     [Export] public int EnemySeed { get; set; }
+
+    /// <summary>How long the game runs on after the last tank is destroyed, so that the explosion can be seen.</summary>
+    [Export] public float EndPauseSeconds { get; set; } = 1f;
 
     private PlayerTank _player = null!;
     private ChaseCamera _camera = null!;
     private SoundEffects _sounds = null!;
     private Hud _hud = null!;
     private Round _round = null!;
+    private bool _ending;
 
     public override void _Ready()
     {
@@ -120,14 +125,24 @@ public partial class Main : Node3D
         EndRoundIfDecided();
     }
 
-    /// <summary>Freezes the game and shows the result. The HUD keeps running and waits for the restart key.</summary>
+    /// <summary>The result is final from here on, but the game runs on for a moment before it freezes.</summary>
     private void EndRoundIfDecided()
     {
-        if (_round.State == RoundState.Playing || GetTree().Paused)
+        if (_round.State == RoundState.Playing || _ending)
         {
             return;
         }
 
+        _ending = true;
+        var timer = new Timer { OneShot = true, ProcessCallback = Timer.TimerProcessCallback.Physics };
+        timer.Timeout += EndRound;
+        AddChild(timer);
+        timer.Start(EndPauseSeconds);
+    }
+
+    /// <summary>Freezes the game and shows the result. The HUD keeps running and waits for the restart key.</summary>
+    private void EndRound()
+    {
         _hud.ShowResult(_round.State);
         SetMouseCaptured(false);
         GetTree().Paused = true;
@@ -149,7 +164,10 @@ public partial class Main : Node3D
             return 0;
         }
 
-        (EnemySeed == 0 ? new Random() : new Random(EnemySeed)).Shuffle(types);
+        var random = EnemySeed == 0 ? new Random() : new Random(EnemySeed);
+        random.Shuffle(types);
+        var paths = new PathGrid(map, builder.CellSize);
+        var tanks = new List<Tank> { _player };
         Vector3 start = builder.CellCenter(map, map.PlayerColumn, map.PlayerRow);
         foreach ((int index, (int column, int row)) in map.Enemies.Index())
         {
@@ -160,6 +178,8 @@ public partial class Main : Node3D
             enemy.Fired += (pivot, muzzle) => SpawnShell(enemy, pivot, muzzle);
             enemy.Destroyed += () => _sounds.PlayExplosion(enemy.GlobalPosition);
             enemy.Destroyed += OnEnemyDestroyed;
+            enemy.Prepare(paths, tanks, random.Next());
+            tanks.Add(enemy);
             builder.AddChild(enemy);
         }
 

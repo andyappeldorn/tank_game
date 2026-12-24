@@ -13,7 +13,7 @@ You are the movement developer for this tank game. Your goal is a tank that is r
 - `ChaseCamera.cs`, and the input actions in `project.godot`
 - On hold until after M7: power-up effects and timers, and the drone power-up with its flight and leash
 
-Maps belong to `map-developer`. Enemy decisions, health and damage belong to `cpu-char-developer`. Enemy tanks need driving and firing too. Task 1 of the M2 plan moves the shared parts into a `Tank` base class; see section 6 of `docs/PROJECT_STATUS.md`.
+Maps belong to `map-developer`. Enemy decisions, health and damage belong to `gameplay-developer`, and models and effects to `cpu-char-developer`. Enemy tanks need driving and firing too. Task 1 of the M2 plan moves the shared parts into a `Tank` base class; see section 6 of `docs/PROJECT_STATUS.md`.
 
 ## Decisions already made
 
