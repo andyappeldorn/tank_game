@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using TankGame.Core;
 using Xunit;
 
@@ -64,6 +65,38 @@ public class MapParserTests
         Assert.Equal(expected, map.Cells[1, 0]);
         Assert.False(map.IsPassable(1, 0));
         Assert.True(map.IsPassable(2, 0));
+    }
+
+    [Fact]
+    public void OpensOnlyTheCellOfATree()
+    {
+        const string text = "PYY.\n#O=.";
+        MapData map = MapParser.Parse(text);
+
+        Assert.True(map.OpenTree(1, 0));
+        Assert.True(map.IsPassable(1, 0));
+        Assert.False(map.OpenTree(1, 0));
+        Assert.False(map.IsPassable(2, 0)); // the other tree still stands
+
+        Assert.False(MapParser.Parse(text).IsPassable(1, 0)); // a map read again has all its trees
+    }
+
+    [Theory]
+    [InlineData(0, 1)] // wall
+    [InlineData(1, 1)] // rock
+    [InlineData(2, 1)] // fence
+    [InlineData(3, 1)] // ground
+    [InlineData(-1, 0)]
+    [InlineData(4, 0)]
+    [InlineData(1, -1)]
+    [InlineData(1, 2)]
+    public void OpensNothingWithoutATree(int column, int row)
+    {
+        MapData map = MapParser.Parse("PYY.\n#O=.");
+        var before = (Cell[,])map.Cells.Clone();
+
+        Assert.False(map.OpenTree(column, row));
+        Assert.Equal(before.Cast<Cell>(), map.Cells.Cast<Cell>());
     }
 
     [Theory]

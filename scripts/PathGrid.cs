@@ -41,6 +41,18 @@ public sealed class PathGrid
         }
     }
 
+    /// <summary>
+    /// Lets tanks drive where a tree has been felled. Routes planned from now on may lead there. Does nothing
+    /// when the cell has no tree.
+    /// </summary>
+    public void Open(int column, int row)
+    {
+        if (Map.OpenTree(column, row))
+        {
+            _grid.SetPointSolid(new Vector2I(column, row), false);
+        }
+    }
+
     public (int Column, int Row) CellAt(Point position) => Map.CellAt(position.X, position.Y, _cellSize);
 
     /// <summary>The open cells whose middle a tank cannot stand on because of the circles.</summary>

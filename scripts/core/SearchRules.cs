@@ -18,12 +18,15 @@ public static class SearchRules
         IReadOnlySet<(int Column, int Row)> occupied)
     {
         (int Column, int Row) nearest = start;
+        int nearestSquared = DistanceSquared(start);
         foreach ((int Column, int Row) cell in ReachableFrom(map, start, occupied, int.MaxValue))
         {
             // Cells come in order of driving distance, so the shorter way wins a tie.
-            if (DistanceSquared(cell) < DistanceSquared(nearest))
+            int distanceSquared = DistanceSquared(cell);
+            if (distanceSquared < nearestSquared)
             {
                 nearest = cell;
+                nearestSquared = distanceSquared;
             }
         }
 
@@ -72,27 +75,55 @@ public static class SearchRules
     internal static List<(int Column, int Row)> ReachableFrom(
         MapData map, (int Column, int Row) start, IReadOnlySet<(int Column, int Row)> occupied, int mostSteps)
     {
-        var steps = new Dictionary<(int Column, int Row), int> { [start] = 0 };
+        (int width, int height) = (map.Width, map.Height);
+        var closed = new bool[width * height]; // reached before, or occupied
+        foreach ((int column, int row) in occupied)
+        {
+            Close(column, row);
+        }
+
+        Close(start.Column, start.Row);
         var cells = new List<(int Column, int Row)> { start };
+        int steps = 0;
+        int nextStep = 1; // index of the first cell that is one step farther
         for (int i = 0; i < cells.Count; i++)
         {
-            (int column, int row) = cells[i];
-            int next = steps[cells[i]] + 1;
-            if (next > mostSteps)
+            if (i == nextStep)
+            {
+                steps++;
+                nextStep = cells.Count;
+            }
+
+            if (steps >= mostSteps)
             {
                 break;
             }
 
-            foreach ((int Column, int Row) cell in
-                (ReadOnlySpan<(int, int)>)[(column + 1, row), (column - 1, row), (column, row + 1), (column, row - 1)])
-            {
-                if (map.IsPassable(cell.Column, cell.Row) && !occupied.Contains(cell) && steps.TryAdd(cell, next))
-                {
-                    cells.Add(cell);
-                }
-            }
+            // Random choices depend on this order.
+            (int column, int row) = cells[i];
+            Visit(column + 1, row);
+            Visit(column - 1, row);
+            Visit(column, row + 1);
+            Visit(column, row - 1);
         }
 
         return cells;
+
+        void Close(int column, int row)
+        {
+            if (column >= 0 && column < width && row >= 0 && row < height)
+            {
+                closed[row * width + column] = true;
+            }
+        }
+
+        void Visit(int column, int row)
+        {
+            if (map.IsPassable(column, row) && !closed[row * width + column])
+            {
+                closed[row * width + column] = true;
+                cells.Add((column, row));
+            }
+        }
     }
 }

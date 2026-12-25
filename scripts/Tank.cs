@@ -101,13 +101,21 @@ public abstract partial class Tank : CharacterBody3D, IDamageable
 
     /// <summary>
     /// Turns the hull and drives it along its own facing. Both inputs run from -1 to 1;
-    /// positive throttle is forward and positive turn is left.
+    /// positive throttle is forward and positive turn is left. The height stays as it was.
     /// </summary>
     protected void Drive(float throttle, float turn, float delta)
     {
         RotateY(turn * Mathf.DegToRad(TurnRateDegrees) * delta);
         Velocity = -GlobalBasis.Z * throttle * Speed;
+
+        // Where shapes overlap, the physics can push a tank out over the top or through the ground, and nothing would
+        // bring it back. An axis lock does not do here: it also keeps the physics body from following a height set in code.
+        float height = GlobalPosition.Y;
         MoveAndSlide();
+        if (GlobalPosition.Y != height)
+        {
+            GlobalPosition = GlobalPosition with { Y = height };
+        }
     }
 
     /// <summary>Fires along the barrel if the gun is loaded. Returns whether it fired.</summary>

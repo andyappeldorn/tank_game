@@ -6,6 +6,9 @@ namespace TankGame;
 /// <summary>Builds the ground, walls, rocks, trees and fences for a map, centered on this node.</summary>
 public partial class MapBuilder : Node3D
 {
+    /// <summary>Emitted once for each tree, when it stops blocking.</summary>
+    [Signal] public delegate void TreeFelledEventHandler(int column, int row);
+
     private const uint WallLayer = 1;
 
     [Export] public float CellSize { get; set; } = 2f;
@@ -68,20 +71,21 @@ public partial class MapBuilder : Node3D
                 switch (map.Cells[column, row])
                 {
                     case Cell.Rock:
-                        AddObject(RockScene, center);
+                        AddObject<Node3D>(RockScene, center);
                         break;
                     case Cell.Tree:
-                        AddObject(TreeScene, center);
+                        (int treeColumn, int treeRow) = (column, row); // the loop goes on, the signal comes later
+                        AddObject<Tree>(TreeScene, center).Felled += () => EmitSignal(SignalName.TreeFelled, treeColumn, treeRow);
                         break;
                     case Cell.Fence:
                         if (map.FenceRunsAlongRow(column, row))
                         {
-                            AddObject(FenceScene, center);
+                            AddObject<Node3D>(FenceScene, center);
                         }
 
                         if (map.FenceRunsAlongColumn(column, row))
                         {
-                            AddObject(FenceScene, center, Mathf.Pi / 2f);
+                            AddObject<Node3D>(FenceScene, center, Mathf.Pi / 2f);
                         }
 
                         break;
@@ -90,12 +94,14 @@ public partial class MapBuilder : Node3D
         }
     }
 
-    private void AddObject(PackedScene scene, Vector3 position, float yaw = 0f)
+    private T AddObject<T>(PackedScene scene, Vector3 position, float yaw = 0f)
+        where T : Node3D
     {
-        var placed = scene.Instantiate<Node3D>();
+        var placed = scene.Instantiate<T>();
         placed.Position = position;
         placed.Rotation = new Vector3(0f, yaw, 0f);
         AddChild(placed);
+        return placed;
     }
 
     /// <summary>Center of a cell at ground level, in this node's space.</summary>

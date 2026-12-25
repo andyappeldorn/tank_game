@@ -34,9 +34,24 @@ public sealed record MapData(
     public int Width => Cells.GetLength(0);
     public int Height => Cells.GetLength(1);
 
-    /// <summary>Whether a tank can stand on the cell. False outside the map, and also for a tree that has been felled.</summary>
+    /// <summary>Whether a tank can stand on the cell. False outside the map.</summary>
     public bool IsPassable(int column, int row) =>
         column >= 0 && column < Width && row >= 0 && row < Height && Cells[column, row] == Cell.Ground;
+
+    /// <summary>
+    /// Turns the cell of a felled tree into ground, for everyone who shares this map. Returns false, and changes
+    /// nothing, when there is no tree. Every round reads its map anew, so the tree is back in the next one.
+    /// </summary>
+    public bool OpenTree(int column, int row)
+    {
+        if (column < 0 || column >= Width || row < 0 || row >= Height || Cells[column, row] != Cell.Tree)
+        {
+            return false;
+        }
+
+        Cells[column, row] = Cell.Ground;
+        return true;
+    }
 
     /// <summary>Whether a fence cell has a piece along its row: when a fence is beside it, or when it stands alone.</summary>
     public bool FenceRunsAlongRow(int column, int row) =>

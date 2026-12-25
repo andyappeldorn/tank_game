@@ -325,6 +325,7 @@ public partial class Main : Node3D
         var random = EnemySeed == 0 ? new Random() : new Random(EnemySeed);
         random.Shuffle(types);
         _paths = new PathGrid(map, _builder.CellSize);
+        _builder.TreeFelled += _paths.Open;
         Vector3 start = _builder.CellCenter(map, map.PlayerColumn, map.PlayerRow);
         int count = AdminPanel.Settings.EnemiesToPlace(map.NormalEnemies, map.Enemies.Count);
         foreach ((int index, (int column, int row)) in SpawnRules.ChooseStarts(map.Enemies, count, random).Index())
