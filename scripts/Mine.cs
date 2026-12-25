@@ -30,6 +30,6 @@ public partial class Mine : Area3D
         QueueFree();
         EmitSignal(SignalName.Exploded, GlobalPosition);
         MineValues values = AdminPanel.Settings.Mines;
-        enemy.TakeHit(new Hit(values.Damage, Team.Player, GlobalPosition, values.FreezeSeconds));
+        enemy.TakeHit(new Hit(values.Damage, Team.Player, GlobalPosition, values.FreezeSeconds, ShowsShooter: false));
     }
 }

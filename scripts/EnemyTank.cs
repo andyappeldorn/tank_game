@@ -250,6 +250,12 @@ public partial class EnemyTank : Tank
 
     protected override void OnHit(Hit hit)
     {
+        if (!hit.ShowsShooter && State != EnemyState.Patrol)
+        {
+            // It already has a better idea of where the player is.
+            return;
+        }
+
         _mind.FeelHit(new Point(hit.Origin.X, hit.Origin.Z));
 
         // A new shot can come from somewhere else than where the tank is going.
