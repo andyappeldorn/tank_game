@@ -13,7 +13,7 @@ M0, M1, M2 and M6 are done. All other finished work is merged into `main` too, a
 - **Menus:** the game starts in a main menu with the map, the tank and the controls. `Esc` pauses and opens a menu.
 - **Tanks:** Scout (3 hits, 10 m/s), Standard (5 hits, 8 m/s) and Heavy (8 hits, 5 m/s).
 - **Controls:** mouse and keyboard work at the same time, and the player can change the keys and aiming speeds. They are saved in `user://controls.cfg`.
-- **Aiming:** moving the mouse left and right, or the left and right arrow keys, turns the turret. Moving the mouse up and down raises the gun to 12 degrees or lowers it to -10. Turning the hull does not move the aim. The turret and barrel show the aim; there is no crosshair.
+- **Aiming:** moving the mouse left and right, or the left and right arrow keys, turns the turret. Moving the mouse up and down raises the gun to 12 degrees or lowers it to -10. Turning the hull does not move the aim. A dim line shows the path of the loaded shell, with a dot where it would strike. It is hidden while that shell type is empty.
 - **Shooting:** left click or Space fires, and holding it keeps firing. Shells fall as they fly and stop at walls and the ground.
 - **Shells:** heavy (4 damage), standard (2) and light (1), chosen with 1, 2 and 3. A round starts with 3, 10 and 20 of them. Three pickups on the map each add more of one type, and one that is taken comes back somewhere else after 15 s.
 - **Mouse:** captured while playing. Switching to another window releases it, and a click takes it back without firing. So does closing the pause menu.
@@ -98,7 +98,7 @@ Use the proposals above until these are answered.
 4. Which power-ups should there be, including an aiming one, and how should each work? (Later) The full list is in `docs/powerups.md`.
 5. Is the enemy sight right: 6 m all around, and up to 16 m along the turret after 3 s standing still? (M2c)
 
-To revisit later: other options for aiming. For now there is no crosshair and the turret shows the aim (2026-12-24).
+To revisit later: other options for aiming. For now a dim line shows the exact path of the loaded shell (2026-12-24). It does not show any spread of the shots, so it needs an update if shots become less accurate.
 
 ## 5. Milestones
 

@@ -100,6 +100,7 @@ public partial class Main : Node3D
         GetNode<PickupSpawner>("Pickups").Begin(_builder, map, _player);
         _player.Fired += (pivot, muzzle) => SpawnShell(_player.LoadedShell.Scene, _player, pivot, muzzle);
         _player.Destroyed += () => _sounds.PlayExplosion(_player.GlobalPosition);
+        GetNode<AimLine>("AimLine").Follow(_player);
         SetMouseCaptured(true);
     }
 

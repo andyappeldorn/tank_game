@@ -1,4 +1,4 @@
-[gd_scene load_steps=22 format=3]
+[gd_scene load_steps=23 format=3]
 
 [ext_resource type="Script" path="res://scripts/Main.cs" id="1"]
 [ext_resource type="Script" path="res://scripts/MapBuilder.cs" id="2"]
@@ -15,6 +15,7 @@
 [ext_resource type="PackedScene" path="res://scenes/Hud.tscn" id="13"]
 [ext_resource type="PackedScene" path="res://scenes/AdminPanel.tscn" id="14"]
 [ext_resource type="PackedScene" path="res://scenes/PauseMenu.tscn" id="16"]
+[ext_resource type="PackedScene" path="res://scenes/AimLine.tscn" id="aim_line"]
 [ext_resource type="Material" path="res://art/wall.tres" id="15"]
 [ext_resource type="Script" path="res://scripts/PickupSpawner.cs" id="pickups"]
 [ext_resource type="PackedScene" path="res://scenes/pickups/PickupHeavy.tscn" id="pickup_heavy"]
@@ -58,6 +59,8 @@ current = true
 fov = 65.0
 far = 200.0
 script = ExtResource("6")
+
+[node name="AimLine" parent="." instance=ExtResource("aim_line")]
 
 [node name="SoundEffects" parent="." instance=ExtResource("12")]
 

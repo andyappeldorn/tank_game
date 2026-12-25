@@ -93,7 +93,7 @@ You can run the game from source on Windows or a Mac. You need the [.NET 10 SDK]
 
 These are the normal keys. You can change them, except Esc and P, under **Controls** in the main menu or the pause menu. Your changes are saved on your own computer, and **Reset to defaults** undoes them.
 
-There is no crosshair. Shells leave where the barrel points and then fall, so raise the gun for far targets. Turning the tank does not move your aim.
+A dim line shows the path of the loaded shell, and a dot shows where it would strike. Shells fall as they fly, so raise the gun for far targets. The line is gone while you have no shells of the loaded type. Turning the tank does not move your aim.
 
 ## Winning and losing
 
