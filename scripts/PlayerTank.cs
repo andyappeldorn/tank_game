@@ -8,7 +8,7 @@ namespace TankGame;
 public partial class PlayerTank : Tank
 {
     /// <summary>The keys for <see cref="ShellTypes"/>, in the same order.</summary>
-    private static readonly StringName[] ShellActions = ["shell_1", "shell_2", "shell_3"];
+    public static readonly string[] ShellActions = ["shell_1", "shell_2", "shell_3"];
 
     /// <summary>Emitted when the player loads another type of shell. See <see cref="LoadedShell"/>.</summary>
     [Signal] public delegate void ShellSelectedEventHandler();

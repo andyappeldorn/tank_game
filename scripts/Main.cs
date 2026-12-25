@@ -110,11 +110,7 @@ public partial class Main : Node3D
             return;
         }
 
-        if (@event.IsActionPressed("ui_cancel"))
-        {
-            SetMouseCaptured(false);
-        }
-        else if (!_player.GunEnabled && @event is InputEventMouseButton { Pressed: true })
+        if (!_player.GunEnabled && @event is InputEventMouseButton { Pressed: true })
         {
             // This click only takes the mouse back. It must not fire.
             SetMouseCaptured(true);
@@ -124,7 +120,7 @@ public partial class Main : Node3D
 
     public override void _Notification(int what)
     {
-        // Clicking back into the window then only takes the mouse back, as after Escape.
+        // Clicking back into the window then only takes the mouse back.
         if (what == NotificationApplicationFocusOut && IsNodeReady())
         {
             SetMouseCaptured(false);
@@ -184,7 +180,12 @@ public partial class Main : Node3D
             GetTree().Paused = _isFrozen;
             SetMouseCaptured(!_isFrozen);
         };
-        menu.ControlsChanged += () => PlayerControls.ApplyTo(_player);
+        menu.ControlsChanged += () =>
+        {
+            PlayerControls.ApplyTo(_player);
+            ShowShells();
+            _hud.ShowKeys();
+        };
         menu.RestartRequested += Restart;
         menu.MainMenuRequested += () => GetTree().ChangeSceneToFile(MainMenuPath);
     }
@@ -213,8 +214,6 @@ public partial class Main : Node3D
         _hud.RestartRequested += Restart;
         _hud.NextMapRequested += StartNextMap;
 
-        void ShowShells() => _hud.ShowShells(
-            _player.ShellTypes.Select((type, index) => (type.DisplayName, _player.ShellsLeft(index))), _player.LoadedShellIndex);
         _player.ShellSelected += ShowShells;
         _player.ShellAmountsChanged += ShowShells;
         ShowShells();
@@ -229,6 +228,11 @@ public partial class Main : Node3D
             _hud.HideEnemies();
         }
     }
+
+    private void ShowShells() => _hud.ShowShells(
+        _player.ShellTypes.Select((type, index) =>
+            (PlayerControls.NameOf(PlayerTank.ShellActions[index]), type.DisplayName, _player.ShellsLeft(index))),
+        _player.LoadedShellIndex);
 
     private void OnEnemyDestroyed()
     {

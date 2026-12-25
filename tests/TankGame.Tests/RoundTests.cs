@@ -47,14 +47,17 @@ public class RoundTests
     }
 
     [Fact]
-    public void StaysLostWhenTheLastEnemyIsDestroyedAfterThePlayer()
+    public void StaysLostButCountsEnemiesDestroyedAfterThePlayer()
     {
-        var round = new Round(1);
+        var round = new Round(2);
         round.PlayerDestroyed();
         round.EnemyDestroyed();
-
         Assert.Equal(RoundState.Lost, round.State);
         Assert.Equal(1, round.EnemiesLeft);
+
+        round.EnemyDestroyed();
+        Assert.Equal(RoundState.Lost, round.State);
+        Assert.Equal(0, round.EnemiesLeft);
     }
 
     [Fact]

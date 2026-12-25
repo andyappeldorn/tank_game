@@ -11,7 +11,7 @@ public partial class MainMenu : Control
     private const string MapFolder = "res://maps";
 
     [Export(PropertyHint.File, "*.tscn")] public string GamePath { get; set; } = "res://scenes/Main.tscn";
-    [Export(PropertyHint.File, "*.txt")] public string NormalMap { get; set; } = "res://maps/basic.txt";
+    [Export(PropertyHint.File, "*.txt")] public string NormalMap { get; set; } = MapOrder.First;
 
     /// <summary>The tank whose values are shown.</summary>
     [Export] public PackedScene TankScene { get; set; } = null!;
@@ -58,18 +58,19 @@ public partial class MainMenu : Control
         GetTree().ChangeSceneToFile(GamePath);
     }
 
-    /// <summary>One button for each map that can be read, with the normal map first.</summary>
+    /// <summary>One button for each map with enemies that can be read, in the order they are played.
+    /// Maps without enemies are for practice and are chosen in the admin panel.</summary>
     private void ListMaps()
     {
         var list = GetNode<Container>("%Maps");
         var group = new ButtonGroup();
         string chosen = BattleChoice.MapPath ?? NormalMap;
-        string[] paths = [.. DirAccess.GetFilesAt(MapFolder)
+        string[] others = [.. DirAccess.GetFilesAt(MapFolder)
             .Where(file => file.EndsWith(".txt"))
             .Select(file => $"{MapFolder}/{file}")
-            .OrderBy(path => path != NormalMap)
-            .ThenBy(path => path, StringComparer.Ordinal)];
-        foreach (string path in paths)
+            .Except(MapOrder.All)
+            .Order(StringComparer.Ordinal)];
+        foreach (string path in MapOrder.All.Concat(others))
         {
             MapData map;
             try
@@ -81,11 +82,16 @@ public partial class MainMenu : Control
                 continue;
             }
 
+            if (map.NormalEnemies == 0)
+            {
+                continue;
+            }
+
             string name = path.GetFile().GetBaseName();
             var button = new Button
             {
                 Name = name,
-                Text = $"{name.Capitalize()}  ({Describe(map)})",
+                Text = $"{name.Capitalize()}  ({map.NormalEnemies} {(map.NormalEnemies == 1 ? "enemy" : "enemies")})",
                 ToggleMode = true,
                 ButtonGroup = group,
                 ButtonPressed = path == chosen,
@@ -101,19 +107,13 @@ public partial class MainMenu : Control
         }
     }
 
-    private static string Describe(MapData map) => map.Enemies.Count switch
-    {
-        0 => "practice, no enemies",
-        1 => "1 enemy",
-        int count => $"{count} enemies",
-    };
-
     /// <summary>Reads the values from the tank itself, so that they are always the ones in the game.</summary>
     private void ShowTank()
     {
-        var tank = TankScene.Instantiate<Tank>();
+        var tank = TankScene.Instantiate<PlayerTank>();
         GetNode<Label>("%Health").Text = $"{tank.HitPoints} hits";
         GetNode<Label>("%Speed").Text = $"{tank.Speed} m/s";
+        GetNode<Label>("%Ammunition").Text = string.Join("\n", tank.ShellTypes.Select(type => $"{type.StartAmount} {type.DisplayName}"));
         tank.Free();
     }
 }

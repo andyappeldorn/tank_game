@@ -32,7 +32,11 @@ public static class PlayerControls
         ["aim_left"] = "Aim left",
         ["aim_right"] = "Aim right",
         ["fire"] = "Fire",
+        ["shell_1"] = "Load shell 1 (heavy)",
+        ["shell_2"] = "Load shell 2 (standard)",
+        ["shell_3"] = "Load shell 3 (light)",
         ["restart"] = "Play again",
+        ["next_map"] = "Next map",
     };
 
     public static KeyMap Keys { get; } = new(Names.Keys.Select(ReadNormal));
@@ -46,7 +50,7 @@ public static class PlayerControls
     private static bool _loaded;
 
     /// <summary>The speeds set on the player's scene, before the player's percentages.</summary>
-    private static (float Mouse, float Keys)? _normalSpeeds;
+    private static (float Mouse, float MouseVertical, float Keys)? _normalSpeeds;
 
     /// <summary>Loads the saved controls the first time. Keys apply to the whole game, not to one scene.</summary>
     public static void Load()
@@ -83,8 +87,9 @@ public static class PlayerControls
     public static void ApplyTo(PlayerTank player)
     {
         Load();
-        _normalSpeeds ??= (player.MouseDegreesPerPixel, player.AimKeyDegreesPerSecond);
+        _normalSpeeds ??= (player.MouseDegreesPerPixel, player.MouseVerticalDegreesPerPixel, player.AimKeyDegreesPerSecond);
         player.MouseDegreesPerPixel = _normalSpeeds.Value.Mouse * MouseSpeed / NormalSpeed;
+        player.MouseVerticalDegreesPerPixel = _normalSpeeds.Value.MouseVertical * MouseSpeed / NormalSpeed;
         player.AimKeyDegreesPerSecond = _normalSpeeds.Value.Keys * AimKeySpeed / NormalSpeed;
     }
 
@@ -145,6 +150,13 @@ public static class PlayerControls
             MouseButton.Xbutton1 => "Side button 1",
             _ => "Side button 2",
         };
+    }
+
+    /// <summary>The key of an action, or its mouse button when it has no key. Empty when nothing is set.</summary>
+    public static string NameOf(string action)
+    {
+        InputSlot slot = Keys.Get(action, InputSlot.Keyboard) != KeyMap.None ? InputSlot.Keyboard : InputSlot.Mouse;
+        return Keys.IsEmpty(action) ? "" : NameOf(slot, Keys.Get(action, slot));
     }
 
     private static int ClampSpeed(int percent) => Math.Clamp(percent, LeastSpeed, MostSpeed);
