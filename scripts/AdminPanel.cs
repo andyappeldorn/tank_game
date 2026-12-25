@@ -147,12 +147,14 @@ public partial class AdminPanel : CanvasLayer
             () => Settings.PlayerInvulnerable, on => Settings.PlayerInvulnerable = on);
 
         var nextRound = GetNode<Container>("%NextRound");
-        AddSlider(nextRound, "Number of enemies", 0f, () => EnemyCounts.Starts,
+        AddSlider(nextRound, "Enemies (elimination)", 0f, () => EnemyCounts.Starts,
             () => EnemiesToPlace,
             value => Settings.Enemies = value == EnemyCounts.Normal ? null : (int)value,
             value => $"{value} of {EnemyCounts.Starts}");
 
         AddPowerUps();
+        AddMines();
+        AddSurvival();
 
         // The open list is a window of its own, which keeps the keys to itself.
         _maps.GetPopup().WindowInput += @event => TogglePointerMode(@event);
@@ -429,6 +431,44 @@ public partial class AdminPanel : CanvasLayer
         AddSlider(nextTaken, "New one after", 1f, () => 60f,
             () => Settings.PowerUps.ReturnSeconds, value => Settings.PowerUps.ReturnSeconds = (int)value,
             value => $"{value} s");
+    }
+
+    /// <summary>Adds the values of the mines, which are the same in both modes.</summary>
+    private void AddMines()
+    {
+        var rows = GetNode<Container>("%MineSettings");
+        AddSlider(rows, "Kills for a mine", 1f, () => 5f,
+            () => Settings.Mines.KillsPerMine, value => Settings.Mines.KillsPerMine = (int)value,
+            value => $"{value}");
+        AddSlider(rows, "Most mines held", 1f, () => 9f,
+            () => Settings.Mines.MostHeld, value => Settings.Mines.MostHeld = (int)value,
+            value => $"{value}");
+        AddSlider(rows, "Damage", 0f, () => 10f,
+            () => Settings.Mines.Damage, value => Settings.Mines.Damage = (int)value,
+            value => $"{value}");
+        AddSlider(rows, "Freeze time", 0f, () => 15f,
+            () => Settings.Mines.FreezeSeconds, value => Settings.Mines.FreezeSeconds = (int)value,
+            value => $"{value} s");
+    }
+
+    /// <summary>Adds the values of survival. A run keeps the ones it started with.</summary>
+    private void AddSurvival()
+    {
+        var rows = GetNode<Container>("%SurvivalSettings");
+        AddSlider(rows, "First level", 1f, () => 9f,
+            () => Settings.Survival.FirstLevel, value => Settings.Survival.FirstLevel = (int)value,
+            value => $"{value}");
+        AddSlider(rows, "Enemies at level 1", 1f, () => SurvivalRun.MostEnemies,
+            () => Settings.Survival.Enemies, value => Settings.Survival.Enemies = (int)value,
+            value => $"{value}");
+        AddSlider(rows, "Kills per map", 1f, () => 30f,
+            () => Settings.Survival.Kills, value => Settings.Survival.Kills = (int)value,
+            value => $"{value}");
+        AddSlider(rows, "More kills per level", 0f, () => 20f,
+            () => Settings.Survival.MoreKills, value => Settings.Survival.MoreKills = (int)value,
+            value => $"{value}");
+        AddToggle(rows, "Keep damage and shells between maps",
+            () => Settings.Survival.KeepsCondition, on => Settings.Survival.KeepsCondition = on);
     }
 
     private static void AddRow(Container rows, string text, params Control[] controls)

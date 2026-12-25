@@ -86,6 +86,7 @@ You can run the game from source on Windows or a Mac. You need the [.NET 10 SDK]
 | Mouse up / down | Raise / lower the gun |
 | 1 / 2 / 3 | Load heavy / standard / light shells |
 | Left mouse button or Space | Fire. Hold to keep firing |
+| M | Drop a mine behind the tank. You earn one for every 2 enemies destroyed |
 | R | Play the same map again, once the result is shown |
 | T | Go to the next map, after a win |
 | Esc | Pause menu: go on, restart, change controls, main menu or quit |
@@ -95,7 +96,20 @@ These are the normal keys. You can change them, except Esc and P, under **Contro
 
 A dim line shows the path of the loaded shell, and a dot shows where it would strike. Shells fall as they fly, so raise the gun for far targets. The line is gone while you have no shells of the loaded type. Turning the tank does not move your aim.
 
-## Winning and losing
+## Game modes
+
+Choose one in the main menu.
+
+- **Elimination:** destroy every enemy on the map.
+- **Survival:** destroyed enemies are replaced, and you score points until you are destroyed. Finish a map with 10 kills, then press T for the next one. After the last map the first one comes back at the next level, with one more enemy at once and more kills to finish. The best five scores are saved on your own computer.
+
+| Tank | Scout | Half-track | Crawler | Standard | Heavy |
+|---|---|---|---|---|---|
+| Points | 20 | 30 | 40 | 50 | 70 |
+
+The green cross on a survival map repairs your tank. Enemies can take it too.
+
+## Winning and losing in elimination
 
 - **Win:** destroy every enemy.
 - **Lose:** run out of hit points. You have 3, 5 or 8, depending on your tank, and each enemy hit takes one.

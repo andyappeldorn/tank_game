@@ -14,6 +14,12 @@ namespace TankGame;
 /// </summary>
 public partial class EnemyTank : Tank
 {
+    /// <summary>The name of the type on the score board.</summary>
+    [Export] public string DisplayName { get; set; } = "Standard";
+
+    /// <summary>What destroying it is worth in survival.</summary>
+    [Export] public int Points { get; set; } = 50;
+
     [Export] public float TurretTurnRateDegrees { get; set; } = 120f;
 
     /// <summary>How far away the next patrol destination is at least, in cells.</summary>
@@ -184,7 +190,8 @@ public partial class EnemyTank : Tank
         Damaged += () => bar.Display(CurrentHitPoints, HitPoints);
         Repaired += () => bar.Display(CurrentHitPoints, HitPoints);
         var icons = bar.GetNode<EffectIcons>("EffectIcons");
-        PowerUpsChanged += () => icons.Display(PowerUps.Kinds);
+        PowerUpsChanged += () => icons.Display(PowerUps.Kinds, IsFrozen && !IsDestroyed);
+        FrozenChanged += () => icons.Display(PowerUps.Kinds, IsFrozen);
         _pause = RandomBetween(PatrolLeastPauseSeconds, PatrolMostPauseSeconds);
     }
 
@@ -243,6 +250,12 @@ public partial class EnemyTank : Tank
 
     protected override void OnHit(Hit hit)
     {
+        if (!hit.ShowsShooter && State != EnemyState.Patrol)
+        {
+            // It already has a better idea of where the player is.
+            return;
+        }
+
         _mind.FeelHit(new Point(hit.Origin.X, hit.Origin.Z));
 
         // A new shot can come from somewhere else than where the tank is going.
@@ -549,6 +562,13 @@ public partial class EnemyTank : Tank
     /// </summary>
     private Progress FollowRoute(float delta)
     {
+        if (IsFrozen)
+        {
+            // Standing still now is not a reason to look for another route.
+            Drive(0f, 0f, delta);
+            return Progress.Driving;
+        }
+
         DriveCommand command = _route!.Steer(MapPosition, GlobalRotation.Y, delta, PowerUps.SpeedFactor);
         _routeYaw = command.Yaw;
         bool wait = command.Throttle > 0f && IsTankAhead(Mathf.Min(StopGap, command.Left));
