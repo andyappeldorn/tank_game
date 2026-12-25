@@ -17,6 +17,7 @@ public partial class Main : Node3D
     /// <summary>The shell that enemies fire. The player chooses one of its own.</summary>
     [Export] public PackedScene ShellScene { get; set; } = null!;
     [Export] public PackedScene TargetScene { get; set; } = null!;
+    [Export] public PackedScene MineScene { get; set; } = null!;
 
     [Export(PropertyHint.File, "*.tscn")] public string MainMenuPath { get; set; } = "res://scenes/MainMenu.tscn";
 
@@ -37,6 +38,9 @@ public partial class Main : Node3D
     private SoundEffects _sounds = null!;
     private Hud _hud = null!;
     private Round _round = null!;
+
+    /// <summary>The survival run's part of this round. Null in elimination.</summary>
+    private SurvivalRound? _survival;
     private bool _ending;
 
     /// <summary>The enemies of this round, with the values that the test settings replace.</summary>
@@ -69,11 +73,12 @@ public partial class Main : Node3D
         _hud = GetNode<Hud>("Hud");
         _builder = GetNode<MapBuilder>("Map");
         PlayerControls.ApplyTo(_player);
+        JoinSurvivalRun();
 
         ConnectAdminPanel();
         ConnectPauseMenu();
 
-        _playedMap = AdminPanel.Settings.MapPath ?? BattleChoice.MapPath ?? MapPath;
+        _playedMap = _survival?.Run.MapPath ?? AdminPanel.Settings.MapPath ?? BattleChoice.MapPath ?? MapPath;
         if (!Godot.FileAccess.FileExists(_playedMap))
         {
             GD.PushError($"Map not found: {_playedMap}");
@@ -99,12 +104,15 @@ public partial class Main : Node3D
         ApplySettings();
         var pickups = GetNode<PickupSpawner>("Pickups");
         pickups.Begin(_builder, map, _player);
-        if (AdminPanel.Settings.PowerUpsOn)
+        if (AdminPanel.Settings.PowerUpsOn || _survival is not null)
         {
-            GetNode<PowerUpSpawner>("PowerUpSpawner").Begin(_builder, map, _player, pickups);
+            var powerUps = GetNode<PowerUpSpawner>("PowerUpSpawner");
+            powerUps.AlwaysHasRepair = _survival is not null;
+            powerUps.Begin(_builder, map, _player, pickups);
         }
 
         _player.Fired += (pivot, muzzle) => SpawnShell(_player.LoadedShell.Scene, _player, pivot, muzzle);
+        _player.MineDropped += SpawnMine;
         _player.Destroyed += () => _sounds.PlayExplosion(_player.GlobalPosition);
         GetNode<AimLine>("AimLine").Follow(_player);
         SetMouseCaptured(true);
@@ -132,6 +140,11 @@ public partial class Main : Node3D
         {
             SetMouseCaptured(false);
         }
+        else if (what == NotificationWMCloseRequest)
+        {
+            // Closing the game ends a run too, and its score counts.
+            _survival?.EndRun(_player.DisplayName);
+        }
     }
 
     public override void _Process(double delta)
@@ -145,11 +158,34 @@ public partial class Main : Node3D
         _player.GunEnabled = captured;
     }
 
+    private void JoinSurvivalRun()
+    {
+        if (BattleChoice.Mode != PlayMode.Survival)
+        {
+            return;
+        }
+
+        _survival = GetNode<SurvivalRound>("SurvivalRound");
+        _survival.PlaceEnemy = (scene, position, rotation, seed) =>
+        {
+            EnemyTank enemy = PlaceEnemy(new EnemyStart(scene, position, rotation, seed));
+            ApplySettings();
+            return enemy;
+        };
+        _survival.RemoveEnemy = RemoveEnemy;
+        _survival.JoinRun();
+        _player.Mines = _survival.Run.Mines;
+        if (_survival.Run.Condition is { } condition)
+        {
+            _player.StartWith(condition);
+        }
+    }
+
     /// <summary>The panel removes itself from release builds, so it is not kept.</summary>
     private void ConnectAdminPanel()
     {
         var panel = GetNode<AdminPanel>("AdminPanel");
-        panel.NormalMap = BattleChoice.MapPath ?? MapPath;
+        panel.NormalMap = _survival is null ? BattleChoice.MapPath ?? MapPath : MapOrder.First;
         panel.IsPointerFree = () => !_player.GunEnabled;
         panel.PointerModeStarted += () =>
         {
@@ -197,6 +233,11 @@ public partial class Main : Node3D
         var menu = GetNode<PauseMenu>("PauseMenu");
         var panel = GetNode<AdminPanel>("AdminPanel");
         menu.CanOpen = () => !_isPointerMode;
+        if (_survival is not null)
+        {
+            menu.RestartText = "Restart run";
+        }
+
         menu.Opened += () =>
         {
             SetPanelMode(panel, ProcessModeEnum.Disabled);
@@ -216,7 +257,11 @@ public partial class Main : Node3D
             _hud.ShowKeys();
         };
         menu.RestartRequested += Restart;
-        menu.MainMenuRequested += () => GetTree().ChangeSceneToFile(MainMenuPath);
+        menu.MainMenuRequested += () =>
+        {
+            _survival?.EndRun(_player.DisplayName);
+            GetTree().ChangeSceneToFile(MainMenuPath);
+        };
     }
 
     /// <summary>The panel is gone in release builds.</summary>
@@ -232,7 +277,13 @@ public partial class Main : Node3D
     private void ApplySettings()
     {
         GameSettings settings = AdminPanel.Settings;
+        if (_survival is not null && !(settings with { Enemies = null }).IsNormal) // that one is for elimination
+        {
+            _survival.Run.WasTested = true;
+        }
+
         _player.IsInvulnerable = settings.PlayerInvulnerable;
+        ShowMines();
         foreach ((EnemyTank enemy, float sightRange, bool holdFire) in _enemies)
         {
             enemy.SightRange = settings.SightRange ?? sightRange;
@@ -248,6 +299,7 @@ public partial class Main : Node3D
         _player.Destroyed += () =>
         {
             _round.PlayerDestroyed();
+            _survival?.Run.PlayerDestroyed();
             EndRoundIfDecided();
         };
         _hud.RestartRequested += Restart;
@@ -255,11 +307,16 @@ public partial class Main : Node3D
 
         _player.ShellSelected += ShowShells;
         _player.ShellAmountsChanged += ShowShells;
+        _player.MinesChanged += ShowMines;
         ShowShells();
 
         ShowHitPoints();
         _hud.FollowPowerUps(_player.PowerUps);
-        if (enemies > 0)
+        if (_survival is not null)
+        {
+            _hud.ShowSurvival(_survival.Run);
+        }
+        else if (enemies > 0)
         {
             _hud.ShowEnemiesLeft(enemies);
         }
@@ -276,17 +333,28 @@ public partial class Main : Node3D
             (PlayerControls.NameOf(PlayerTank.ShellActions[index]), type.DisplayName, _player.ShellsLeft(index))),
         _player.LoadedShellIndex);
 
+    private void ShowMines() => _hud.ShowMines(_player.Mines, AdminPanel.Settings.Mines);
+
     private void OnEnemyDestroyed()
     {
+        _player.CountKill();
         _round.EnemyDestroyed();
-        _hud.ShowEnemiesLeft(_round.EnemiesLeft);
+        if (_survival is null)
+        {
+            _hud.ShowEnemiesLeft(_round.EnemiesLeft);
+        }
+        else
+        {
+            _hud.ShowSurvival(_survival.Run);
+        }
+
         EndRoundIfDecided();
     }
 
     /// <summary>The result is final from here on, but the game runs on for a moment before it freezes.</summary>
     private void EndRoundIfDecided()
     {
-        if (_round.State == RoundState.Playing || _ending)
+        if ((_survival?.Run.State ?? _round.State) == RoundState.Playing || _ending)
         {
             return;
         }
@@ -302,15 +370,37 @@ public partial class Main : Node3D
     private void EndRound()
     {
         _isFrozen = true;
-        _hud.ShowResult(_round.State, MapOrder.IsLast(_playedMap));
+        if (_survival is null)
+        {
+            _hud.ShowResult(_round.State, MapOrder.IsLast(_playedMap));
+        }
+        else
+        {
+            // A finished map is not the end of the run, so its score is not recorded yet.
+            int? place = _survival.Run.State == RoundState.Lost ? _survival.EndRun(_player.DisplayName) : null;
+            _hud.ShowSurvivalResult(_survival.Run, ScoreStore.Scores, place);
+        }
+
         SetMouseCaptured(false);
         GetTree().Paused = true;
     }
 
-    private void Restart() => GetTree().ReloadCurrentScene();
+    /// <summary>Starts over. In survival this ends the run, and its score counts.</summary>
+    private void Restart()
+    {
+        _survival?.EndRun(_player.DisplayName);
+        GetTree().ReloadCurrentScene();
+    }
 
     private void StartNextMap()
     {
+        if (_survival is not null)
+        {
+            _survival.Run.StartNextMap(_player.Condition);
+            GetTree().ReloadCurrentScene();
+            return;
+        }
+
         BattleChoice.MapPath = MapOrder.Next(_playedMap);
         // A map chosen in the admin panel would win over the next one.
         AdminPanel.Settings.MapPath = null;
@@ -330,7 +420,7 @@ public partial class Main : Node3D
         random.Shuffle(types);
         _paths = new PathGrid(map, _builder.CellSize);
         Vector3 start = _builder.CellCenter(map, map.PlayerColumn, map.PlayerRow);
-        int count = AdminPanel.Settings.EnemiesToPlace(map.NormalEnemies, map.Enemies.Count);
+        int count = _survival?.EnemiesAtOnce ?? AdminPanel.Settings.EnemiesToPlace(map.NormalEnemies, map.Enemies.Count);
         foreach ((int index, (int column, int row)) in SpawnRules.ChooseStarts(map.Enemies, count, random).Index())
         {
             Vector3 position = _builder.CellCenter(map, column, row);
@@ -340,6 +430,7 @@ public partial class Main : Node3D
         }
 
         PlaceEnemies();
+        _survival?.Begin(_builder, map, _tanks, types, random);
         return count;
     }
 
@@ -351,18 +442,33 @@ public partial class Main : Node3D
         _tanks.Add(_player);
         foreach (EnemyStart start in _starts)
         {
-            var enemy = start.Scene.Instantiate<EnemyTank>();
-            enemy.Position = start.Position;
-            enemy.Rotation = start.Rotation;
-            enemy.Fired += (pivot, muzzle) => SpawnShell(ShellScene, enemy, pivot, muzzle);
-            enemy.Destroyed += () => _sounds.PlayExplosion(enemy.GlobalPosition);
-            enemy.Destroyed += OnEnemyDestroyed;
-            enemy.Prepare(_paths, _tanks, start.Seed);
-            _enemies.Add((enemy, enemy.SightRange, enemy.HoldFire));
-            _builder.AddChild(enemy);
-            MoveToFreeCell(enemy);
-            _tanks.Add(enemy);
+            PlaceEnemy(start);
         }
+    }
+
+    private EnemyTank PlaceEnemy(EnemyStart start)
+    {
+        var enemy = start.Scene.Instantiate<EnemyTank>();
+        enemy.Position = start.Position;
+        enemy.Rotation = start.Rotation;
+        enemy.Fired += (pivot, muzzle) => SpawnShell(ShellScene, enemy, pivot, muzzle);
+        enemy.Destroyed += () => _sounds.PlayExplosion(enemy.GlobalPosition);
+        enemy.Destroyed += () => _survival?.Run.EnemyDestroyed(enemy.DisplayName, enemy.Points);
+        enemy.Destroyed += OnEnemyDestroyed;
+        enemy.Prepare(_paths, _tanks, start.Seed);
+        _enemies.Add((enemy, enemy.SightRange, enemy.HoldFire));
+        _builder.AddChild(enemy);
+        MoveToFreeCell(enemy);
+        _tanks.Add(enemy);
+        return enemy;
+    }
+
+    /// <summary>Frees a destroyed enemy. Call it between hits, not from one, so that no other enemy is going through the list.</summary>
+    private void RemoveEnemy(EnemyTank enemy)
+    {
+        _enemies.RemoveAll(other => other.Tank == enemy);
+        _tanks.Remove(enemy);
+        enemy.QueueFree();
     }
 
     /// <summary>Moves a new enemy to the nearest free cell if another tank is in the way at its start.</summary>
@@ -383,8 +489,8 @@ public partial class Main : Node3D
         enemy.ResetPhysicsInterpolation();
     }
 
-    /// <summary>Not once the round is decided, because the result is final.</summary>
-    private bool CanResetEnemies() => !_ending && _starts.Count > 0;
+    /// <summary>Not once the round is decided, because the result is final, and not in survival, where enemies are replaced.</summary>
+    private bool CanResetEnemies() => _survival is null && !_ending && _starts.Count > 0;
 
     /// <summary>Puts all enemies of this round back as they started and counts them again. The player is left as it is.</summary>
     private void ResetEnemies()
@@ -423,6 +529,15 @@ public partial class Main : Node3D
         AddChild(shell);
         shell.Launch(pivot, muzzle, shooter);
         _sounds.PlayShot(muzzle);
+    }
+
+    /// <summary>The mine is part of the map, so it stays when the enemies are reset and goes with the round.</summary>
+    private void SpawnMine(Vector3 position)
+    {
+        var mine = MineScene.Instantiate<Mine>();
+        mine.Position = _builder.ToLocal(position);
+        mine.Exploded += _sounds.PlayExplosion;
+        _builder.AddChild(mine);
     }
 
     private sealed record EnemyStart(PackedScene Scene, Vector3 Position, Vector3 Rotation, int Seed);

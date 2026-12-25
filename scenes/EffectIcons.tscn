@@ -1,4 +1,4 @@
-[gd_scene load_steps=12 format=3]
+[gd_scene load_steps=15 format=3]
 
 [ext_resource type="Script" path="res://scripts/EffectIcons.cs" id="1"]
 
@@ -36,6 +36,18 @@ radius = 0.03
 height = 0.27
 radial_segments = 12
 rings = 3
+
+[sub_resource type="StandardMaterial3D" id="ice"]
+shading_mode = 0
+albedo_color = Color(0.45, 0.85, 1, 1)
+
+[sub_resource type="QuadMesh" id="ice_bar"]
+material = SubResource("ice")
+size = Vector2(0.035, 0.32)
+
+[sub_resource type="QuadMesh" id="ice_tip"]
+material = SubResource("ice")
+size = Vector2(0.075, 0.075)
 
 [node name="EffectIcons" type="Node3D"]
 script = ExtResource("1")
@@ -90,3 +102,62 @@ mesh = SubResource("shell")
 position = Vector3(0.115, 0, 0.04)
 cast_shadow = 0
 mesh = SubResource("shell")
+
+[node name="Frozen" type="MeshInstance3D" parent="."]
+visible = false
+cast_shadow = 0
+mesh = SubResource("plate")
+
+[node name="Bar1" type="MeshInstance3D" parent="Frozen"]
+position = Vector3(0, 0, 0.02)
+rotation_degrees = Vector3(0, 0, 0)
+cast_shadow = 0
+mesh = SubResource("ice_bar")
+
+[node name="Bar2" type="MeshInstance3D" parent="Frozen"]
+position = Vector3(0, 0, 0.02)
+rotation_degrees = Vector3(0, 0, 60)
+cast_shadow = 0
+mesh = SubResource("ice_bar")
+
+[node name="Bar3" type="MeshInstance3D" parent="Frozen"]
+position = Vector3(0, 0, 0.02)
+rotation_degrees = Vector3(0, 0, 120)
+cast_shadow = 0
+mesh = SubResource("ice_bar")
+
+[node name="Tip1" type="MeshInstance3D" parent="Frozen"]
+position = Vector3(0.000, 0.105, 0.02)
+rotation_degrees = Vector3(0, 0, 45)
+cast_shadow = 0
+mesh = SubResource("ice_tip")
+
+[node name="Tip2" type="MeshInstance3D" parent="Frozen"]
+position = Vector3(-0.091, 0.053, 0.02)
+rotation_degrees = Vector3(0, 0, 105)
+cast_shadow = 0
+mesh = SubResource("ice_tip")
+
+[node name="Tip3" type="MeshInstance3D" parent="Frozen"]
+position = Vector3(-0.091, -0.052, 0.02)
+rotation_degrees = Vector3(0, 0, 165)
+cast_shadow = 0
+mesh = SubResource("ice_tip")
+
+[node name="Tip4" type="MeshInstance3D" parent="Frozen"]
+position = Vector3(-0.000, -0.105, 0.02)
+rotation_degrees = Vector3(0, 0, 225)
+cast_shadow = 0
+mesh = SubResource("ice_tip")
+
+[node name="Tip5" type="MeshInstance3D" parent="Frozen"]
+position = Vector3(0.091, -0.053, 0.02)
+rotation_degrees = Vector3(0, 0, 285)
+cast_shadow = 0
+mesh = SubResource("ice_tip")
+
+[node name="Tip6" type="MeshInstance3D" parent="Frozen"]
+position = Vector3(0.091, 0.052, 0.02)
+rotation_degrees = Vector3(0, 0, 345)
+cast_shadow = 0
+mesh = SubResource("ice_tip")

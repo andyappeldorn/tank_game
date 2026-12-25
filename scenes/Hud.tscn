@@ -66,7 +66,7 @@ unique_name_in_owner = true
 mouse_filter = 2
 theme_override_constants/separation = 4
 
-[node name="PowerUps" type="PanelContainer" parent="."]
+[node name="Mines" type="PanelContainer" parent="."]
 unique_name_in_owner = true
 visible = false
 anchors_preset = 2
@@ -74,6 +74,39 @@ anchor_top = 1.0
 anchor_bottom = 1.0
 offset_left = 20.0
 offset_bottom = -117.0
+grow_vertical = 0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("panel")
+
+[node name="Line" type="HBoxContainer" parent="Mines"]
+mouse_filter = 2
+theme_override_constants/separation = 16
+
+[node name="MineCount" type="Label" parent="Mines/Line"]
+unique_name_in_owner = true
+
+[node name="NextMine" type="HBoxContainer" parent="Mines/Line"]
+unique_name_in_owner = true
+mouse_filter = 2
+theme_override_constants/separation = 8
+
+[node name="Label" type="Label" parent="Mines/Line/NextMine"]
+theme_override_colors/font_color = Color(1, 1, 1, 0.6)
+text = "Next"
+
+[node name="MineKills" type="HBoxContainer" parent="Mines/Line/NextMine"]
+unique_name_in_owner = true
+mouse_filter = 2
+theme_override_constants/separation = 4
+
+[node name="PowerUps" type="PanelContainer" parent="."]
+unique_name_in_owner = true
+visible = false
+anchors_preset = 2
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 20.0
+offset_bottom = -170.0
 grow_vertical = 0
 mouse_filter = 2
 theme_override_styles/panel = SubResource("panel")
@@ -97,6 +130,44 @@ theme_override_styles/panel = SubResource("panel")
 unique_name_in_owner = true
 theme_override_font_sizes/font_size = 22
 
+[node name="Survival" type="GridContainer" parent="EnemyCount"]
+unique_name_in_owner = true
+visible = false
+mouse_filter = 2
+theme_override_constants/h_separation = 20
+theme_override_constants/v_separation = 0
+columns = 2
+
+[node name="ScoreTitle" type="Label" parent="EnemyCount/Survival"]
+theme_override_font_sizes/font_size = 22
+text = "Score"
+
+[node name="SurvivalScore" type="Label" parent="EnemyCount/Survival"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(70, 0)
+theme_override_font_sizes/font_size = 22
+horizontal_alignment = 2
+
+[node name="LevelTitle" type="Label" parent="EnemyCount/Survival"]
+theme_override_font_sizes/font_size = 22
+text = "Level"
+
+[node name="SurvivalLevel" type="Label" parent="EnemyCount/Survival"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(70, 0)
+theme_override_font_sizes/font_size = 22
+horizontal_alignment = 2
+
+[node name="KillsLeftTitle" type="Label" parent="EnemyCount/Survival"]
+theme_override_font_sizes/font_size = 22
+text = "Kills left"
+
+[node name="SurvivalKillsLeft" type="Label" parent="EnemyCount/Survival"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(70, 0)
+theme_override_font_sizes/font_size = 22
+horizontal_alignment = 2
+
 [node name="Result" type="CenterContainer" parent="."]
 unique_name_in_owner = true
 visible = false
@@ -119,6 +190,84 @@ theme_override_constants/separation = 6
 [node name="ResultTitle" type="Label" parent="Result/Panel/Lines"]
 unique_name_in_owner = true
 theme_override_font_sizes/font_size = 56
+horizontal_alignment = 1
+
+[node name="RunScore" type="Label" parent="Result/Panel/Lines"]
+unique_name_in_owner = true
+visible = false
+theme_override_font_sizes/font_size = 28
+horizontal_alignment = 1
+
+[node name="RunDetails" type="HBoxContainer" parent="Result/Panel/Lines"]
+unique_name_in_owner = true
+visible = false
+mouse_filter = 2
+theme_override_constants/separation = 48
+alignment = 1
+
+[node name="Kills" type="VBoxContainer" parent="Result/Panel/Lines/RunDetails"]
+custom_minimum_size = Vector2(150, 0)
+mouse_filter = 2
+theme_override_constants/separation = 6
+
+[node name="Title" type="Label" parent="Result/Panel/Lines/RunDetails/Kills"]
+theme_override_colors/font_color = Color(1, 0.8, 0.3, 1)
+text = "Destroyed"
+
+[node name="KillsByType" type="GridContainer" parent="Result/Panel/Lines/RunDetails/Kills"]
+unique_name_in_owner = true
+mouse_filter = 2
+columns = 2
+
+[node name="Scores" type="VBoxContainer" parent="Result/Panel/Lines/RunDetails"]
+mouse_filter = 2
+
+[node name="TitleRow" type="PanelContainer" parent="Result/Panel/Lines/RunDetails/Scores"]
+mouse_filter = 2
+theme_override_styles/panel = SubResource("other_shell")
+
+[node name="ScoreTitles" type="HBoxContainer" parent="Result/Panel/Lines/RunDetails/Scores/TitleRow"]
+unique_name_in_owner = true
+mouse_filter = 2
+theme_override_constants/separation = 14
+
+[node name="Place" type="Label" parent="Result/Panel/Lines/RunDetails/Scores/TitleRow/ScoreTitles"]
+custom_minimum_size = Vector2(48, 0)
+theme_override_colors/font_color = Color(1, 0.8, 0.3, 1)
+text = "Top 5"
+
+[node name="Score" type="Label" parent="Result/Panel/Lines/RunDetails/Scores/TitleRow/ScoreTitles"]
+custom_minimum_size = Vector2(70, 0)
+theme_override_colors/font_color = Color(1, 0.8, 0.3, 1)
+text = "Score"
+horizontal_alignment = 2
+
+[node name="Level" type="Label" parent="Result/Panel/Lines/RunDetails/Scores/TitleRow/ScoreTitles"]
+custom_minimum_size = Vector2(46, 0)
+theme_override_colors/font_color = Color(1, 0.8, 0.3, 1)
+text = "Level"
+horizontal_alignment = 2
+
+[node name="Tank" type="Label" parent="Result/Panel/Lines/RunDetails/Scores/TitleRow/ScoreTitles"]
+custom_minimum_size = Vector2(80, 0)
+theme_override_colors/font_color = Color(1, 0.8, 0.3, 1)
+text = "Tank"
+
+[node name="Date" type="Label" parent="Result/Panel/Lines/RunDetails/Scores/TitleRow/ScoreTitles"]
+custom_minimum_size = Vector2(92, 0)
+theme_override_colors/font_color = Color(1, 0.8, 0.3, 1)
+text = "Date"
+
+[node name="TopScores" type="VBoxContainer" parent="Result/Panel/Lines/RunDetails/Scores"]
+unique_name_in_owner = true
+mouse_filter = 2
+theme_override_constants/separation = 2
+
+[node name="NotSaved" type="Label" parent="Result/Panel/Lines"]
+unique_name_in_owner = true
+visible = false
+theme_override_colors/font_color = Color(1, 0.8, 0.3, 1)
+text = "This score was not saved, because test settings were on."
 horizontal_alignment = 1
 
 [node name="NextMapHint" type="Label" parent="Result/Panel/Lines"]

@@ -17,10 +17,12 @@ M0, M1, M2 and M6 are done. All other finished work is merged into `main` too, a
 - **Shooting:** left click or Space fires, and holding it keeps firing. Shells fall as they fly and stop at walls and the ground.
 - **Shells:** heavy (4 damage), standard (2) and light (1), chosen with 1, 2 and 3. A round starts with 3, 10 and 20 of them. Three pickups on the map each add more of one type, and one that is taken comes back somewhere else after 15 s.
 - **Mouse:** captured while playing. Switching to another window releases it, and a click takes it back without firing. So does closing the pause menu.
-- **Enemies:** three on `basic.txt`, four on `town.txt` and five on `lanes.txt`, at starts chosen at random from five on each map. Their types are chosen at random from five, and they have health bars. They patrol the map, chase and shoot at the player when they see it, and search when they lose it. They see 6 m all around, and up to 16 m along the turret in a narrow cone after standing still for 3 s. A chase goes on for 2 s without sight.
+- **Enemies:** three on `basic.txt`, four on `town.txt` and five on `lanes.txt`, at starts chosen at random from five on each map. Their types are chosen at random from five, and they have health bars. They patrol the map, chase and shoot at the player when they see it, and search when they lose it. They see 10 m all around, and up to 24 m along the turret in a 45° cone after standing still for 1.5 s. While chasing they see 30 m all around, and a chase goes on for 5 s without sight. All tanks and their values are in `docs/vehicles.md`.
 - **Round:** the player's hit points are at the bottom left and the enemies left at the top right. About a second after a win or loss the game freezes and shows the result, and R starts a new round on the same map. After a win, T continues to the next map: basic, town, lanes, then basic again.
+- **Modes:** the main menu offers Elimination, described above, and Survival. A survival run goes through basic, town and lanes, and starts over one level higher. Level 1 has 3 enemies at once and 10 kills finish a map. Each level adds 1 enemy, up to 8, and 5 kills. About 2 s after a kill a tank of a random type appears away from the player. Scouts are worth 20 points, half-tracks 30, crawlers 40, standard tanks 50 and heavy ones 70. Mines carry over to the next map, while health and shells are refilled. A switch in the admin panel makes damage and shells carry over too. One repair is always on the map. The best five runs are saved in `user://scores.cfg`, but not those played with test settings.
 - **Sound:** engines and tracks that follow speed, shots, separate tank and wall hits, and explosions. Andy is happy with them for now (2026-12-24).
-- **Admin panel:** P frees the mouse, and a handle at the left edge opens settings for testing, such as the map, 0 to 5 enemies, power-ups and their values, and a button that resets the enemies. Not in a released game.
+- **Admin panel:** P frees the mouse, and a handle at the left edge opens settings for testing, such as the map, 0 to 5 enemies, power-ups, mines and survival and their values, and a button that resets the enemies. Not in a released game.
+- **Mines:** every 2 kills earn one, up to 3. M drops one behind the tank. An enemy that drives over it loses 1 hit point and cannot drive for 5 s, but still aims and fires. The player cannot set it off. The mines held and the kills toward the next one are above the shells.
 - **Practice targets:** three, on `maps/range.txt`. Green until damaged, then red, destroyed by five hits.
 - **Maps:** `maps/basic.txt` (16x16 cells), `maps/town.txt`, `maps/lanes.txt` and the practice range `maps/range.txt`.
 
@@ -33,9 +35,9 @@ In `main`, checked by `game-tester`, and waiting for Andy's playtest:
 3. The main menu, the pause menu and the Controls page.
 4. The three player tanks.
 
-**Direction (Andy, 2026-12-24):** the current balance, including the enemy starts on `basic.txt`, is fine for now. Once the gameplay works, Andy will take the game in a new direction, not yet described. Until then: finish the approved work, fix bugs, do no difficulty tuning, and start neither M7 nor other large features.
+**Direction (Andy, 2026-12-24):** the current balance, including the enemy starts on `basic.txt`, is fine for now. Once the gameplay works, Andy will take the game in a new direction, not yet described. Until then: finish the approved work, fix bugs, do no difficulty tuning, and start neither M7 nor other large features. Andy confirmed on 2026-12-25 that three changes made by Jenny stay in the game: mines, survival mode, and enemies that see farther and chase longer.
 
-**Now being worked on:** Andy ended the pause on new features (2026-12-24). `fix-enemy-queueing` is in `main` since 2026-12-25. Next, in this order: `controls-small-fixes` (tested, waits for Andy to agree to the merge), `admin-settings-shells`, `admin-settings-sight`. Each is built on its own branch, brought up to date with `origin/main`, tested, and merged after Andy agrees. Beside them, the proving map is being built in three stages, and Andy plays each one: the flat map (`proving-map`, ready to play), rocks, trees and fences (`proving-objects`, tested, combined with the new `main` and being checked again), then hills for the player (`hills-player`). It is a test map, only in the admin panel. Jenny merged working power-ups (speed, shield, power, fire rate and repair) into `main` on 2026-12-25, behind a switch in the admin panel, off by default. They wait for a playtest and Andy's decision. See `docs/powerups.md`.
+**Now being worked on:** Andy ended the pause on new features (2026-12-24). `fix-enemy-queueing` and `controls-small-fixes` are in `main` since 2026-12-25. Next, in this order: `admin-settings-shells`, `admin-settings-sight`. Each is built on its own branch, brought up to date with `origin/main`, tested, and merged after Andy agrees. Beside them, the proving map is being built in three stages, and Andy plays each one: the flat map (`proving-map`, ready to play), rocks, trees and fences (`proving-objects`, tested, now being checked together with the power-ups, and still to be combined with mines, survival and the farther enemy sight), then hills for the player (`hills-player`). It is a test map, only in the admin panel. Jenny merged working power-ups (speed, shield, power, fire rate and repair) into `main` on 2026-12-25, behind a switch in the admin panel, off by default. They wait for a playtest and Andy's decision. See `docs/powerups.md`.
 
 **Known issue:** the hull's corners can overlap a wall by up to 0.22 m (Heavy 0.34 m, Scout 0.09 m), and a shell can visibly graze a corner without hitting it, because the collision shapes are simpler than the visible ones. Decide after the playtest whether it matters.
 
@@ -49,6 +51,8 @@ In `main`, checked by `game-tester`, and waiting for Andy's playtest:
 - Enemies are green, with a small health bar above each one, and differ in how many hits they take. They use the player's model and four others: scout car, half-track, crawler and heavy tank, sized realistically against the player's tank.
 - Multiple, varied, hand-made maps.
 - Three shell types, a fixed amount of each per round, and ammunition pickups around the map.
+- Mines, the first earned power-up (asked for by Jenny, confirmed by Andy, 2026-12-25).
+- A second mode, survival, with points for each type of tank and a list of the best scores (asked for by Jenny, confirmed by Andy, 2026-12-25).
 - Later, not in development now: two kinds of power-ups, found at random places around the map or earned by destroying enemies (speed, shield, power, fire rate, and others to be decided).
 - Later, as one of the power-ups: a drone that hovers within a short range of the player, discovers map features and locates enemies.
 - Later, with the drone: its discoveries populate an overhead map that the player can toggle during a session.
@@ -94,7 +98,6 @@ Use the proposals above until these are answered.
 2. Does the game pause while the overhead map is open? (Later)
 3. What style should the maps and effects have, now that the tank is low-poly with a pixel pattern? (M7)
 4. Which power-ups should there be, including an aiming one, and how should each work? (Later) The full list is in `docs/powerups.md`.
-5. Is the enemy sight right: 6 m all around, and up to 16 m along the turret after 3 s standing still? (M2c)
 
 To revisit later: other options for aiming. For now a dim line shows the exact path of the loaded shell (2026-12-24). Decided on 2026-12-24: the line is always on, and for now the accuracy cone changes shots only to the left and right, not up and down. `AimLine` can already draw this as a flat fan: the accuracy feature sets its `SpreadDegrees` to the largest error either way. Until then it is zero and only the line shows.
 
@@ -165,7 +168,7 @@ enum RoundState { Playing, Won, Lost }  // the first result is final; a round wi
 
 **Patrol (task 7):** an enemy drives to a random cell it can reach, at least 5 cells away, pauses 0.5 to 1.5 s and picks another. It turns in place at corners, and the turret leads the turn. It stops 0.8 m short of another tank. After 0.4 to 1.2 s without progress it gives up and drives somewhere else, around tanks within 6 m. `EnemyTank.SetDestination` and `FollowRoute` drive to any cell, and `SetDestination` refuses a cell that a nearby tank is on. `Main.EnemySeed` also repeats the patrols.
 
-**Chase and search (task 8):** an enemy sees the player within 12 m in any direction unless a wall is between their centers. After 0.5 s in sight it chases, and stops 5 m away. When it loses sight, or is hit by the player while not chasing, it drives to the last known position or to where the shot came from. It looks around within 3 cells for 6 s, then patrols again. A search never lasts longer than 20 s. The turret points at the player or the last known position. The rules are in `EnemyMind` and `SearchRules`. All values are exported on `EnemyTank`.
+**Chase and search (task 8):** (first version; the present sight is in section 1) an enemy sees the player within 12 m in any direction unless a wall is between their centers. After 0.5 s in sight it chases, and stops 5 m away. When it loses sight, or is hit by the player while not chasing, it drives to the last known position or to where the shot came from. It looks around within 3 cells for 6 s, then patrols again. A search never lasts longer than 20 s. The turret points at the player or the last known position. The rules are in `EnemyMind` and `SearchRules`. All values are exported on `EnemyTank`.
 
 **Attack (task 9):** an enemy fires during a chase, when it sees the player within 10 m, its turret has reached its aim, and no wall or other enemy is in the line of fire. It chooses a new aim error after every shot. The rules are in `Gunner`.
 
@@ -179,7 +182,7 @@ enum RoundState { Playing, Won, Lost }  // the first result is final; a round wi
 | Crawler | 4 | 4 m/s | 130°/s |
 | Heavy | 7 | 3 m/s | 70°/s |
 
-**Other enemy starting values:** reload 2.0 s, turret 120°/s, sight 12 m, attack range 10 m, reaction 0.5 s, aim error up to 4°. The ranges were chosen for the old view from above. In the chase view the player can see across the whole map, so Andy judges them in the playtest. Reload was planned at 1.5 s, but a slow player then lost too often.
+**Other enemy starting values:** (first planned values; the present ones are in `docs/vehicles.md`) reload 2.0 s, turret 120°/s, sight 12 m, attack range 10 m, reaction 0.5 s, aim error up to 4°. The ranges were chosen for the old view from above. In the chase view the player can see across the whole map, so Andy judges them in the playtest. Reload was planned at 1.5 s, but a slow player then lost too often.
 
 **Risks:** driving feel changing in task 1, tanks getting stuck on corners or each other, and difficulty being a guess until task 9.
 

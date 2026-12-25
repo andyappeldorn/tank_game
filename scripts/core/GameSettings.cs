@@ -19,6 +19,8 @@ public sealed record GameSettings
     public bool PowerUpsOn { get; set; }
 
     public PowerUpValues PowerUps { get; } = new();
+    public MineValues Mines { get; } = new();
+    public SurvivalValues Survival { get; } = new();
 
     public string? MapPath { get; set; }
 

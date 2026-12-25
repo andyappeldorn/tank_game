@@ -26,6 +26,9 @@ public abstract partial class Tank : CharacterBody3D, IDamageable
     /// <summary>Emitted when a power-up starts, starts anew or ends, and when the shield blocks a hit. See <see cref="PowerUps"/>.</summary>
     [Signal] public delegate void PowerUpsChangedEventHandler();
 
+    /// <summary>Emitted when the tank freezes and when it can drive again. See <see cref="IsFrozen"/>.</summary>
+    [Signal] public delegate void FrozenChangedEventHandler();
+
     [Export] public int HitPoints { get; set; } = 5;
     [Export] public float Speed { get; set; } = 8f;
     [Export] public float TurnRateDegrees { get; set; } = 150f;
@@ -53,7 +56,11 @@ public abstract partial class Tank : CharacterBody3D, IDamageable
     /// <summary>What works on this tank now. The exported values stay as they are.</summary>
     public ActivePowerUps PowerUps { get; } = new();
 
+    /// <summary>A frozen tank cannot drive or turn its hull. It can still aim and fire.</summary>
+    public bool IsFrozen => _frozenSeconds > 0d;
+
     private readonly ReloadTimer _reload = new();
+    private double _frozenSeconds;
     private Health _health = null!;
     private Node3D _turret = null!;
     private Node3D _muzzle = null!;
@@ -80,11 +87,15 @@ public abstract partial class Tank : CharacterBody3D, IDamageable
             EmitSignal(SignalName.PowerUpsChanged);
         }
 
+        Thaw(delta);
         Act((float)delta);
         PointTurret();
     }
 
-    /// <summary>Takes damage from the other team. Shells from its own side stop but do no harm.</summary>
+    /// <summary>
+    /// Takes damage from the other team, and freezes if the hit does that. A shield blocks both.
+    /// Shells from its own side stop but do no harm.
+    /// </summary>
     public void TakeHit(Hit hit)
     {
         if (IsDestroyed || IsInvulnerable || hit.Team == Team)
@@ -105,11 +116,14 @@ public abstract partial class Tank : CharacterBody3D, IDamageable
         {
             Disable();
             PowerUps.Clear();
+            _frozenSeconds = 0d;
             EmitSignal(SignalName.PowerUpsChanged);
+            EmitSignal(SignalName.FrozenChanged);
             EmitSignal(SignalName.Destroyed);
         }
         else
         {
+            Freeze(hit.FreezeSeconds);
             OnHit(hit);
         }
     }
@@ -138,6 +152,35 @@ public abstract partial class Tank : CharacterBody3D, IDamageable
         return true;
     }
 
+    /// <summary>Starts with these hit points instead of all of them. Call before the round begins.</summary>
+    protected void StartWith(int hitPoints) => _health = new Health(HitPoints, hitPoints);
+
+    /// <summary>Freezes the tank for this long from now on, also when it is already frozen.</summary>
+    public void Freeze(double seconds)
+    {
+        if (IsDestroyed || seconds <= 0d)
+        {
+            return;
+        }
+
+        _frozenSeconds = seconds;
+        EmitSignal(SignalName.FrozenChanged);
+    }
+
+    private void Thaw(double delta)
+    {
+        if (!IsFrozen)
+        {
+            return;
+        }
+
+        _frozenSeconds -= delta;
+        if (!IsFrozen)
+        {
+            EmitSignal(SignalName.FrozenChanged);
+        }
+    }
+
     /// <summary>Called after a hit that did damage or was blocked by a shield, unless it destroyed the tank.</summary>
     protected virtual void OnHit(Hit hit)
     {
@@ -152,6 +195,12 @@ public abstract partial class Tank : CharacterBody3D, IDamageable
     /// </summary>
     protected void Drive(float throttle, float turn, float delta)
     {
+        if (IsFrozen)
+        {
+            throttle = 0f;
+            turn = 0f;
+        }
+
         RotateY(turn * Mathf.DegToRad(TurnRateDegrees) * delta);
         Velocity = -GlobalBasis.Z * throttle * Speed * PowerUps.SpeedFactor;
         MoveAndSlide();

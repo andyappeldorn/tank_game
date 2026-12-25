@@ -336,7 +336,7 @@
       "needs": [
         "m2-attack"
       ],
-      "notes": "Andy (2026-12-24): sight starts at short range and extends the longer a tank is stationary, only in the direction of the turret, as a narrow vision cone. For both sides by release, enemies first. The cone is built for the enemies in its own worktree. Also asked for by Andy (2026-12-24): a timer, so that an enemy that loses sight of the player keeps chasing toward the last known position for a while before it searches. It starts at 2 s, for Andy to judge. Both are built and reviewed. Decided by Andy (2026-12-24): when such an enemy sees the player again, it may fire only after 0.2 s. The first sighting keeps its 0.5 s reaction. All three passed their game-tester check on 2026-12-24, also in the merged version. In main. Waits for Andy to play it. One known bug, to fix after the merge: fix-enemy-queueing. For Andy to judge: with the delay, a player who drives out, stops for 1 s and hides for 1.5 s is hit more often (21.8 instead of 1.8 times a minute), because the instant shot used to miss a moving tank. Values now: 6 m all around, up to 16 m after 3 s standing still, 30 degree cone, shrinks in 1 s, and enemies stop 8 m from the player instead of 5. Values to choose and playtest: shortest and longest range, time to extend, cone width, and whether it shrinks at once when moving."
+      "notes": "Andy (2026-12-24): sight starts at short range and extends the longer a tank is stationary, only in the direction of the turret, as a narrow vision cone. For both sides by release, enemies first. The cone is built for the enemies in its own worktree. Also asked for by Andy (2026-12-24): a timer, so that an enemy that loses sight of the player keeps chasing toward the last known position for a while before it searches. It starts at 2 s, for Andy to judge. Both are built and reviewed. Decided by Andy (2026-12-24): when such an enemy sees the player again, it may fire only after 0.2 s. The first sighting keeps its 0.5 s reaction. All three passed their game-tester check on 2026-12-24, also in the merged version. In main. Waits for Andy to play it. For Andy to judge: with the delay, a player who drives out, stops for 1 s and hides for 1.5 s is hit more often (21.8 instead of 1.8 times a minute), because the instant shot used to miss a moving tank. Changed by Jenny on 2026-12-25, and Andy confirmed the same day that it stays: 10 m all around, up to 24 m after 1.5 s standing still, 45 degree cone, 30 m all around while chasing, and a chase goes on for 5 s without sight. Before that it was 6 m, 16 m after 3 s, 30 degrees and 2 s. The earlier checks used the old values. Values to choose and playtest: shortest and longest range, time to extend, cone width, and whether it shrinks at once when moving."
     },
     {
       "id": "fix-enemy-queueing",
@@ -530,12 +530,12 @@
       "id": "controls-small-fixes",
       "title": "Small fixes on the Controls page and the result screen",
       "milestone": "M7 Polish",
-      "status": "testing",
+      "status": "done",
       "owner": "sr-software-dev-manager",
       "needs": [
         "m6-progression"
       ],
-      "notes": "Found by game-tester in the merged version (2026-12-24), none of them blocking: (1) a click elsewhere, the mouse wheel or lost focus drops a waiting key change without a message, and the wheel should probably not; (2) P can be chosen for an action without a warning, but opens the admin panel in development builds; (3) with the same key for Play again and Next map, it always replays, although both hints show; (4) a failed save of the controls is only logged; (5) a far too large key number edited into the saved file by hand is accepted. Already settled: when an action has no key, the result screen says \"Press Esc for the menu\". Started 2026-12-25 on branch work/controls-small-fixes. Passed its game-tester check on all points together with the power-ups in main, committed as 9b5525f. Waits for Andy to agree to the merge. Not checked: Mac and trackpad scrolling, other keyboard layouts, an exported release, a full disk. After a win, a key set for both goes to the next map; replaying is in the pause menu too. A click elsewhere while a box waits now only ends the waiting, so Back needs a second click."
+      "notes": "In main since 2026-12-25. Found by game-tester in the merged version (2026-12-24), none of them blocking: (1) a click elsewhere, the mouse wheel or lost focus drops a waiting key change without a message, and the wheel should probably not; (2) P can be chosen for an action without a warning, but opens the admin panel in development builds; (3) with the same key for Play again and Next map, it always replays, although both hints show; (4) a failed save of the controls is only logged; (5) a far too large key number edited into the saved file by hand is accepted. Already settled: when an action has no key, the result screen says \"Press Esc for the menu\". Started 2026-12-25 on branch work/controls-small-fixes. Passed its game-tester check on all points together with the power-ups in main, committed as 9b5525f. Waits for Andy to agree to the merge. Not checked: Mac and trackpad scrolling, other keyboard layouts, an exported release, a full disk. After a win, a key set for both goes to the next map; replaying is in the pause menu too. A click elsewhere while a box waits now only ends the waiting, so Back needs a second click."
     },
     {
       "id": "controls-small-remains",
@@ -602,7 +602,7 @@
       "needs": [
         "m5-power-up-effects"
       ],
-      "notes": "On hold. Andy's plan (2026-12-24): one kind is found on the map, the other is earned. Details to decide are in docs/powerups.md."
+      "notes": "Mines are the first one, built by Jenny (2026-12-25), and they stay. The others are on hold. Andy's plan (2026-12-24): one kind is found on the map, the other is earned. Details to decide are in docs/powerups.md."
     },
     {
       "id": "m5-power-up-display",
@@ -644,12 +644,21 @@
     },
     {
       "id": "idea-land-mine-power-up",
-      "title": "Land mine power-up",
+      "title": "Land mines, earned by destroying enemies",
       "milestone": "Later: Power-ups",
-      "status": "idea",
+      "status": "testing",
       "owner": "",
       "needs": [],
-      "notes": "Idea from Andy (2026-12-24). To decide: how many mines a pickup gives, how they are placed, damage and blast size, arming time, whether the player's own mines can hurt the player, whether enemies see and avoid them, and whether it is found on the map or earned."
+      "notes": "Idea from Andy (2026-12-24). Built by Jenny and merged into main on 2026-12-25. Andy confirmed on 2026-12-25 that they stay. Always on: every 2 kills earn a mine, at most 3 are held, and M drops one behind the tank. An enemy that drives over it loses 1 hit point and cannot drive for 5 s, but still aims and fires. The player cannot set it off, and enemies do not see or avoid it. The admin panel has sliders for the values. Not checked by a game-tester yet. Details: docs/powerups.md."
+    },
+    {
+      "id": "survival-mode",
+      "title": "Survival mode with levels, points and the best five runs",
+      "milestone": "M6 More maps",
+      "status": "testing",
+      "owner": "",
+      "needs": [],
+      "notes": "Asked for and built by Jenny, merged into main on 2026-12-25. Andy confirmed on 2026-12-25 that it stays. Chosen in the main menu beside Elimination. Destroyed enemies are replaced, a run goes through basic, town and lanes and starts over one level higher, and the best five runs are saved on this computer. Values are in docs/PROJECT_STATUS.md. Not checked by a game-tester yet."
     },
     {
       "id": "m3-drone-flight",
