@@ -68,7 +68,8 @@ public static class SearchRules
         return cell;
     }
 
-    private static List<(int Column, int Row)> ReachableFrom(
+    /// <summary>The cells within the given number of steps that are not occupied, nearest first. The start always counts.</summary>
+    internal static List<(int Column, int Row)> ReachableFrom(
         MapData map, (int Column, int Row) start, IReadOnlySet<(int Column, int Row)> occupied, int mostSteps)
     {
         var steps = new Dictionary<(int Column, int Row), int> { [start] = 0 };
