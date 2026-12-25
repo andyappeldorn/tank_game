@@ -6,7 +6,7 @@ using TankGame.Core;
 
 namespace TankGame;
 
-/// <summary>The first screen: choose a map and a tank, change the controls and start the battle.</summary>
+/// <summary>The first screen: choose a mode, a map and a tank, change the controls and start the battle.</summary>
 public partial class MainMenu : Control
 {
     private const string MapFolder = "res://maps";
@@ -46,7 +46,9 @@ public partial class MainMenu : Control
         };
         GetNode<Button>("%Quit").Pressed += () => GetTree().Quit();
 
+        ListModes();
         ListMaps();
+        ListScores();
         ListTanks();
         play.GrabFocus();
     }
@@ -55,7 +57,57 @@ public partial class MainMenu : Control
     {
         // The map chosen here wins over one left in the test settings.
         AdminPanel.Settings.MapPath = null;
+        BattleChoice.Run = null;
         GetTree().ChangeSceneToFile(GamePath);
+    }
+
+    /// <summary>One button for each mode. Survival always starts on the first map, so it shows the best runs instead of the maps.</summary>
+    private void ListModes()
+    {
+        var list = GetNode<Container>("%Modes");
+        var group = new ButtonGroup();
+        foreach (PlayMode mode in Enum.GetValues<PlayMode>())
+        {
+            Button button = AddChoice(list, group, mode.ToString(), mode.ToString(), mode == BattleChoice.Mode, () =>
+            {
+                BattleChoice.Mode = mode;
+                ShowMode();
+            });
+            button.Alignment = HorizontalAlignment.Center;
+            button.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        }
+
+        ShowMode();
+    }
+
+    private void ShowMode()
+    {
+        bool isSurvival = BattleChoice.Mode == PlayMode.Survival;
+        GetNode<Label>("%ModeText").Text = isSurvival
+            ? "New enemies keep coming. Score points until you are destroyed."
+            : "Destroy all enemies on the map.";
+        GetNode<TabContainer>("%MapOrScores").CurrentTab = isSurvival ? 1 : 0;
+    }
+
+    /// <summary>One row for each of the best survival runs.</summary>
+    private void ListScores()
+    {
+        IReadOnlyList<HighScore> scores = ScoreStore.Scores.All;
+        GetNode<Label>("%NoScores").Visible = scores.Count == 0;
+        var table = GetNode<Container>("%Scores");
+        table.Visible = scores.Count > 0;
+        foreach (HighScore score in scores)
+        {
+            table.AddChild(new Label { Text = $"{score.Score}" });
+            table.AddChild(new Label { Text = $"{score.Level}" });
+            table.AddChild(new Label
+            {
+                Text = score.Tank,
+                TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis,
+                SizeFlagsHorizontal = SizeFlags.ExpandFill,
+            });
+            table.AddChild(new Label { Text = score.Date });
+        }
     }
 
     /// <summary>One button for each map with enemies that can be read, in the order they are played. Maps outside that order come last.
@@ -128,7 +180,7 @@ public partial class MainMenu : Control
     }
 
     /// <summary>A button that stays pressed while it is the chosen one of its group.</summary>
-    private void AddChoice(Container list, ButtonGroup group, string name, string text, bool isChosen, Action choose)
+    private Button AddChoice(Container list, ButtonGroup group, string name, string text, bool isChosen, Action choose)
     {
         var button = new Button
         {
@@ -146,5 +198,6 @@ public partial class MainMenu : Control
 
         button.Pressed += choose;
         list.AddChild(button);
+        return button;
     }
 }
