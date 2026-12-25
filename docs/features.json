@@ -289,7 +289,7 @@
       "id": "idea-shot-accuracy",
       "title": "Shots spread within a cone that is wider while moving, for player and enemies",
       "milestone": "M2b Vertical aim",
-      "status": "idea",
+      "status": "blocked",
       "owner": "movement-developer",
       "needs": [
         "idea-shell-types"
