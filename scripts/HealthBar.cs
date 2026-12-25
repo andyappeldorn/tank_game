@@ -13,6 +13,8 @@ public partial class HealthBar : Node3D
     [Export] public Color LowColor { get; set; } = new(0.95f, 0.25f, 0.15f);
     [Export] public Color BackColor { get; set; } = new(0.05f, 0.05f, 0.05f);
 
+    /// <summary>The background and the segments, but not other children such as the icons.</summary>
+    private readonly List<MeshInstance3D> _quads = [];
     private readonly List<MeshInstance3D> _segments = [];
     private readonly StandardMaterial3D _fill = new()
     {
@@ -54,11 +56,12 @@ public partial class HealthBar : Node3D
 
     private void Build(int count)
     {
-        foreach (Node child in GetChildren())
+        foreach (MeshInstance3D quad in _quads)
         {
-            child.QueueFree();
+            quad.QueueFree();
         }
 
+        _quads.Clear();
         _segments.Clear();
         float step = SegmentSize.X + Gap;
         var back = new StandardMaterial3D
@@ -84,6 +87,7 @@ public partial class HealthBar : Node3D
             CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
         };
         AddChild(quad);
+        _quads.Add(quad);
         return quad;
     }
 }

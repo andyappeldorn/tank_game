@@ -20,7 +20,7 @@ M0, M1, M2 and M6 are done. All other finished work is merged into `main` too, a
 - **Enemies:** three on `basic.txt`, four on `town.txt` and five on `lanes.txt`, at starts chosen at random from five on each map. Their types are chosen at random from five, and they have health bars. They patrol the map, chase and shoot at the player when they see it, and search when they lose it. They see 6 m all around, and up to 16 m along the turret in a narrow cone after standing still for 3 s. A chase goes on for 2 s without sight.
 - **Round:** the player's hit points are at the bottom left and the enemies left at the top right. About a second after a win or loss the game freezes and shows the result, and R starts a new round on the same map. After a win, T continues to the next map: basic, town, lanes, then basic again.
 - **Sound:** engines and tracks that follow speed, shots, separate tank and wall hits, and explosions. Andy is happy with them for now (2026-12-24).
-- **Admin panel:** P frees the mouse, and a handle at the left edge opens settings for testing, such as the map, 0 to 5 enemies, power-up icons and a button that resets the enemies. Not in a released game.
+- **Admin panel:** P frees the mouse, and a handle at the left edge opens settings for testing, such as the map, 0 to 5 enemies, power-ups and their values, and a button that resets the enemies. Not in a released game.
 - **Practice targets:** three, on `maps/range.txt`. Green until damaged, then red, destroyed by five hits.
 - **Maps:** `maps/basic.txt` (16x16 cells), `maps/town.txt`, `maps/lanes.txt` and the practice range `maps/range.txt`.
 
@@ -35,7 +35,7 @@ In `main`, checked by `game-tester`, and waiting for Andy's playtest:
 
 **Direction (Andy, 2026-12-24):** the current balance, including the enemy starts on `basic.txt`, is fine for now. Once the gameplay works, Andy will take the game in a new direction, not yet described. Until then: finish the approved work, fix bugs, do no difficulty tuning, and start neither M7 nor other large features.
 
-**Pause on new features (Andy, 2026-12-24):** nothing new starts until Andy says so. Only bugs are fixed. Everything finished is merged into `main` for other developers. The power-up icons are in `main` for testing only: a switch in the admin panel, off by default, puts them on the map, and they have no effect. Building the effects waits for Andy's decision.
+**Pause on new features (Andy, 2026-12-24):** nothing new starts until Andy says so. Only bugs are fixed. Everything finished is merged into `main` for other developers. Test icons for power-ups are in `main` behind a switch in the admin panel, off by default. Working power-ups (speed, shield, power, fire rate and repair) are on the branch `power-up-effects`, behind the same switch, and wait for a playtest and Andy's decision. See `docs/powerups.md`.
 
 **Known issue:** the hull's corners can overlap a wall by up to 0.22 m (Heavy 0.34 m, Scout 0.09 m), and a shell can visibly graze a corner without hitting it, because the collision shapes are simpler than the visible ones. Decide after the playtest whether it matters.
 

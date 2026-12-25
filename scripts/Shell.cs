@@ -42,7 +42,7 @@ public partial class Shell : Node3D
         _velocity = pivot.DirectionTo(muzzle) * Speed;
         _gravity = Gravity;
         _ignored = [shooter.GetRid()];
-        _hit = new Hit(Damage, shooter.Team, pivot);
+        _hit = new Hit(shooter.PowerUps.Strengthen(Damage), shooter.Team, pivot);
     }
 
     public override void _PhysicsProcess(double delta)

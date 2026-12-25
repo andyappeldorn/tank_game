@@ -15,8 +15,10 @@ public sealed record GameSettings
 
     public bool EnemiesHoldFire { get; set; }
     public bool PlayerInvulnerable { get; set; }
-    /// <summary>Puts the power-up icons on the map. They have no effects yet.</summary>
-    public bool PowerUpIcons { get; set; }
+    /// <summary>Puts power-ups on the map. Normal play has none for now.</summary>
+    public bool PowerUpsOn { get; set; }
+
+    public PowerUpValues PowerUps { get; } = new();
 
     public string? MapPath { get; set; }
 

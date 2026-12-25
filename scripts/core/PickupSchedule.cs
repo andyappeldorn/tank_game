@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 
@@ -5,15 +6,21 @@ namespace TankGame.Core;
 
 /// <summary>
 /// Decides when pickups appear. Each has a number, counted from zero, that its replacements keep.
-/// All are due at the start, and again a fixed time after they are taken.
+/// All are due at the start, and again the return time after they are taken.
 /// </summary>
-public sealed class PickupSchedule(int count, double returnSeconds)
+/// <param name="returnSeconds">Asked every time a pickup is taken. A later change does not touch a wait that has begun.</param>
+public sealed class PickupSchedule(int count, Func<double> returnSeconds)
 {
     // Tick lengths do not add up exactly, so a tiny remainder counts as due.
     private const double Tolerance = 1e-6;
 
     /// <summary>Seconds until each pickup is due, negative once it is late, or null while it is on the map.</summary>
     private readonly double?[] _waits = [.. Enumerable.Repeat<double?>(0d, count)];
+
+    public PickupSchedule(int count, double returnSeconds)
+        : this(count, () => returnSeconds)
+    {
+    }
 
     public void Advance(double seconds)
     {
@@ -29,5 +36,5 @@ public sealed class PickupSchedule(int count, double returnSeconds)
 
     public void Placed(int number) => _waits[number] = null;
 
-    public void Taken(int number) => _waits[number] = returnSeconds;
+    public void Taken(int number) => _waits[number] = returnSeconds();
 }

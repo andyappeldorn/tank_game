@@ -2,7 +2,7 @@ using System;
 
 namespace TankGame.Core;
 
-/// <summary>Hit points that only go down, stopping at zero.</summary>
+/// <summary>Hit points between zero and the maximum.</summary>
 public sealed class Health(int maximum)
 {
     public int Maximum { get; } = maximum;
@@ -12,4 +12,16 @@ public sealed class Health(int maximum)
     public bool IsDestroyed => Current <= 0;
 
     public void Damage(int amount) => Current = Math.Max(0, Current - amount);
+
+    /// <summary>Gives back hit points, up to the maximum. Returns false, changing nothing, when none are missing or all are gone.</summary>
+    public bool Repair(int amount)
+    {
+        if (!IsDamaged || IsDestroyed)
+        {
+            return false;
+        }
+
+        Current = Math.Min(Maximum, Current + amount);
+        return true;
+    }
 }
