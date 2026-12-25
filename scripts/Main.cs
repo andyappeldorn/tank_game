@@ -48,6 +48,7 @@ public partial class Main : Node3D
         _sounds = GetNode<SoundEffects>("SoundEffects");
         _hud = GetNode<Hud>("Hud");
         var builder = GetNode<MapBuilder>("Map");
+        PlayerControls.ApplyTo(_player);
 
         ConnectAdminPanel();
 

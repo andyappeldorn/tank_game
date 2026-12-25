@@ -26,13 +26,13 @@
     "id": "keymap-menu",
     "title": "Controls menu for changing keys and mouse buttons",
     "milestone": "M7 Polish",
-    "status": "planned",
+    "status": "in_progress",
     "owner": "sr-software-dev-manager",
     "needs": [
       "keyboard-full-control",
       "m7-menus"
     ],
-    "notes": "Asked for by Jenny (2026-12-24). The Controls page under Settings in the main menu, in the released game, not on the Dev page. Proposed: each action has a keyboard slot and a mouse slot, and both work at the same time; mouse sensitivity and arrow turning speed are set here too; choices are saved between games; a key used twice gives a warning; one button resets to the defaults; the menu works with only a keyboard or only a mouse. Pausing needs its own action first, because Esc uses ui_cancel, which menus also use. The key for the Dev page is not listed."
+    "notes": "Asked for by Jenny (2026-12-24). The Controls page under Settings in the main menu, in the released game, not on the Dev page. Built ahead of the menu on branch keymap-menu as scenes/ControlsPage.tscn: a keyboard and a mouse box for each action, both working at the same time; mouse and keyboard aiming speed; warnings for a key used twice and for an action with nothing set; reset to defaults; saved in user://controls.cfg and loaded when a round starts. Left: show it from the main menu; add new actions to PlayerControls.Names (up and down aim, shell types); the result screen always says 'Press R' and must show the chosen key; give pausing its own action."
   },
   {
     "id": "dev-page-in-main-menu",
