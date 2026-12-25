@@ -133,7 +133,16 @@ public sealed class PathGrid
         return Clearance.Straighten(Map, _cellSize, points, circles);
     }
 
-    private Point CenterOf(int column, int row)
+    /// <summary>
+    /// Where a tank near the start can go to fire at the target, or null. See <see cref="FiringPlaces.Choose"/>.
+    /// </summary>
+    /// <param name="circles">The room that all other tanks take up for the middle of this one.</param>
+    public (int Column, int Row)? FindFiringPlace(
+        Point from, Point target, IReadOnlyList<Circle> circles, int mostSteps, float range, float radius, float room,
+        IReadOnlyList<Circle> tanks, IReadOnlyList<Point> shooters) => FiringPlaces.Choose(
+            Map, _cellSize, CellAt(from), target, CellsWithin(circles), mostSteps, range, radius, room, tanks, shooters);
+
+    public Point CenterOf(int column, int row)
     {
         (float x, float z) = Map.CenterOf(column, row, _cellSize);
         return new Point(x, z);
