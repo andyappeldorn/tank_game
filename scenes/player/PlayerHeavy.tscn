@@ -1,9 +1,10 @@
-[gd_scene load_steps=10 format=3]
+[gd_scene load_steps=11 format=3]
 
 [ext_resource type="Script" path="res://scripts/PlayerTank.cs" id="1"]
 [ext_resource type="PackedScene" path="res://scenes/enemies/HeavyHull.tscn" id="2"]
 [ext_resource type="PackedScene" path="res://scenes/enemies/HeavyTurret.tscn" id="3"]
 [ext_resource type="PackedScene" path="res://scenes/TankSound.tscn" id="sound"]
+[ext_resource type="PackedScene" path="res://scenes/ShieldBubble.tscn" id="shield"]
 [ext_resource type="Script" path="res://scripts/ShellType.cs" id="shell_type"]
 [ext_resource type="Resource" path="res://scenes/shells/TypeHeavy.tres" id="Heavy"]
 [ext_resource type="Resource" path="res://scenes/shells/TypeStandard.tres" id="Standard"]
@@ -30,6 +31,10 @@ shape = SubResource("shape")
 
 [node name="Turret" parent="." instance=ExtResource("3")]
 position = Vector3(0, 0.8855, 0)
+
+[node name="ShieldBubble" parent="." instance=ExtResource("shield")]
+position = Vector3(0, 0.3, 0)
+scale = Vector3(1.42, 1.12, 1.42)
 
 [node name="TankSound" parent="." instance=ExtResource("sound")]
 TypePitch = 0.72
