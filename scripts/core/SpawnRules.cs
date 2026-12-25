@@ -100,7 +100,7 @@ public static class SpawnRules
     }
 
     /// <summary>Whether walls hide a tank from the player: its middle and both of its sides.</summary>
-    private static bool IsHidden(MapData map, float cellSize, Vector2 player, Vector2 place)
+    internal static bool IsHidden(MapData map, float cellSize, Vector2 player, Vector2 place)
     {
         Vector2 along = Vector2.Normalize(place - player);
         Vector2 side = new Vector2(-along.Y, along.X) * (cellSize / 2f * TankShare);

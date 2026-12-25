@@ -9,6 +9,9 @@ public enum PlayMode
 
     /// <summary>Destroyed enemies are replaced. Score points until destroyed.</summary>
     Survival,
+
+    /// <summary>Drive a long route to the goal, past enemies that hide along it.</summary>
+    Siege,
 }
 
 /// <summary>
@@ -20,6 +23,9 @@ public static class BattleChoice
 
     /// <summary>The survival run being played. Null when a new one should start.</summary>
     public static SurvivalRun? Run { get; set; }
+
+    /// <summary>The siege being played. Null when a new one should start.</summary>
+    public static SiegeRun? Siege { get; set; }
 
     /// <summary>The map to play: chosen in the menu, or reached by winning. Null until then, and the game then uses its normal map.</summary>
     public static string? MapPath { get; set; }

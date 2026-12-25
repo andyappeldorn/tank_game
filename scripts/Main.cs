@@ -41,6 +41,9 @@ public partial class Main : Node3D
 
     /// <summary>The survival run's part of this round. Null in elimination.</summary>
     private SurvivalRound? _survival;
+
+    /// <summary>The siege's part of this round. Null in the other modes.</summary>
+    private SiegeRound? _siege;
     private bool _ending;
 
     /// <summary>The enemies of this round, with the values that the test settings replace.</summary>
@@ -74,18 +77,20 @@ public partial class Main : Node3D
         _builder = GetNode<MapBuilder>("Map");
         PlayerControls.ApplyTo(_player);
         JoinSurvivalRun();
+        JoinSiege();
 
         ConnectAdminPanel();
         ConnectPauseMenu();
 
-        _playedMap = _survival?.Run.MapPath ?? AdminPanel.Settings.MapPath ?? BattleChoice.MapPath ?? MapPath;
+        _playedMap = _siege?.RoutePath ?? _survival?.Run.MapPath ?? AdminPanel.Settings.MapPath ?? BattleChoice.MapPath ?? MapPath;
         if (!Godot.FileAccess.FileExists(_playedMap))
         {
             GD.PushError($"Map not found: {_playedMap}");
             return;
         }
 
-        MapData map = MapParser.Parse(Godot.FileAccess.GetFileAsString(_playedMap));
+        string text = Godot.FileAccess.GetFileAsString(_playedMap);
+        MapData map = _siege?.ReadRoute(text) ?? MapParser.Parse(text);
         _builder.Build(map);
 
         // Physics moves the tank on the next tick, and until then sees it where the scene has it: far below the
@@ -103,10 +108,11 @@ public partial class Main : Node3D
         StartRound(SpawnEnemies(map));
         ApplySettings();
         var pickups = GetNode<PickupSpawner>("Pickups");
+        var powerUps = GetNode<PowerUpSpawner>("PowerUpSpawner");
+        _siege?.KeepAhead(pickups, powerUps);
         pickups.Begin(_builder, map, _player);
-        if (AdminPanel.Settings.PowerUpsOn || _survival is not null)
+        if (AdminPanel.Settings.PowerUpsOn || _survival is not null || _siege is not null)
         {
-            var powerUps = GetNode<PowerUpSpawner>("PowerUpSpawner");
             powerUps.AlwaysHasRepair = _survival is not null;
             powerUps.Begin(_builder, map, _player, pickups);
         }
@@ -143,7 +149,7 @@ public partial class Main : Node3D
         else if (what == NotificationWMCloseRequest)
         {
             // Closing the game ends a run too, and its score counts.
-            _survival?.EndRun(_player.DisplayName);
+            EndRun();
         }
     }
 
@@ -179,6 +185,26 @@ public partial class Main : Node3D
         {
             _player.StartWith(condition);
         }
+    }
+
+    private void JoinSiege()
+    {
+        if (BattleChoice.Mode != PlayMode.Siege)
+        {
+            return;
+        }
+
+        _siege = GetNode<SiegeRound>("SiegeRound");
+        _siege.PlaceEnemy = (scene, position, rotation, seed, prepare) =>
+        {
+            EnemyTank enemy = PlaceEnemy(new EnemyStart(scene, position, rotation, seed), prepare);
+            ApplySettings();
+            return enemy;
+        };
+        _siege.RemoveEnemy = RemoveEnemy;
+        _siege.GoalReached += EndRoundIfDecided;
+        _siege.JoinRun();
+        _player.Mines = _siege.Run.Mines;
     }
 
     /// <summary>The panel removes itself from release builds, so it is not kept.</summary>
@@ -233,13 +259,18 @@ public partial class Main : Node3D
         var menu = GetNode<PauseMenu>("PauseMenu");
         var panel = GetNode<AdminPanel>("AdminPanel");
         menu.CanOpen = () => !_isPointerMode;
-        if (_survival is not null)
+        if (_survival is not null || _siege is not null)
         {
             menu.RestartText = "Restart run";
         }
 
         menu.Opened += () =>
         {
+            if (_siege is not null)
+            {
+                menu.RestartText = _siege.Run.CanGoOn ? "Go on" : "Restart run";
+            }
+
             SetPanelMode(panel, ProcessModeEnum.Disabled);
             SetMouseCaptured(false);
             GetTree().Paused = true;
@@ -256,10 +287,10 @@ public partial class Main : Node3D
             ShowShells();
             _hud.ShowKeys();
         };
-        menu.RestartRequested += Restart;
+        menu.RestartRequested += PlayAgain;
         menu.MainMenuRequested += () =>
         {
-            _survival?.EndRun(_player.DisplayName);
+            EndRun();
             GetTree().ChangeSceneToFile(MainMenuPath);
         };
     }
@@ -282,6 +313,7 @@ public partial class Main : Node3D
             _survival.Run.WasTested = true;
         }
 
+        _siege?.NoteSettings(settings);
         _player.IsInvulnerable = settings.PlayerInvulnerable;
         ShowMines();
         foreach ((EnemyTank enemy, float sightRange, bool holdFire) in _enemies)
@@ -300,9 +332,10 @@ public partial class Main : Node3D
         {
             _round.PlayerDestroyed();
             _survival?.Run.PlayerDestroyed();
+            _siege?.Run.PlayerDestroyed();
             EndRoundIfDecided();
         };
-        _hud.RestartRequested += Restart;
+        _hud.RestartRequested += PlayAgain;
         _hud.NextMapRequested += StartNextMap;
 
         _player.ShellSelected += ShowShells;
@@ -315,6 +348,10 @@ public partial class Main : Node3D
         if (_survival is not null)
         {
             _hud.ShowSurvival(_survival.Run);
+        }
+        else if (_siege is not null)
+        {
+            _siege.ShowRun();
         }
         else if (enemies > 0)
         {
@@ -339,7 +376,11 @@ public partial class Main : Node3D
     {
         _player.CountKill();
         _round.EnemyDestroyed();
-        if (_survival is null)
+        if (_siege is not null)
+        {
+            _siege.ShowRun();
+        }
+        else if (_survival is null)
         {
             _hud.ShowEnemiesLeft(_round.EnemiesLeft);
         }
@@ -354,7 +395,7 @@ public partial class Main : Node3D
     /// <summary>The result is final from here on, but the game runs on for a moment before it freezes.</summary>
     private void EndRoundIfDecided()
     {
-        if ((_survival?.Run.State ?? _round.State) == RoundState.Playing || _ending)
+        if ((_siege?.Run.State ?? _survival?.Run.State ?? _round.State) == RoundState.Playing || _ending)
         {
             return;
         }
@@ -370,7 +411,11 @@ public partial class Main : Node3D
     private void EndRound()
     {
         _isFrozen = true;
-        if (_survival is null)
+        if (_siege is not null)
+        {
+            _siege.ShowResult(_player.DisplayName);
+        }
+        else if (_survival is null)
         {
             _hud.ShowResult(_round.State, MapOrder.IsLast(_playedMap));
         }
@@ -385,15 +430,40 @@ public partial class Main : Node3D
         GetTree().Paused = true;
     }
 
-    /// <summary>Starts over. In survival this ends the run, and its score counts.</summary>
-    private void Restart()
+    /// <summary>Goes on at the checkpoint of a siege when the player has another life, and starts over otherwise.</summary>
+    private void PlayAgain()
+    {
+        if (_siege?.TryGoOn() == true)
+        {
+            GetTree().ReloadCurrentScene();
+        }
+        else
+        {
+            Restart();
+        }
+    }
+
+    /// <summary>Ends a run of survival or siege, if one is being played, and records its score.</summary>
+    private void EndRun()
     {
         _survival?.EndRun(_player.DisplayName);
+        _siege?.EndRun(_player.DisplayName);
+    }
+
+    /// <summary>Starts over. In survival and in a siege this ends the run, and its score counts.</summary>
+    private void Restart()
+    {
+        EndRun();
         GetTree().ReloadCurrentScene();
     }
 
     private void StartNextMap()
     {
+        if (_siege is not null)
+        {
+            return;
+        }
+
         if (_survival is not null)
         {
             _survival.Run.StartNextMap(_player.Condition);
@@ -420,7 +490,7 @@ public partial class Main : Node3D
         random.Shuffle(types);
         _paths = new PathGrid(map, _builder.CellSize);
         Vector3 start = _builder.CellCenter(map, map.PlayerColumn, map.PlayerRow);
-        int count = _survival?.EnemiesAtOnce ?? AdminPanel.Settings.EnemiesToPlace(map.NormalEnemies, map.Enemies.Count);
+        int count = _siege is not null ? 0 : _survival?.EnemiesAtOnce ?? AdminPanel.Settings.EnemiesToPlace(map.NormalEnemies, map.Enemies.Count);
         foreach ((int index, (int column, int row)) in SpawnRules.ChooseStarts(map.Enemies, count, random).Index())
         {
             Vector3 position = _builder.CellCenter(map, column, row);
@@ -431,6 +501,7 @@ public partial class Main : Node3D
 
         PlaceEnemies();
         _survival?.Begin(_builder, map, _tanks, types, random);
+        _siege?.Begin(_builder, _hud, _tanks, types, random);
         return count;
     }
 
@@ -446,7 +517,8 @@ public partial class Main : Node3D
         }
     }
 
-    private EnemyTank PlaceEnemy(EnemyStart start)
+    /// <param name="prepare">Called before the enemy is added to the scene.</param>
+    private EnemyTank PlaceEnemy(EnemyStart start, Action<EnemyTank>? prepare = null)
     {
         var enemy = start.Scene.Instantiate<EnemyTank>();
         enemy.Position = start.Position;
@@ -454,8 +526,10 @@ public partial class Main : Node3D
         enemy.Fired += (pivot, muzzle) => SpawnShell(ShellScene, enemy, pivot, muzzle);
         enemy.Destroyed += () => _sounds.PlayExplosion(enemy.GlobalPosition);
         enemy.Destroyed += () => _survival?.Run.EnemyDestroyed(enemy.DisplayName, enemy.Points);
+        enemy.Destroyed += () => _siege?.Run.EnemyDestroyed(enemy.DisplayName, enemy.Points);
         enemy.Destroyed += OnEnemyDestroyed;
         enemy.Prepare(_paths, _tanks, start.Seed);
+        prepare?.Invoke(enemy);
         _enemies.Add((enemy, enemy.SightRange, enemy.HoldFire));
         _builder.AddChild(enemy);
         MoveToFreeCell(enemy);
@@ -463,7 +537,7 @@ public partial class Main : Node3D
         return enemy;
     }
 
-    /// <summary>Frees a destroyed enemy. Call it between hits, not from one, so that no other enemy is going through the list.</summary>
+    /// <summary>Frees an enemy. Call it between hits, not from one, so that no other enemy is going through the list.</summary>
     private void RemoveEnemy(EnemyTank enemy)
     {
         _enemies.RemoveAll(other => other.Tank == enemy);
@@ -489,8 +563,8 @@ public partial class Main : Node3D
         enemy.ResetPhysicsInterpolation();
     }
 
-    /// <summary>Not once the round is decided, because the result is final, and not in survival, where enemies are replaced.</summary>
-    private bool CanResetEnemies() => _survival is null && !_ending && _starts.Count > 0;
+    /// <summary>Not once the round is decided, because the result is final, and not in the other modes, where enemies come during it.</summary>
+    private bool CanResetEnemies() => _survival is null && _siege is null && !_ending && _starts.Count > 0;
 
     /// <summary>Puts all enemies of this round back as they started and counts them again. The player is left as it is.</summary>
     private void ResetEnemies()

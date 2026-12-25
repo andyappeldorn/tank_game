@@ -17,8 +17,11 @@ public partial class PowerUpSpawner : ItemSpawner
     /// <summary>Keeps one repair on the map besides the random power-ups, also when those are off. Set it before the round begins.</summary>
     public bool AlwaysHasRepair { get; set; }
 
+    /// <summary>How many random power-ups there are, whatever the admin panel says. Null leaves it to the panel. Set it before the round begins.</summary>
+    public int? FixedCount { get; set; }
+
     /// <summary>The random ones on the map, which come after the repair.</summary>
-    private static int RandomCount => AdminPanel.Settings.PowerUpsOn ? AdminPanel.Settings.PowerUps.OnMap : 0;
+    private int RandomCount => FixedCount ?? (AdminPanel.Settings.PowerUpsOn ? AdminPanel.Settings.PowerUps.OnMap : 0);
 
     /// <summary>Which scene each power-up on the map was made from, by number.</summary>
     private readonly Dictionary<int, int> _kinds = [];
@@ -49,4 +52,6 @@ public partial class PowerUpSpawner : ItemSpawner
         };
         return powerUp;
     }
+
+    protected override void OnRemoved(int number) => _kinds.Remove(number);
 }

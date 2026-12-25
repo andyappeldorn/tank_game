@@ -10,6 +10,7 @@ A 3D tank shooter for Windows PCs, seen from a camera behind your tank. Drive ar
 - Three tanks: Scout (3 hit points, fast), Standard (5) and Heavy (8, slow). All three have the same shells.
 - Play with the mouse, the keyboard or both, and change the keys on the Controls page. For now, only the mouse raises the gun.
 - Three maps, played in order: basic with 3 enemies, town with 4 and lanes with 5. Enemies are picked at random from five types.
+- Siege, a mode of its own in the main menu: drive a long route to the goal, past enemies that hide behind buildings. You have 3 lives, and checkpoints along the way. Keep off the red strips at the sides.
 - Three types of shell that fall as they fly: heavy (4 damage, slowest), standard (2) and light (1, fastest). You start each round with 3, 10 and 20 of them, and pickups on the map add more.
 - Enemies have 2 to 7 hit points, depending on their type. A health bar above each one shows what is left.
 - Enemies patrol the map. When one sees you it chases you, and when it loses you for 5 seconds it searches where it last saw you.

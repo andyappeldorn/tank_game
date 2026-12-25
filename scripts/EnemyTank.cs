@@ -125,6 +125,18 @@ public partial class EnemyTank : Tank
     /// <summary>How far around the last known position the tank looks, in cells driven.</summary>
     [Export] public int SearchCells { get; set; } = 3;
 
+    /// <summary>
+    /// The farthest a hiding tank fires, in place of <see cref="AttackRange"/>. Less if its shells do not fly that far.
+    /// </summary>
+    [Export] public float HidingAttackRange { get; set; } = 16f;
+
+    /// <summary>How long a hiding tank stays in cover between two attacks. Random between the two.</summary>
+    [Export] public float LeastCoverSeconds { get; set; } = 0.8f;
+    [Export] public float MostCoverSeconds { get; set; } = 2.2f;
+
+    /// <summary>How long a hiding tank goes on without sight of the player before it returns.</summary>
+    [Export] public float QuietSeconds { get; set; } = 8f;
+
     public const float NormalSightRange = 24f;
 
     public override Team Team => Team.Enemy;
@@ -137,6 +149,7 @@ public partial class EnemyTank : Tank
     /// <summary>A waiting tank drives on when the player is this much farther away than the chase distance.</summary>
     private const float ChaseSlack = 1f;
 
+    private const string EnemyShellPath = "res://scenes/Shell.tscn";
     private const uint WallLayer = 1;
     private const uint TankLayer = 1 << 2;
 
@@ -167,6 +180,12 @@ public partial class EnemyTank : Tank
     private RouteFollower? _route;
     private ProgressWatch _progress = null!;
     private float _pause;
+
+    /// <summary>How the tank hides and fights around its hiding place. Null when it patrols.</summary>
+    private Ambush? _ambush;
+
+    /// <summary>Whether the tank drives backward along its route.</summary>
+    private bool _backs;
 
     private Point MapPosition => MapPositionOf(this);
 
@@ -209,7 +228,7 @@ public partial class EnemyTank : Tank
     protected override void Act(float delta)
     {
         UpdateSight(delta);
-        bool seesPlayer = SeesPlayer();
+        bool seesPlayer = SeesPlayer() && _ambush?.IsGone(MapPositionOf(_player)) != true;
         bool wasBlind = _mind.IsBlind;
         _mind.ChaseSeconds = ChaseBlindSeconds;
         _mind.ReturnSeconds = ReturnSeconds;
@@ -241,6 +260,9 @@ public partial class EnemyTank : Tank
 
         switch (State)
         {
+            case var _ when _ambush is not null:
+                FightFromCover(_ambush, seesPlayer, delta);
+                break;
             case EnemyState.Patrol:
                 Patrol(delta);
                 break;
@@ -259,8 +281,84 @@ public partial class EnemyTank : Tank
         }
     }
 
+    /// <summary>Makes the tank hide where it is until the player comes near, and then fight around that place. Call before it is
+    /// added to the scene.</summary>
+    /// <param name="route">For the red strips, which it keeps off.</param>
+    /// <param name="mostMeters">How far it goes from its hiding place.</param>
+    /// <param name="wakeMeters">How near the player wakes it, also without being seen.</param>
+    public void HideAndWait(SiegeRoute route, float mostMeters, float wakeMeters)
+    {
+        _ambush = new Ambush(this, route, mostMeters, wakeMeters);
+        AttackRange = Mathf.Min(HidingAttackRange, ShellReach());
+        GetNode<HealthBar>("HealthBar").Hide();
+    }
+
+    /// <summary>How far away a shell from this gun, fired level, can still strike a tank.</summary>
+    private float ShellReach()
+    {
+        const float Barrel = 1f;
+        var shell = GD.Load<PackedScene>(EnemyShellPath).Instantiate<Shell>();
+        double range = ShellFlight.Range(GetNode<Node3D>("Turret").Position.Y, 0d, shell.Speed, shell.Gravity);
+        shell.Free();
+        return (float)range + Barrel;
+    }
+
+    private void FightFromCover(Ambush ambush, bool seesPlayer, float delta)
+    {
+        if (!ambush.HasBegun)
+        {
+            ambush.Begin(_paths, new AmbushValues
+            {
+                LeastCover = LeastCoverSeconds,
+                MostCover = MostCoverSeconds,
+                Quiet = QuietSeconds,
+            }, _random);
+            _paths = ambush.Paths;
+        }
+
+        // The camera looks over the walls, and the bar would give a hiding tank away.
+        GetNode<HealthBar>("HealthBar").Visible = State != EnemyState.Patrol;
+
+        ambush.Act(
+            State != EnemyState.Patrol, seesPlayer, MapPositionOf(_player), _mind.LastKnown, delta,
+            () => _mind.FeelHit(MapPositionOf(_player)), _mind.Forget);
+    }
+
+    // What an ambush needs from the tank that it drives.
+    internal Point MapPlace => MapPosition;
+
+    internal bool HasRoute => _route is not null;
+
+    /// <summary>Plans a route to a cell. The tank backs up along it when it faces away from its beginning.</summary>
+    internal bool PlanRoute((int Column, int Row) cell) => SetDestination(cell);
+
+    internal Progress Follow(float delta) => FollowRoute(delta);
+
+    internal void DropRoute() => _route = null;
+
+    internal void Stand(float delta)
+    {
+        DropRoute();
+        Drive(0f, 0f, delta);
+    }
+
+    /// <summary>The room that all tanks near by take up for the middle of this one, and the other enemies also where they are going.</summary>
+    internal List<Circle> RoomOfOthers() =>
+        [.. NearbyTanks(), .. OtherEnemies().Where(enemy => enemy._ambush?.Destination is not null)
+            .Select(enemy => new Circle(enemy._ambush!.Destination!.Value, Radius + enemy.Radius + PassingGap))];
+
+    internal IReadOnlyList<Circle> OthersInLine() =>
+        [.. OtherEnemies().Select(enemy => new Circle(enemy._ambush?.Destination ?? enemy.MapPosition, enemy.Radius))];
+
+    private bool IsBehind(Point point)
+    {
+        Point toPoint = point - MapPosition;
+        return new Vector3(toPoint.X, 0f, toPoint.Y).Dot(GlobalBasis.Z) > 0f;
+    }
+
     protected override void OnHit(Hit hit)
     {
+        _ambush?.FeelHit();
         if (!hit.ShowsShooter && State != EnemyState.Patrol)
         {
             // It already has a better idea of where the player is.
@@ -284,6 +382,11 @@ public partial class EnemyTank : Tank
     /// </summary>
     private float? AimTarget()
     {
+        if (_ambush is not null && State == EnemyState.Patrol)
+        {
+            return _ambush.WatchYaw;
+        }
+
         bool watches = State == EnemyState.Chase || (State == EnemyState.Search && !_mind.IsLookingAround);
         Point toTarget = _mind.LastKnown - MapPosition;
         if (watches && toTarget.LengthSquared() > 1f)
@@ -305,6 +408,7 @@ public partial class EnemyTank : Tank
         {
             _gunner.ChooseError();
             _blockedLine.Restart();
+            _ambush?.CountShot();
         }
     }
 
@@ -554,11 +658,12 @@ public partial class EnemyTank : Tank
         List<Point>? points = _paths.FindRoute(MapPosition, cell, Radius, NearbyTanks(teamOnly), isMoving: teamOnly);
         _route = points is null ? null : new RouteFollower(points, new Handling(
             Speed, Mathf.DegToRad(TurnRateDegrees), LookAhead, Mathf.DegToRad(DriveWithinDegrees)));
+        _backs = _ambush is not null && points is not null && IsBehind(points[1]);
         _progress = new ProgressWatch(RandomBetween(LeastPatienceSeconds, MostPatienceSeconds));
         return _route is not null;
     }
 
-    private enum Progress
+    internal enum Progress
     {
         Driving,
         Arrived,
@@ -578,10 +683,10 @@ public partial class EnemyTank : Tank
             return Progress.Driving;
         }
 
-        DriveCommand command = _route!.Steer(MapPosition, GlobalRotation.Y, delta, PowerUps.SpeedFactor);
+        DriveCommand command = _route!.Steer(MapPosition, GlobalRotation.Y + (_backs ? Mathf.Pi : 0f), delta, PowerUps.SpeedFactor);
         _routeYaw = command.Yaw;
         bool wait = command.Throttle > 0f && IsTankAhead(Mathf.Min(StopGap, command.Left));
-        Drive(wait ? 0f : command.Throttle, command.Turn, delta);
+        Drive(wait ? 0f : _backs ? -command.Throttle : command.Throttle, command.Turn, delta);
 
         if (_route.HasArrived)
         {
@@ -604,7 +709,7 @@ public partial class EnemyTank : Tank
     /// <summary>Looks no further than the next point of the route, so a tank beyond a turn does not count.</summary>
     private bool IsTankAhead(float distance)
     {
-        Vector3 forward = -GlobalBasis.Z * distance;
+        Vector3 forward = (_backs ? GlobalBasis.Z : -GlobalBasis.Z) * distance;
         Point here = MapPosition;
         Point ahead = here + new Point(forward.X, forward.Z);
         foreach (Tank tank in _tanks)

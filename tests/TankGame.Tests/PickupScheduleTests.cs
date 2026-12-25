@@ -91,6 +91,14 @@ public class PickupScheduleTests
         Assert.Equal([0], schedule.Due());
     }
 
+    [Fact]
+    public void ARemovedPickupIsDueAtOnce()
+    {
+        PlaceAll();
+        _schedule.Removed(1);
+        Assert.Equal([1], _schedule.Due());
+    }
+
     private void PlaceAll()
     {
         foreach (int number in _schedule.Due())

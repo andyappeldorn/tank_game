@@ -27,6 +27,8 @@ public sealed class MineSupply
         return true;
     }
 
+    public MineSupply Copy() => (MineSupply)MemberwiseClone();
+
     /// <summary>Takes one mine. Returns false, changing nothing, when none are left.</summary>
     public bool TryUse()
     {

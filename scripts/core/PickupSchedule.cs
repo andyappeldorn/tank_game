@@ -37,4 +37,7 @@ public sealed class PickupSchedule(int count, Func<double> returnSeconds)
     public void Placed(int number) => _waits[number] = null;
 
     public void Taken(int number) => _waits[number] = returnSeconds();
+
+    /// <summary>Makes a pickup due at once, without waiting for the return time.</summary>
+    public void Removed(int number) => _waits[number] = 0d;
 }

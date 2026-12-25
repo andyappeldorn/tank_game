@@ -387,4 +387,20 @@ public class EnemyMindTests
             _mind.Update(player, Tick);
         }
     }
+
+    [Fact]
+    public void ForgettingEndsAChaseAndNeedsTheReactionTimeAgain()
+    {
+        var mind = new EnemyMind(0.5f, 5f, 6f, 20f);
+        mind.Update(new Vector2(1f, 2f), 0.5f);
+        Assert.Equal(EnemyState.Chase, mind.State);
+
+        mind.Forget();
+        Assert.Equal(EnemyState.Patrol, mind.State);
+        Assert.False(mind.IsBlind);
+        mind.Update(new Vector2(1f, 2f), 0.4f);
+        Assert.Equal(EnemyState.Patrol, mind.State);
+        mind.Update(new Vector2(1f, 2f), 0.1f);
+        Assert.Equal(EnemyState.Chase, mind.State);
+    }
 }

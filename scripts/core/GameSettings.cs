@@ -21,6 +21,7 @@ public sealed record GameSettings
     public PowerUpValues PowerUps { get; } = new();
     public MineValues Mines { get; } = new();
     public SurvivalValues Survival { get; } = new();
+    public SiegeValues Siege { get; } = new();
 
     public string? MapPath { get; set; }
 

@@ -155,6 +155,7 @@ public partial class AdminPanel : CanvasLayer
         AddPowerUps();
         AddMines();
         AddSurvival();
+        AddSiege();
 
         // The open list is a window of its own, which keeps the keys to itself.
         _maps.GetPopup().WindowInput += @event => TogglePointerMode(@event);
@@ -469,6 +470,42 @@ public partial class AdminPanel : CanvasLayer
             value => $"{value}");
         AddToggle(rows, "Keep damage and shells between maps",
             () => Settings.Survival.KeepsCondition, on => Settings.Survival.KeepsCondition = on);
+    }
+
+    /// <summary>Adds the values of a siege. A run keeps the ones it started with.</summary>
+    private void AddSiege()
+    {
+        var rows = GetNode<Container>("%SiegeSettings");
+        AddSlider(rows, "Lives", 1f, () => 9f,
+            () => Settings.Siege.Lives, value => Settings.Siege.Lives = (int)value,
+            value => $"{value}");
+        AddSlider(rows, "Enemies per section", 0f, () => 8f,
+            () => Settings.Siege.EnemiesPerSection, value => Settings.Siege.EnemiesPerSection = (int)value,
+            value => $"{value}");
+        AddSlider(rows, "Enemies wake within", 0f, () => 40f,
+            () => Settings.Siege.WakeMeters, value => Settings.Siege.WakeMeters = (int)value,
+            value => $"{value} m");
+        AddSlider(rows, "Most go up to", 2f, () => 60f,
+            () => Settings.Siege.StayMeters, value => Settings.Siege.StayMeters = (int)value,
+            value => $"{value} m");
+        AddSlider(rows, "Followers go up to", 2f, () => 60f,
+            () => Settings.Siege.FollowMeters, value => Settings.Siege.FollowMeters = (int)value,
+            value => $"{value} m");
+        AddSlider(rows, "Share of followers", 0f, () => 100f,
+            () => Settings.Siege.FollowPercent, value => Settings.Siege.FollowPercent = (int)value,
+            value => $"{value} %");
+        AddSlider(rows, "Red strip: warning", 0f, () => 10f,
+            () => Settings.Siege.WarningSeconds, value => Settings.Siege.WarningSeconds = (int)value,
+            value => $"{value} s");
+        AddSlider(rows, "Red strip: hit every", 1f, () => 10f,
+            () => Settings.Siege.HarmSeconds, value => Settings.Siege.HarmSeconds = (int)value,
+            value => $"{value} s");
+        AddSlider(rows, "Power-ups ahead", 0f, () => 5f,
+            () => Settings.Siege.PowerUpsAhead, value => Settings.Siege.PowerUpsAhead = (int)value,
+            value => $"{value}");
+        AddSlider(rows, "Items lie within", 20f, () => 200f,
+            () => Settings.Siege.AheadMeters, value => Settings.Siege.AheadMeters = (int)value,
+            value => $"{value} m", step: 10f);
     }
 
     private static void AddRow(Container rows, string text, params Control[] controls)

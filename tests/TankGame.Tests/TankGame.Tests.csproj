@@ -12,5 +12,6 @@
   <ItemGroup>
     <Compile Include="../../scripts/core/**/*.cs" LinkBase="Core" />
     <None Include="../../maps/*.txt" LinkBase="maps" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../maps/siege/*.txt" LinkBase="maps/siege" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>
