@@ -1,4 +1,4 @@
-[gd_scene load_steps=18 format=3]
+[gd_scene load_steps=19 format=3]
 
 [ext_resource type="Script" path="res://scripts/Main.cs" id="1"]
 [ext_resource type="Script" path="res://scripts/MapBuilder.cs" id="2"]
@@ -16,6 +16,7 @@
 [ext_resource type="PackedScene" path="res://scenes/AdminPanel.tscn" id="14"]
 [ext_resource type="PackedScene" path="res://scenes/PauseMenu.tscn" id="16"]
 [ext_resource type="Material" path="res://art/wall.tres" id="15"]
+[ext_resource type="PackedScene" path="res://scenes/powerups/PowerUpPlacer.tscn" id="powerups"]
 
 [sub_resource type="Environment" id="environment"]
 background_mode = 1
@@ -40,6 +41,8 @@ shadow_enabled = true
 [node name="Map" type="Node3D" parent="."]
 script = ExtResource("2")
 WallMaterial = ExtResource("15")
+
+[node name="PowerUpPlacer" parent="." instance=ExtResource("powerups")]
 
 [node name="PlayerTank" parent="." instance=ExtResource("3")]
 

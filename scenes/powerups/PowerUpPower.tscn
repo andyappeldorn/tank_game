@@ -1,0 +1,21 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/powerups/PowerUp.tscn" id="1"]
+
+[sub_resource type="StandardMaterial3D" id="material"]
+shading_mode = 0
+albedo_color = Color(1, 0.15, 0.1, 1)
+
+[sub_resource type="BoxMesh" id="square"]
+material = SubResource("material")
+size = Vector3(0.7, 0.7, 0.2)
+
+[node name="PowerUpPower" instance=ExtResource("1")]
+Kind = 2
+
+[node name="Square" type="MeshInstance3D" parent="Model"]
+mesh = SubResource("square")
+
+[node name="Diamond" type="MeshInstance3D" parent="Model"]
+rotation_degrees = Vector3(0, 0, 45)
+mesh = SubResource("square")

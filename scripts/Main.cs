@@ -77,6 +77,7 @@ public partial class Main : Node3D
             builder.AddChild(target);
         }
 
+        GetNode<PowerUpPlacer>("PowerUpPlacer").Place(builder, map);
         StartRound(SpawnEnemies(builder, map));
         ApplySettings();
         _player.Fired += (pivot, muzzle) => SpawnShell(_player, pivot, muzzle);
