@@ -140,6 +140,11 @@ public partial class Main : Node3D
         {
             SetMouseCaptured(false);
         }
+        else if (what == NotificationWMCloseRequest)
+        {
+            // Closing the game ends a run too, and its score counts.
+            _survival?.EndRun(_player.DisplayName);
+        }
     }
 
     public override void _Process(double delta)
@@ -228,6 +233,11 @@ public partial class Main : Node3D
         var menu = GetNode<PauseMenu>("PauseMenu");
         var panel = GetNode<AdminPanel>("AdminPanel");
         menu.CanOpen = () => !_isPointerMode;
+        if (_survival is not null)
+        {
+            menu.RestartText = "Restart run";
+        }
+
         menu.Opened += () =>
         {
             SetPanelMode(panel, ProcessModeEnum.Disabled);
