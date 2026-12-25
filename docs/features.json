@@ -426,7 +426,7 @@
       "needs": [
         "main-menu-screen"
       ],
-      "notes": "Asked for by Jenny (2026-12-24). In main, with the values Jenny chose: Scout 3 hits and 10 m/s, Standard 5 hits and 8 m/s, Heavy 8 hits and 5 m/s. Turning, reload, damage and shells are the same for all three. The scenes are in scenes/player/, and a new one is added to TankScenes on the main menu. Being checked by game-tester with full rounds as Scout and Heavy. Then for Andy and Jenny to play. A different set of shells for each tank is possible and not decided."
+      "notes": "Asked for by Jenny (2026-12-24). In main, with the values Jenny chose: Scout 3 hits and 10 m/s, Standard 5 hits and 8 m/s, Heavy 8 hits and 5 m/s. Turning, reload, damage and shells are the same for all three. The scenes are in scenes/player/, and a new one is added to TankScenes on the main menu. Full rounds with all three passed the game-tester check on 2026-12-24 with no bugs. Waits for Andy or Jenny to play them. To judge: (1) corners of the hull go into walls by up to 0.34 m with the Heavy, 0.22 m with the Standard and 0.09 m with the Scout; (2) walls hide 41 to 43% of the tank at the start on basic, and on town more than 40% of the Scout was hidden 19% of the time (Standard 6%, Heavy 0%), because the camera keeps only the middle of the tank in view; (3) the heavy shell can be lobbed over a wall with the gun at about 9 to 12 degrees; (4) two enemies once held a tank that did not shoot for about 40 s, on lanes; (5) the simulated player won 42 of 42 rounds with the Heavy. No balance changes for now, as Andy asked. A different set of shells for each tank is possible and not decided."
     },
     {
       "id": "dev-page-in-main-menu",
@@ -493,7 +493,7 @@
       "needs": [
         "m7-windows-export"
       ],
-      "notes": "On hold by Andy (2026-12-24). Andy to decide the final set of power-ups first."
+      "notes": "On hold by Andy (2026-12-24). Andy to decide the final set of power-ups first. Jenny is still working on the branch origin/power-ups (2026-12-24): do not merge it or plan its merge until Andy says it is ready. main already has a pickup system (Pickup, PickupGift, PickupSpawner), so the two should be joined then."
     },
     {
       "id": "m5-power-up-effects",
