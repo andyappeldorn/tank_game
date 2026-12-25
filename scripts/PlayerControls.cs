@@ -33,6 +33,7 @@ public static class PlayerControls
         ["aim_right"] = "Aim right",
         ["fire"] = "Fire",
         ["restart"] = "Play again",
+        ["next_map"] = "Next map",
     };
 
     public static KeyMap Keys { get; } = new(Names.Keys.Select(ReadNormal));

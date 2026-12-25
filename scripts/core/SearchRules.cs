@@ -3,7 +3,7 @@ using System.Collections.Generic;
 
 namespace TankGame.Core;
 
-/// <summary>Decides which cells an enemy drives to when it chases or searches.</summary>
+/// <summary>Decides which cells an enemy drives to when it chases or searches, and where it goes when its start is taken.</summary>
 public static class SearchRules
 {
     /// <summary>
@@ -48,6 +48,24 @@ public static class SearchRules
         List<(int Column, int Row)> cells = ReachableFrom(map, center, occupied, mostSteps);
         cells.RemoveAll(cell => cell == own || occupied.Contains(cell));
         return cells.Count > 0 ? cells[random.Next(cells.Count)] : null;
+    }
+
+    /// <summary>
+    /// The cell itself unless it is taken, otherwise the first one not taken by driving distance, also past
+    /// taken ones. The cell itself when all are taken.
+    /// </summary>
+    public static (int Column, int Row) NearestFree(
+        MapData map, (int Column, int Row) cell, IReadOnlySet<(int Column, int Row)> taken)
+    {
+        foreach ((int Column, int Row) free in ReachableFrom(map, cell, new HashSet<(int Column, int Row)>(), int.MaxValue))
+        {
+            if (!taken.Contains(free))
+            {
+                return free;
+            }
+        }
+
+        return cell;
     }
 
     private static List<(int Column, int Row)> ReachableFrom(

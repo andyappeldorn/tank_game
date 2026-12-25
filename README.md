@@ -6,7 +6,10 @@ A 3D tank shooter for Windows PCs, seen from a camera behind your tank. Drive ar
 
 ## What works now
 
-- One map to play, with three enemies per round, picked at random from five types.
+- A main menu where you choose a map and a tank.
+- Three tanks: Scout (3 hits, fast), Standard (5 hits) and Heavy (8 hits, slow).
+- Play with the mouse, the keyboard or both, and change the keys on the Controls page.
+- Three maps, played in order: basic with 3 enemies, town with 4 and lanes with 5. Enemies are picked at random from five types. There is also a practice range without enemies.
 - Enemies take 2 to 7 hits to destroy, depending on their type. A health bar above each one shows what is left.
 - Enemies patrol the map. When one sees you it chases you, and when it loses you it searches where it last saw you.
 - Enemies shoot when they can see you within about 10 m.
@@ -78,19 +81,23 @@ You can run the game from source on Windows or a Mac. You need the [.NET 10 SDK]
 |---|---|
 | W / S | Drive forward / backward |
 | A / D | Turn the tank left / right |
-| Mouse left / right | Turn the turret |
-| Left mouse button | Fire. Hold to keep firing |
-| R | Play again, once the result is shown |
-| Esc | Release the mouse. Click in the game to take it back |
+| Mouse left / right, or arrow keys left / right | Turn the turret |
+| Left mouse button or Space | Fire. Hold to keep firing |
+| R | Play the same map again, once the result is shown |
+| T | Go to the next map, after a win |
+| Esc | Pause and open the menu: resume, restart, controls, main menu or quit |
 | P | Pause and open the test panel: hover over the tab at the left edge. P again plays on |
+
+These are the normal controls. Change them under **Controls** in the main menu or the pause menu. Your changes are saved on your own computer, and **Reset to defaults** undoes them.
 
 There is no crosshair. Shells go where the barrel points, and turning the tank does not move your aim.
 
 ## Winning and losing
 
 - **Win:** destroy every enemy.
-- **Lose:** run out of hit points. You have 5, and each enemy hit takes one.
+- **Lose:** run out of hit points. You have 3, 5 or 8, depending on your tank, and each enemy hit takes one.
 - **Play again:** about one second after the round is decided, the game freezes and shows the result. Press R for a new round on the same map, with a new random pick of enemies.
+- **Next map:** after a win, press T. After the last map, T starts over at the first. Progress is not saved when you close the game.
 
 ## For developers
 
@@ -100,7 +107,7 @@ Run the unit tests from the project folder:
 dotnet test tests/TankGame.Tests
 ```
 
-The test panel (P) changes how the game behaves: how far enemies see, whether they fire, whether you can be destroyed, the map and the number of enemies. Settings are not saved, and exported release builds leave the panel out.
+The test panel (P) changes how the game behaves: how far enemies see, whether they fire, whether you can be destroyed, the map, and the number of enemies (up to 5). It can also bring back all enemies in the middle of a round. Settings are not saved, and exported release builds leave the panel out.
 
 The feature dashboard is a local web page that shows and edits the feature list in [docs/features.json](docs/features.json). Start it, then open http://127.0.0.1:5080. Press Ctrl+C to stop it.
 
@@ -117,9 +124,8 @@ More information:
 
 None of this is in the game yet, and plans may change.
 
-- **Next:** two more maps, and moving on to the next map after a win
-- **Then:** aiming up and down, with three shell types on keys 1 to 3: heavy (short range, most damage), standard, and light (long range, least damage). Each round starts with a limited number, and pickups on the map add more
-- **After that:** enemies that see farther while standing still, menus, better art and sound, and a Windows version you can run without these setup steps
+- **Next:** aiming up and down, with three shell types on keys 1 to 3: heavy (short range, most damage), standard, and light (long range, least damage). Each round starts with a limited number, and pickups on the map add more
+- **After that:** enemies that see farther while standing still, better art and sound, and a Windows version you can run without these setup steps
 - **Later:** power-ups, including a scouting drone, and an overhead map
 
 ## Credits

@@ -30,6 +30,9 @@ public partial class AdminPanel : CanvasLayer
 
     [Signal] public delegate void NewRoundRequestedEventHandler();
 
+    /// <summary>Emitted when all enemies should go back to how they started this round.</summary>
+    [Signal] public delegate void EnemiesResetRequestedEventHandler();
+
     /// <summary>Whether the game stands still in pointer mode.</summary>
     [Export] public bool PausesGame { get; set; } = true;
 
@@ -49,14 +52,29 @@ public partial class AdminPanel : CanvasLayer
     /// <summary>The settings in use. Static, because a new round reloads the scene. Never saved.</summary>
     public static GameSettings Settings { get; private set; } = new();
 
-    /// <summary>The map used when none is chosen.</summary>
-    public string NormalMap { get; set; } = "";
+    /// <summary>The map used when none is chosen. Set it before the settings are used, because this reads the maps.</summary>
+    public string NormalMap
+    {
+        get;
+        set
+        {
+            field = value;
+            if (OS.IsDebugBuild())
+            {
+                ListMaps();
+                ShowHandle();
+            }
+        }
+    } = "";
 
     /// <summary>Whether the pointer can be on the handle. A captured mouse has a position too, but must not count.</summary>
     public Func<bool> IsPointerFree { get; set; } = () => false;
 
-    /// <summary>The number of enemy starts on each map that can be read.</summary>
-    private readonly Dictionary<string, int> _enemyStarts = [];
+    /// <summary>Whether the round is still open and has enemies.</summary>
+    public Func<bool> CanResetEnemies { get; set; } = () => false;
+
+    /// <summary>The normal number of enemies and the number of enemy starts on each map that can be read.</summary>
+    private readonly Dictionary<string, (int Normal, int Starts)> _enemyCounts = [];
 
     /// <summary>Show the current settings in the controls, one for each control.</summary>
     private readonly List<Action> _refreshers = [];
@@ -66,6 +84,9 @@ public partial class AdminPanel : CanvasLayer
     private Control _handle = null!;
     private Label _handleText = null!;
     private OptionButton _maps = null!;
+    private ScrollContainer _scroll = null!;
+    private Control _settings = null!;
+    private Button _resetEnemies = null!;
     private bool _refreshing;
 
     private bool _isPointerMode;
@@ -93,7 +114,8 @@ public partial class AdminPanel : CanvasLayer
     /// <summary>The pointer was still on the handle when pointer mode ended, and must leave it first.</summary>
     private bool _mustLeave;
 
-    private int EnemyStarts => _enemyStarts.GetValueOrDefault(Settings.MapPath ?? NormalMap);
+    private (int Normal, int Starts) EnemyCounts => _enemyCounts.GetValueOrDefault(Settings.MapPath ?? NormalMap);
+    private int EnemiesToPlace => Settings.EnemiesToPlace(EnemyCounts.Normal, EnemyCounts.Starts);
 
     public override void _Ready()
     {
@@ -102,6 +124,9 @@ public partial class AdminPanel : CanvasLayer
         _handle = GetNode<Control>("%Handle");
         _handleText = GetNode<Label>("%HandleText");
         _maps = GetNode<OptionButton>("%Maps");
+        _scroll = GetNode<ScrollContainer>("%Scroll");
+        _settings = GetNode<Control>("%Settings");
+        _resetEnemies = GetNode<Button>("%ResetEnemies");
         if (!OS.IsDebugBuild())
         {
             _drawer.Hide();
@@ -122,10 +147,10 @@ public partial class AdminPanel : CanvasLayer
             () => Settings.PlayerInvulnerable, on => Settings.PlayerInvulnerable = on);
 
         var nextRound = GetNode<Container>("%NextRound");
-        AddSlider(nextRound, "Number of enemies", 0f, () => EnemyStarts,
-            () => Settings.EnemiesToPlace(EnemyStarts),
-            value => Settings.Enemies = value == EnemyStarts ? null : (int)value,
-            value => $"{value} of {EnemyStarts}");
+        AddSlider(nextRound, "Number of enemies", 0f, () => EnemyCounts.Starts,
+            () => EnemiesToPlace,
+            value => Settings.Enemies = value == EnemyCounts.Normal ? null : (int)value,
+            value => $"{value} of {EnemyCounts.Starts}");
 
         // The open list is a window of its own, which keeps the keys to itself.
         _maps.GetPopup().WindowInput += @event => TogglePointerMode(@event);
@@ -133,12 +158,13 @@ public partial class AdminPanel : CanvasLayer
         {
             // The keyboard can pick a disabled entry. The refresh then shows the old choice again.
             string path = _maps.GetItemMetadata((int)index).AsString();
-            if (_enemyStarts.ContainsKey(path))
+            if (_enemyCounts.ContainsKey(path))
             {
                 Settings.MapPath = path == NormalMap ? null : path;
             }
         });
         _refreshers.Add(ShowChosenMap);
+        ConnectButton("%ResetEnemies", () => EmitSignal(SignalName.EnemiesResetRequested));
         ConnectButton("%NewRound", StartNewRound);
         ConnectButton("%BackToNormal", () =>
         {
@@ -147,7 +173,6 @@ public partial class AdminPanel : CanvasLayer
         });
         ConnectButton("%Close", () => EndPointerMode());
         SetSlide(0f);
-        ShowHandle();
     }
 
     public override void _Notification(int what)
@@ -190,6 +215,12 @@ public partial class AdminPanel : CanvasLayer
         if (_slide != target)
         {
             SetSlide(Mathf.MoveToward(_slide, target, (float)delta / SlideSeconds));
+        }
+
+        if (_window.Visible)
+        {
+            _resetEnemies.Disabled = !CanResetEnemies();
+            FitHeight();
         }
     }
 
@@ -285,6 +316,16 @@ public partial class AdminPanel : CanvasLayer
         _drawer.OffsetRight = -hidden;
     }
 
+    /// <summary>Makes the settings as high as their rows, up to the height of the drawer. Beyond that they scroll.</summary>
+    private void FitHeight()
+    {
+        // Not the size of the drawer, because a panel that is too high stretches it.
+        float room = _drawer.GetViewportRect().Size.Y + _drawer.OffsetBottom - _drawer.OffsetTop;
+        float others = _window.GetCombinedMinimumSize().Y - _scroll.GetCombinedMinimumSize().Y;
+        float height = Mathf.Min(_settings.GetCombinedMinimumSize().Y, room - others);
+        _scroll.CustomMinimumSize = new Vector2(0f, height);
+    }
+
     private bool IsOnPanel(Vector2 point) => _window.Visible && _window.GetGlobalRect().HasPoint(point);
 
     private void StartNewRound()
@@ -306,8 +347,11 @@ public partial class AdminPanel : CanvasLayer
 
     private void ShowHandle()
     {
-        _handleText.Text = Settings.IsNormal ? "P" : "Test\nsettings\non (P)";
-        _handleText.Modulate = Settings.IsNormal ? HandleColor : ReminderColor;
+        // A number chosen on another map can be the normal one here.
+        int? enemies = EnemiesToPlace == EnemyCounts.Normal ? null : Settings.Enemies;
+        bool isNormal = (Settings with { Enemies = enemies }).IsNormal;
+        _handleText.Text = isNormal ? "P" : "Test\nsettings\non (P)";
+        _handleText.Modulate = isNormal ? HandleColor : ReminderColor;
     }
 
     private void AddToggle(Container rows, string text, Func<bool> read, Action<bool> write)
@@ -331,6 +375,7 @@ public partial class AdminPanel : CanvasLayer
         {
             MinValue = least,
             CustomMinimumSize = new Vector2(100f, 0f),
+            Scrollable = false, // the wheel scrolls the panel
             SizeFlagsVertical = Control.SizeFlags.Fill,
         };
         var value = new Label
@@ -404,7 +449,7 @@ public partial class AdminPanel : CanvasLayer
     private void ListMaps()
     {
         _maps.Clear();
-        _enemyStarts.Clear();
+        _enemyCounts.Clear();
         IEnumerable<string> paths = DirAccess.GetFilesAt(MapFolder)
             .Where(file => file.EndsWith(".txt"))
             .Select(file => $"{MapFolder}/{file}")
@@ -418,7 +463,8 @@ public partial class AdminPanel : CanvasLayer
             _maps.SetItemMetadata(index, path);
             try
             {
-                _enemyStarts[path] = MapParser.Parse(FileAccess.GetFileAsString(path)).Enemies.Count;
+                MapData map = MapParser.Parse(FileAccess.GetFileAsString(path));
+                _enemyCounts[path] = (map.NormalEnemies, map.Enemies.Count);
             }
             catch (FormatException)
             {
@@ -427,7 +473,7 @@ public partial class AdminPanel : CanvasLayer
             }
         }
 
-        if (Settings.MapPath is { } chosen && !_enemyStarts.ContainsKey(chosen))
+        if (Settings.MapPath is { } chosen && !_enemyCounts.ContainsKey(chosen))
         {
             Settings.MapPath = null;
             ShowHandle();
