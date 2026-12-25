@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 
@@ -14,6 +15,13 @@ public sealed class PickupSchedule(int count, double returnSeconds)
 
     /// <summary>Seconds until each pickup is due, negative once it is late, or null while it is on the map.</summary>
     private readonly double?[] _waits = [.. Enumerable.Repeat<double?>(0d, count)];
+
+    /// <summary>
+    /// How many pickups a map gets: the normal count up to the normal size, and above it as many more as the map
+    /// is larger, up to the most. Sizes are in cells.
+    /// </summary>
+    public static int CountFor(int mapCells, int normalMapCells, int count, int most) =>
+        mapCells <= normalMapCells ? count : Math.Max(count, Math.Min(most, count * mapCells / normalMapCells));
 
     public void Advance(double seconds)
     {

@@ -71,6 +71,25 @@ public class PickupScheduleTests
         Assert.Empty(schedule.Due());
     }
 
+    [Theory]
+    [InlineData(16 * 16, 3)] // basic
+    [InlineData(24 * 22, 3)] // town
+    [InlineData(32 * 24, 3)] // lanes, the largest normal map
+    [InlineData(1023, 3)]
+    [InlineData(1024, 4)]
+    [InlineData(2 * 768, 6)]
+    [InlineData(128 * 96, 12)] // proving
+    [InlineData(1000 * 1000, 12)]
+    public void LargerMapsGetMorePickupsUpToTheMost(int mapCells, int expected) =>
+        Assert.Equal(expected, PickupSchedule.CountFor(mapCells, 768, 3, 12));
+
+    [Fact]
+    public void ALargeMapKeepsACountOfZeroOrAboveTheMost()
+    {
+        Assert.Equal(0, PickupSchedule.CountFor(10000, 768, 0, 12));
+        Assert.Equal(15, PickupSchedule.CountFor(10000, 768, 15, 12));
+    }
+
     private void PlaceAll()
     {
         foreach (int number in _schedule.Due())

@@ -108,6 +108,45 @@ public class PickupPlacesTests
         }
     }
 
+    /// <summary>The cells come from the first, simpler version of the search. They change if it visits cells in another order.</summary>
+    [Theory]
+    [InlineData(1, 8f, 6, 0)]
+    [InlineData(2, 8f, 15, 0)]
+    [InlineData(3, 8f, 10, 8)]
+    [InlineData(4, 8f, 17, 1)]
+    [InlineData(1, 0f, 2, 0)]
+    [InlineData(2, 0f, 13, 0)]
+    [InlineData(1, 100f, 19, 0)] // all cells are nearer, so the farthest one
+    public void TheSameSeedGivesTheSameCellAsBefore(int seed, float leastDistance, int column, int row)
+    {
+        MapData map = MapParser.Parse(
+            """
+            ....................
+            .P.....##......E....
+            .......##...........
+            ...##.......####....
+            ...##..T....#..#....
+            ............#..#....
+            .....####...........
+            ........#......##...
+            ....................
+            """);
+        Vector2[] enemies = [Center(map, (15, 1)), Center(map, (5, 8)) + new Vector2(0.7f, -0.4f)];
+        Vector2 player = Center(map, (2, 5)) + new Vector2(0.5f, 0.3f);
+
+        (int Column, int Row)? cell = Places(map, leastDistance)
+            .Choose(player, enemies, [(9, 4), (18, 7)], [(10, 0)], new Random(seed));
+
+        Assert.Equal((column, row), cell);
+    }
+
+    [Fact]
+    public void HasNoPlaceForAPlayerOutsideTheMap()
+    {
+        MapData map = MapParser.Parse("P..\n...");
+        Assert.Null(Places(map, 0f).Choose(new Vector2(100f, 0f), [], [], [], new Random(1)));
+    }
+
     [Theory]
     [MemberData(nameof(MapFilesTests.MapNames), MemberType = typeof(MapFilesTests))]
     public void EveryMapHasRoomFarFromThePlayerAndTheOtherPickups(string name)

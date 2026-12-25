@@ -13,14 +13,22 @@ public class MapFilesTests
     private const float TankRadius = 0.4f; // cells: 0.8 m on a 2 m cell
     private const int MaxSize = 32; // cells
 
+    /// <summary>The large open map for trying out new objects. It has rules of its own.</summary>
+    private const string Proving = "proving.txt";
+
     private static readonly string Folder = Path.Combine(AppContext.BaseDirectory, "maps");
 
     public static TheoryData<string> MapNames =>
         new(Directory.GetFiles(Folder, "*.txt").Select(path => Path.GetFileName(path)));
 
-    /// <summary>Every map except the practice range.</summary>
+    /// <summary>Every map except the proving map.</summary>
+    public static TheoryData<string> NormalMapNames =>
+        new(Directory.GetFiles(Folder, "*.txt").Select(path => Path.GetFileName(path)).Where(name => name != Proving));
+
+    /// <summary>Every normal map except the practice range.</summary>
     public static TheoryData<string> CombatMapNames =>
-        new(Directory.GetFiles(Folder, "*.txt").Select(path => Path.GetFileName(path)).Where(name => name != "range.txt"));
+        new(Directory.GetFiles(Folder, "*.txt").Select(path => Path.GetFileName(path))
+            .Where(name => name is not ("range.txt" or Proving)));
 
     [Theory]
     [MemberData(nameof(MapNames))]
@@ -64,7 +72,7 @@ public class MapFilesTests
     }
 
     [Theory]
-    [MemberData(nameof(MapNames))]
+    [MemberData(nameof(NormalMapNames))]
     public void NothingIsInTheLineOfFireAtTheStart(string name)
     {
         MapData map = Load(name);
@@ -150,6 +158,27 @@ public class MapFilesTests
     {
         MapData range = Load("range.txt");
         Assert.Equal((0, 3), (range.Enemies.Count, range.Targets.Count));
+    }
+
+    [Fact]
+    public void ProvingHasFiveEnemyStartsOutOfSight()
+    {
+        const float farthestSight = 16f / 2f; // cells: 16 m on a 2 m cell
+        MapData map = Load(Proving);
+
+        Assert.Equal((128, 96), (map.Width, map.Height));
+        Assert.Equal(5, map.Enemies.Count);
+        Assert.Empty(map.Targets);
+        Assert.All(map.Enemies, enemy => Assert.True(
+            float.Hypot(enemy.Column - map.PlayerColumn, enemy.Row - map.PlayerRow) > farthestSight, $"{enemy} is in sight"));
+    }
+
+    /// <summary>It is for testing, so only the admin panel offers it. The menu leaves out maps without normal enemies.</summary>
+    [Fact]
+    public void ProvingIsNotPartOfTheNormalGame()
+    {
+        Assert.Equal(0, Load(Proving).NormalEnemies);
+        Assert.DoesNotContain("res://maps/" + Proving, MapOrder.All);
     }
 
     private static MapData Load(string name) => MapParser.Parse(File.ReadAllText(Path.Combine(Folder, name)));

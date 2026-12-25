@@ -60,7 +60,7 @@ position = Vector3(0, -100, 0)
 physics_interpolation_mode = 2
 current = true
 fov = 65.0
-far = 200.0
+far = 350.0
 script = ExtResource("6")
 
 [node name="AimLine" parent="." instance=ExtResource("aim_line")]
