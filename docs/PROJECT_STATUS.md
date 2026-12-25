@@ -10,9 +10,12 @@ M0, M1, M2 and M6 are done and merged into `main`. Next is the merge of the work
 
 - **Driving:** W/S drive along the hull's facing and A/D turn the hull. The tank slides along walls and does not pass through them.
 - **View:** a chase camera behind and above the tank turns with the turret. Near walls it moves in and tilts down to keep the tank visible.
-- **Aiming:** moving the mouse left and right turns the turret. Turning the hull does not move the aim. The turret and barrel show the aim; there is no crosshair.
-- **Shooting:** left click fires, and holding it keeps firing. Shells stop at walls.
-- **Mouse:** captured while playing. `Esc` or switching to another window releases it, and a click takes it back without firing.
+- **Menus:** the game starts in a main menu with the map, the tank and the controls. `Esc` pauses and opens a menu.
+- **Tanks:** Scout (3 hits, 10 m/s), Standard (5 hits, 8 m/s) and Heavy (8 hits, 5 m/s).
+- **Controls:** mouse and keyboard work at the same time, and the player can change the keys and aiming speeds. They are saved in `user://controls.cfg`.
+- **Aiming:** moving the mouse left and right, or the left and right arrow keys, turns the turret. Turning the hull does not move the aim. The turret and barrel show the aim; there is no crosshair.
+- **Shooting:** left click or Space fires, and holding it keeps firing. Shells stop at walls.
+- **Mouse:** captured while playing. Switching to another window releases it, and a click takes it back without firing. So does closing the pause menu.
 - **Enemies:** three on `basic.txt`, four on `town.txt` and five on `lanes.txt`, at starts chosen at random from five on each map. Their types are chosen at random from five, and they have health bars. They patrol the map, chase and shoot at the player when they see it, and search when they lose it.
 - **Round:** the player's hit points are at the bottom left and the enemies left at the top right. About a second after a win or loss the game freezes and shows the result, and R starts a new round on the same map. After a win, T continues to the next map: basic, town, lanes, then basic again.
 - **Sound:** engines and tracks that follow speed, shots, separate tank and wall hits, and explosions. Andy is happy with them for now (2026-12-24).

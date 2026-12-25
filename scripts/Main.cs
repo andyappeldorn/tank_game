@@ -199,7 +199,11 @@ public partial class Main : Node3D
             GetTree().Paused = _isFrozen;
             SetMouseCaptured(!_isFrozen);
         };
-        menu.ControlsChanged += () => PlayerControls.ApplyTo(_player);
+        menu.ControlsChanged += () =>
+        {
+            PlayerControls.ApplyTo(_player);
+            _hud.ShowKeys();
+        };
         menu.RestartRequested += Restart;
         menu.MainMenuRequested += () => GetTree().ChangeSceneToFile(MainMenuPath);
     }
