@@ -31,13 +31,13 @@ In `main`, checked by `game-tester`, and waiting for Andy's playtest:
 1. Vertical aim with limited shells and ammunition pickups.
 2. The enemy sight cone with the lost-sight timer and the 0.2 s delay before an enemy fires when the player comes back into sight.
 3. The main menu, the pause menu and the Controls page.
-4. The three player tanks. Full rounds with Scout and Heavy are still being checked.
+4. The three player tanks.
 
 **Direction (Andy, 2026-12-24):** the current balance, including the enemy starts on `basic.txt`, is fine for now. Once the gameplay works, Andy will take the game in a new direction, not yet described. Until then: finish the approved work, fix bugs, do no difficulty tuning, and start neither M7 nor other large features.
 
 **Pause on new features (Andy, 2026-12-24):** nothing new starts until Andy says so. Only bugs are fixed. Everything finished is merged into `main` for other developers. Test icons for power-ups are in `main` behind a switch in the admin panel, off by default. Working power-ups (speed, shield, power, fire rate and repair) are on the branch `power-up-effects`, behind the same switch, and wait for a playtest and Andy's decision. See `docs/powerups.md`.
 
-**Known issue:** the hull's corners can overlap a wall by up to 0.2 m, and a shell can visibly graze a corner without hitting it, because the collision shapes are simpler than the visible ones. Decide after the playtest whether it matters.
+**Known issue:** the hull's corners can overlap a wall by up to 0.22 m (Heavy 0.34 m, Scout 0.09 m), and a shell can visibly graze a corner without hitting it, because the collision shapes are simpler than the visible ones. Decide after the playtest whether it matters.
 
 **Known bug, to fix after the pause:** with a player who stands still, an enemy can stop behind another one and not fire again (`fix-enemy-queueing`). Another enemy always keeps firing, so a round does not get stuck.
 
