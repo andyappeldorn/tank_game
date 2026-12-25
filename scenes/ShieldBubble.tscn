@@ -1,0 +1,17 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/ShieldBubble.cs" id="1"]
+[ext_resource type="Material" path="res://art/shield.tres" id="2"]
+
+[sub_resource type="SphereMesh" id="sphere"]
+material = ExtResource("2")
+radius = 1.0
+height = 2.0
+radial_segments = 40
+rings = 20
+
+[node name="ShieldBubble" type="MeshInstance3D"]
+visible = false
+cast_shadow = 0
+mesh = SubResource("sphere")
+script = ExtResource("1")

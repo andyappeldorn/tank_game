@@ -162,6 +162,9 @@ public partial class EnemyTank : Tank
         var bar = GetNode<HealthBar>("HealthBar");
         bar.Display(CurrentHitPoints, HitPoints);
         Damaged += () => bar.Display(CurrentHitPoints, HitPoints);
+        Repaired += () => bar.Display(CurrentHitPoints, HitPoints);
+        var icons = bar.GetNode<EffectIcons>("EffectIcons");
+        PowerUpsChanged += () => icons.Display(PowerUps.Kinds);
         _pause = RandomBetween(PatrolLeastPauseSeconds, PatrolMostPauseSeconds);
     }
 
