@@ -59,6 +59,35 @@ public class MapParserTests
     }
 
     [Theory]
+    [InlineData("P.E\nE..", 2)] // without the line, all starts
+    [InlineData("enemies: 1\nP.E\nE..", 1)]
+    [InlineData("Enemies:2 \r\nP.E\r\nE..\r\n", 2)]
+    [InlineData("enemies: 0\nP.E\nE..", 0)]
+    public void ReadsTheNormalNumberOfEnemies(string text, int expected)
+    {
+        MapData map = MapParser.Parse(text);
+
+        Assert.Equal(expected, map.NormalEnemies);
+        Assert.Equal((3, 2), (map.Width, map.Height));
+        Assert.Equal([(2, 0), (0, 1)], map.Enemies);
+    }
+
+    [Theory]
+    [InlineData("enemies: 3\nP.E\nE..", "Row 1 asks for 3 enemies, but the map has 2 enemy starts")]
+    [InlineData("enemies: two\nP.E", "'two' at row 1, column 9 is not a number of enemies")]
+    [InlineData("enemies: -1\nP.E", "'-1' at row 1")]
+    [InlineData("enemies:\nP.E", "'' at row 1")]
+    [InlineData("enemies: 1", "empty")]
+    [InlineData("P.E\nenemies: 1", "Row 2 has 10 cells; expected 3")]
+    [InlineData("enemies: 1\nP.E\n.?.", "Unknown symbol '?' at row 3, column 2")]
+    [InlineData("enemies: 1\nP.E\n..", "Row 3 has 2 cells; expected 3")]
+    public void RejectsAWrongNumberOfEnemies(string text, string expectedMessage)
+    {
+        var error = Assert.Throws<FormatException>(() => MapParser.Parse(text));
+        Assert.Contains(expectedMessage, error.Message);
+    }
+
+    [Theory]
     [InlineData(0, 0, true)] // player
     [InlineData(1, 0, true)] // enemy
     [InlineData(2, 0, true)] // target

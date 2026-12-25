@@ -9,7 +9,10 @@ namespace TankGame;
 /// <summary>Loads the map, places the player, enemies and targets, spawns shells, runs the player's view and ends the round.</summary>
 public partial class Main : Node3D
 {
-    [Export(PropertyHint.File, "*.txt")] public string MapPath { get; set; } = "res://maps/basic.txt";
+    /// <summary>The shells in the air that enemies fired.</summary>
+    private const string EnemyShells = "enemy_shells";
+
+    [Export(PropertyHint.File, "*.txt")] public string MapPath { get; set; } = MapOrder.First;
     [Export] public PackedScene ShellScene { get; set; } = null!;
     [Export] public PackedScene TargetScene { get; set; } = null!;
 
@@ -22,6 +25,12 @@ public partial class Main : Node3D
     /// <summary>How long the game runs on after the last tank is destroyed, so that the explosion can be seen.</summary>
     [Export] public float EndPauseSeconds { get; set; } = 1f;
 
+    /// <summary>The map that the player has moved on to. Static, because a new round reloads the scene. Never saved.</summary>
+    private static string? _reachedMap;
+
+    /// <summary>The map of this round.</summary>
+    private string _playedMap = "";
+
     private PlayerTank _player = null!;
     private ChaseCamera _camera = null!;
     private SoundEffects _sounds = null!;
@@ -31,6 +40,15 @@ public partial class Main : Node3D
 
     /// <summary>The enemies of this round, with the values that the test settings replace.</summary>
     private readonly List<(EnemyTank Tank, float SightRange, bool HoldFire)> _enemies = [];
+
+    /// <summary>What each enemy of this round was made from, so that a reset can make it again.</summary>
+    private readonly List<EnemyStart> _starts = [];
+
+    /// <summary>The player, then the enemies. The enemies share this list.</summary>
+    private readonly List<Tank> _tanks = [];
+
+    private MapBuilder _builder = null!;
+    private PathGrid _paths = null!;
 
     /// <summary>The result is shown and the game stays paused until the next round.</summary>
     private bool _isFrozen;
@@ -47,31 +65,31 @@ public partial class Main : Node3D
         _camera = GetNode<ChaseCamera>("ChaseCamera");
         _sounds = GetNode<SoundEffects>("SoundEffects");
         _hud = GetNode<Hud>("Hud");
-        var builder = GetNode<MapBuilder>("Map");
+        _builder = GetNode<MapBuilder>("Map");
 
         ConnectAdminPanel();
 
-        string mapPath = AdminPanel.Settings.MapPath ?? MapPath;
-        if (!Godot.FileAccess.FileExists(mapPath))
+        _playedMap = AdminPanel.Settings.MapPath ?? _reachedMap ?? MapPath;
+        if (!Godot.FileAccess.FileExists(_playedMap))
         {
-            GD.PushError($"Map not found: {mapPath}");
+            GD.PushError($"Map not found: {_playedMap}");
             return;
         }
 
-        MapData map = MapParser.Parse(Godot.FileAccess.GetFileAsString(mapPath));
-        builder.Build(map);
+        MapData map = MapParser.Parse(Godot.FileAccess.GetFileAsString(_playedMap));
+        _builder.Build(map);
 
-        _player.GlobalPosition = builder.ToGlobal(
-            builder.CellCenter(map, map.PlayerColumn, map.PlayerRow));
+        _player.GlobalPosition = _builder.ToGlobal(
+            _builder.CellCenter(map, map.PlayerColumn, map.PlayerRow));
         _player.ResetPhysicsInterpolation();
         foreach ((int column, int row) in map.Targets)
         {
             var target = TargetScene.Instantiate<Target>();
-            target.Position = builder.CellCenter(map, column, row);
-            builder.AddChild(target);
+            target.Position = _builder.CellCenter(map, column, row);
+            _builder.AddChild(target);
         }
 
-        StartRound(SpawnEnemies(builder, map));
+        StartRound(SpawnEnemies(map));
         ApplySettings();
         _player.Fired += (pivot, muzzle) => SpawnShell(_player, pivot, muzzle);
         _player.Destroyed += () => _sounds.PlayExplosion(_player.GlobalPosition);
@@ -121,7 +139,7 @@ public partial class Main : Node3D
     private void ConnectAdminPanel()
     {
         var panel = GetNode<AdminPanel>("AdminPanel");
-        panel.NormalMap = MapPath;
+        panel.NormalMap = _reachedMap ?? MapPath;
         panel.IsPointerFree = () => !_player.GunEnabled;
         panel.PointerModeStarted += () =>
         {
@@ -137,6 +155,8 @@ public partial class Main : Node3D
         };
         panel.SettingsChanged += ApplySettings;
         panel.NewRoundRequested += Restart;
+        panel.CanResetEnemies = CanResetEnemies;
+        panel.EnemiesResetRequested += ResetEnemies;
     }
 
     /// <summary>Applies the settings that work on a running round. The map and the number of enemies are read when it starts.</summary>
@@ -161,6 +181,7 @@ public partial class Main : Node3D
             EndRoundIfDecided();
         };
         _hud.RestartRequested += Restart;
+        _hud.NextMapRequested += StartNextMap;
 
         _hud.ShowHitPoints(_player.CurrentHitPoints, _player.HitPoints);
         if (enemies > 0)
@@ -195,19 +216,27 @@ public partial class Main : Node3D
         timer.Start(EndPauseSeconds);
     }
 
-    /// <summary>Freezes the game and shows the result. The HUD keeps running and waits for the restart key.</summary>
+    /// <summary>Freezes the game and shows the result. The HUD keeps running and waits for a key to go on.</summary>
     private void EndRound()
     {
         _isFrozen = true;
-        _hud.ShowResult(_round.State);
+        _hud.ShowResult(_round.State, MapOrder.IsLast(_playedMap));
         SetMouseCaptured(false);
         GetTree().Paused = true;
     }
 
     private void Restart() => GetTree().ReloadCurrentScene();
 
+    private void StartNextMap()
+    {
+        _reachedMap = MapOrder.Next(_playedMap);
+        // A map chosen in the admin panel would win over the next one.
+        AdminPanel.Settings.MapPath = null;
+        Restart();
+    }
+
     /// <summary>Returns how many enemies it placed.</summary>
-    private int SpawnEnemies(MapBuilder builder, MapData map)
+    private int SpawnEnemies(MapData map)
     {
         PackedScene[] types = [.. EnemyScenes];
         if (types.Length == 0)
@@ -217,34 +246,102 @@ public partial class Main : Node3D
 
         var random = EnemySeed == 0 ? new Random() : new Random(EnemySeed);
         random.Shuffle(types);
-        var paths = new PathGrid(map, builder.CellSize);
-        var tanks = new List<Tank> { _player };
-        Vector3 start = builder.CellCenter(map, map.PlayerColumn, map.PlayerRow);
-        int count = AdminPanel.Settings.EnemiesToPlace(map.Enemies.Count);
-        foreach ((int index, (int column, int row)) in map.Enemies.Take(count).Index())
+        _paths = new PathGrid(map, _builder.CellSize);
+        Vector3 start = _builder.CellCenter(map, map.PlayerColumn, map.PlayerRow);
+        int count = AdminPanel.Settings.EnemiesToPlace(map.NormalEnemies, map.Enemies.Count);
+        foreach ((int index, (int column, int row)) in SpawnRules.ChooseStarts(map.Enemies, count, random).Index())
         {
-            var enemy = types[index % types.Length].Instantiate<EnemyTank>();
-            Vector3 toPlayer = start - builder.CellCenter(map, column, row);
-            enemy.Position = builder.CellCenter(map, column, row);
-            enemy.Rotation = new Vector3(0f, Mathf.Atan2(-toPlayer.X, -toPlayer.Z), 0f);
+            Vector3 position = _builder.CellCenter(map, column, row);
+            Vector3 toPlayer = start - position;
+            var rotation = new Vector3(0f, Mathf.Atan2(-toPlayer.X, -toPlayer.Z), 0f);
+            _starts.Add(new EnemyStart(types[index % types.Length], position, rotation, random.Next()));
+        }
+
+        PlaceEnemies();
+        return count;
+    }
+
+    /// <summary>Makes new enemies from the starts of this round.</summary>
+    private void PlaceEnemies()
+    {
+        _enemies.Clear();
+        _tanks.Clear();
+        _tanks.Add(_player);
+        foreach (EnemyStart start in _starts)
+        {
+            var enemy = start.Scene.Instantiate<EnemyTank>();
+            enemy.Position = start.Position;
+            enemy.Rotation = start.Rotation;
             enemy.Fired += (pivot, muzzle) => SpawnShell(enemy, pivot, muzzle);
             enemy.Destroyed += () => _sounds.PlayExplosion(enemy.GlobalPosition);
             enemy.Destroyed += OnEnemyDestroyed;
-            enemy.Prepare(paths, tanks, random.Next());
-            tanks.Add(enemy);
+            enemy.Prepare(_paths, _tanks, start.Seed);
             _enemies.Add((enemy, enemy.SightRange, enemy.HoldFire));
-            builder.AddChild(enemy);
+            _builder.AddChild(enemy);
+            MoveToFreeCell(enemy);
+            _tanks.Add(enemy);
+        }
+    }
+
+    /// <summary>Moves a new enemy to the nearest free cell if another tank is in the way at its start.</summary>
+    private void MoveToFreeCell(EnemyTank enemy)
+    {
+        MapData map = _paths.Map;
+        (int Column, int Row) own = _builder.CellAt(map, enemy.Position);
+        HashSet<(int Column, int Row)> taken = _paths.CellsWithin([.. _tanks.Select(tank => new Circle(
+            new System.Numerics.Vector2(tank.GlobalPosition.X, tank.GlobalPosition.Z), enemy.Radius + tank.Radius))]);
+        if (!taken.Contains(own))
+        {
+            return;
         }
 
-        return count;
+        taken.UnionWith(_starts.Select(start => _builder.CellAt(map, start.Position)));
+        (int column, int row) = SearchRules.NearestFree(map, own, taken);
+        enemy.Position = _builder.CellCenter(map, column, row);
+        enemy.ResetPhysicsInterpolation();
+    }
+
+    /// <summary>Not once the round is decided, because the result is final.</summary>
+    private bool CanResetEnemies() => !_ending && _starts.Count > 0;
+
+    /// <summary>Puts all enemies of this round back as they started and counts them again. The player is left as it is.</summary>
+    private void ResetEnemies()
+    {
+        if (!CanResetEnemies())
+        {
+            return;
+        }
+
+        foreach (Node old in GetTree().GetNodesInGroup(EnemyShells).Concat(_enemies.Select(enemy => enemy.Tank)))
+        {
+            old.GetParent().RemoveChild(old);
+            old.QueueFree();
+        }
+
+        PlaceEnemies();
+        ApplySettings();
+        _round = new Round(_starts.Count);
+        _hud.ShowEnemiesLeft(_round.EnemiesLeft);
+        foreach ((EnemyTank enemy, _, _) in _enemies)
+        {
+            // The bar follows its tank in _Process, which does not run while the panel pauses the game.
+            enemy.GetNode<HealthBar>("HealthBar")._Process(0d);
+        }
     }
 
     private void SpawnShell(Tank shooter, Vector3 pivot, Vector3 muzzle)
     {
         var shell = ShellScene.Instantiate<Shell>();
         shell.Struck += _sounds.PlayImpact;
+        if (shooter.Team == Team.Enemy)
+        {
+            shell.AddToGroup(EnemyShells);
+        }
+
         AddChild(shell);
         shell.Launch(pivot, muzzle, shooter);
         _sounds.PlayShot(muzzle);
     }
+
+    private sealed record EnemyStart(PackedScene Scene, Vector3 Position, Vector3 Rotation, int Seed);
 }

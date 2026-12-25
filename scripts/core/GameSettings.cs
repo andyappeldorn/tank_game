@@ -22,6 +22,6 @@ public sealed record GameSettings
 
     public bool IsNormal => this == Normal;
 
-    /// <summary>How many enemies to place on a map with this many enemy starts: all by default, and never more.</summary>
-    public int EnemiesToPlace(int starts) => Math.Clamp(Enemies ?? starts, 0, starts);
+    /// <summary>How many enemies to place on a map: its normal number by default, and never more than it has starts.</summary>
+    public int EnemiesToPlace(int normal, int starts) => Math.Clamp(Enemies ?? normal, 0, starts);
 }

@@ -29,16 +29,17 @@ public class GameSettingsTests
     }
 
     [Theory]
-    [InlineData(null, 3, 3)]
-    [InlineData(null, 0, 0)]
-    [InlineData(0, 3, 0)]
-    [InlineData(1, 3, 1)]
-    [InlineData(3, 3, 3)]
-    [InlineData(4, 3, 3)]
-    [InlineData(2, 0, 0)]
-    [InlineData(-1, 3, 0)]
-    public void PlaceAllEnemiesByDefaultAndNoMoreThanFit(int? requested, int starts, int placed)
+    [InlineData(null, 3, 5, 3)]
+    [InlineData(null, 5, 5, 5)]
+    [InlineData(null, 0, 0, 0)]
+    [InlineData(0, 3, 5, 0)]
+    [InlineData(1, 3, 5, 1)]
+    [InlineData(5, 3, 5, 5)]
+    [InlineData(6, 3, 5, 5)]
+    [InlineData(2, 0, 0, 0)]
+    [InlineData(-1, 3, 5, 0)]
+    public void PlaceTheNormalNumberByDefaultAndNoMoreThanFit(int? requested, int normal, int starts, int placed)
     {
-        Assert.Equal(placed, new GameSettings { Enemies = requested }.EnemiesToPlace(starts));
+        Assert.Equal(placed, new GameSettings { Enemies = requested }.EnemiesToPlace(normal, starts));
     }
 }

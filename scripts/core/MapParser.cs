@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 
 namespace TankGame.Core;
 
@@ -9,13 +10,17 @@ public enum Cell
     Wall,
 }
 
-/// <summary>A parsed map. Cells are indexed [column, row], with row 0 at the top of the file.</summary>
+/// <summary>
+/// A parsed map. Cells are indexed [column, row], with row 0 at the top of the grid. Enemies lists every
+/// enemy start, and NormalEnemies is how many of them a normal round uses.
+/// </summary>
 public sealed record MapData(
     Cell[,] Cells,
     int PlayerColumn,
     int PlayerRow,
     IReadOnlyList<(int Column, int Row)> Targets,
-    IReadOnlyList<(int Column, int Row)> Enemies)
+    IReadOnlyList<(int Column, int Row)> Enemies,
+    int NormalEnemies)
 {
     public int Width => Cells.GetLength(0);
     public int Height => Cells.GetLength(1);
@@ -39,13 +44,27 @@ public sealed record MapData(
         (int)MathF.Floor(z / cellSize + Height / 2f));
 }
 
-/// <summary>Turns map text into a grid. '#' is a wall, '.' is ground, 'P' is the player start, 'E' is an enemy start, 'T' is a target.</summary>
+/// <summary>
+/// Turns map text into a grid. '#' is a wall, '.' is ground, 'P' is the player start, 'E' is an enemy start, 'T' is a target.
+/// An optional first line such as "enemies: 3" gives the normal number of enemies. Without it, every enemy start is used.
+/// Error messages count that line as row 1, so that they match an editor.
+/// </summary>
 public static class MapParser
 {
+    private const string EnemiesLabel = "enemies:";
+
     public static MapData Parse(string text)
     {
         string[] rows = text.ReplaceLineEndings("\n").TrimEnd('\n').Split('\n');
-        int width = rows[0].Length;
+        int? normalEnemies = ReadNormalEnemies(rows[0]);
+        int firstRow = 1;
+        if (normalEnemies is not null)
+        {
+            rows = rows[1..];
+            firstRow = 2;
+        }
+
+        int width = rows.Length == 0 ? 0 : rows[0].Length;
         if (width == 0)
         {
             throw new FormatException("The map is empty or its first row is blank.");
@@ -61,7 +80,7 @@ public static class MapParser
             if (rows[row].Length != width)
             {
                 throw new FormatException(
-                    $"Row {row + 1} has {rows[row].Length} cells; expected {width}.");
+                    $"Row {row + firstRow} has {rows[row].Length} cells; expected {width}.");
             }
 
             for (int column = 0; column < width; column++)
@@ -85,10 +104,10 @@ public static class MapParser
                         break;
                     case 'P':
                         throw new FormatException(
-                            $"Second player start at row {row + 1}, column {column + 1}.");
+                            $"Second player start at row {row + firstRow}, column {column + 1}.");
                     default:
                         throw new FormatException(
-                            $"Unknown symbol '{symbol}' at row {row + 1}, column {column + 1}.");
+                            $"Unknown symbol '{symbol}' at row {row + firstRow}, column {column + 1}.");
                 }
             }
         }
@@ -98,6 +117,26 @@ public static class MapParser
             throw new FormatException("The map has no player start 'P'.");
         }
 
-        return new MapData(cells, start.Column, start.Row, targets, enemies);
+        if (normalEnemies > enemies.Count)
+        {
+            throw new FormatException(
+                $"Row 1 asks for {normalEnemies} enemies, but the map has {enemies.Count} enemy starts 'E'.");
+        }
+
+        return new MapData(cells, start.Column, start.Row, targets, enemies, normalEnemies ?? enemies.Count);
+    }
+
+    /// <summary>Null when the line is not the one with the number of enemies.</summary>
+    private static int? ReadNormalEnemies(string line)
+    {
+        if (!line.StartsWith(EnemiesLabel, StringComparison.OrdinalIgnoreCase))
+        {
+            return null;
+        }
+
+        string number = line[EnemiesLabel.Length..].Trim();
+        return int.TryParse(number, NumberStyles.None, CultureInfo.InvariantCulture, out int enemies)
+            ? enemies
+            : throw new FormatException($"'{number}' at row 1, column {EnemiesLabel.Length + 1} is not a number of enemies.");
     }
 }
