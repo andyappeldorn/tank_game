@@ -13,6 +13,8 @@ public partial class Main : Node3D
     private const string EnemyShells = "enemy_shells";
 
     [Export(PropertyHint.File, "*.txt")] public string MapPath { get; set; } = MapOrder.First;
+
+    /// <summary>The shell that enemies fire. The player chooses one of its own.</summary>
     [Export] public PackedScene ShellScene { get; set; } = null!;
     [Export] public PackedScene TargetScene { get; set; } = null!;
 
@@ -81,6 +83,8 @@ public partial class Main : Node3D
         MapData map = MapParser.Parse(Godot.FileAccess.GetFileAsString(_playedMap));
         _builder.Build(map);
 
+        // Physics moves the tank on the next tick, and until then sees it where the scene has it: far below the
+        // map, so that it cannot take a pickup there.
         _player.GlobalPosition = _builder.ToGlobal(
             _builder.CellCenter(map, map.PlayerColumn, map.PlayerRow));
         _player.ResetPhysicsInterpolation();
@@ -93,7 +97,8 @@ public partial class Main : Node3D
 
         StartRound(SpawnEnemies(map));
         ApplySettings();
-        _player.Fired += (pivot, muzzle) => SpawnShell(_player, pivot, muzzle);
+        GetNode<PickupSpawner>("Pickups").Begin(_builder, map, _player);
+        _player.Fired += (pivot, muzzle) => SpawnShell(_player.LoadedShell.Scene, _player, pivot, muzzle);
         _player.Destroyed += () => _sounds.PlayExplosion(_player.GlobalPosition);
         SetMouseCaptured(true);
     }
@@ -208,6 +213,12 @@ public partial class Main : Node3D
         _hud.RestartRequested += Restart;
         _hud.NextMapRequested += StartNextMap;
 
+        void ShowShells() => _hud.ShowShells(
+            _player.ShellTypes.Select((type, index) => (type.DisplayName, _player.ShellsLeft(index))), _player.LoadedShellIndex);
+        _player.ShellSelected += ShowShells;
+        _player.ShellAmountsChanged += ShowShells;
+        ShowShells();
+
         _hud.ShowHitPoints(_player.CurrentHitPoints, _player.HitPoints);
         if (enemies > 0)
         {
@@ -297,7 +308,7 @@ public partial class Main : Node3D
             var enemy = start.Scene.Instantiate<EnemyTank>();
             enemy.Position = start.Position;
             enemy.Rotation = start.Rotation;
-            enemy.Fired += (pivot, muzzle) => SpawnShell(enemy, pivot, muzzle);
+            enemy.Fired += (pivot, muzzle) => SpawnShell(ShellScene, enemy, pivot, muzzle);
             enemy.Destroyed += () => _sounds.PlayExplosion(enemy.GlobalPosition);
             enemy.Destroyed += OnEnemyDestroyed;
             enemy.Prepare(_paths, _tanks, start.Seed);
@@ -354,9 +365,9 @@ public partial class Main : Node3D
         }
     }
 
-    private void SpawnShell(Tank shooter, Vector3 pivot, Vector3 muzzle)
+    private void SpawnShell(PackedScene scene, Tank shooter, Vector3 pivot, Vector3 muzzle)
     {
-        var shell = ShellScene.Instantiate<Shell>();
+        var shell = scene.Instantiate<Shell>();
         shell.Struck += _sounds.PlayImpact;
         if (shooter.Team == Team.Enemy)
         {

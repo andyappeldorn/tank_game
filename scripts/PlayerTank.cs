@@ -1,14 +1,44 @@
+using System.Linq;
 using Godot;
+using TankGame.Core;
 
 namespace TankGame;
 
-/// <summary>The player's tank: driven with the keyboard, aimed and fired with the mouse.</summary>
+/// <summary>The player's tank: driven with the keyboard, aimed and fired with the mouse or the keyboard.</summary>
 public partial class PlayerTank : Tank
 {
+    /// <summary>The keys for <see cref="ShellTypes"/>, in the same order.</summary>
+    private static readonly StringName[] ShellActions = ["shell_1", "shell_2", "shell_3"];
+
+    /// <summary>Emitted when the player loads another type of shell. See <see cref="LoadedShell"/>.</summary>
+    [Signal] public delegate void ShellSelectedEventHandler();
+
+    /// <summary>Emitted when shells were fired or added. See <see cref="ShellsLeft"/>.</summary>
+    [Signal] public delegate void ShellAmountsChangedEventHandler();
+
     [Export] public float MouseDegreesPerPixel { get; set; } = 0.1f;
 
     /// <summary>How fast the aim keys turn the turret, in degrees per second.</summary>
     [Export] public float AimKeyDegreesPerSecond { get; set; } = 90f;
+
+    /// <summary>Slower than sideways, so that a sideways sweep hardly changes the range.</summary>
+    [Export] public float MouseVerticalDegreesPerPixel { get; set; } = 0.05f;
+
+    /// <summary>Limits of the gun. Zero is level.</summary>
+    [Export] public float LowestGunDegrees { get; set; } = -10f;
+    [Export] public float HighestGunDegrees { get; set; } = 12f;
+
+    /// <summary>The shells to choose from, strongest first. Their reload times replace <see cref="Tank.ReloadSeconds"/>.</summary>
+    [Export] public Godot.Collections.Array<ShellType> ShellTypes { get; set; } = [];
+
+    /// <summary>The type loaded at the start of a round, counted from zero.</summary>
+    [Export] public int StartShellIndex { get; set; } = 1;
+
+    public int LoadedShellIndex => _shell.Index;
+    public ShellType LoadedShell => ShellTypes[_shell.Index];
+
+    /// <summary>How many shells of a type are left. The index is the one in <see cref="ShellTypes"/>.</summary>
+    public int ShellsLeft(int typeIndex) => _ammunition.Left(typeIndex);
 
     /// <summary>Whether the mouse aims and fires. Off while the cursor is released.</summary>
     public bool GunEnabled
@@ -30,6 +60,23 @@ public partial class PlayerTank : Tank
 
     private bool _triggerHeld;
     private bool _clicked;
+    private Selection _shell = null!;
+    private Ammunition _ammunition = null!;
+
+    public override void _Ready()
+    {
+        base._Ready();
+        _shell = new Selection(ShellTypes.Count, StartShellIndex);
+        _ammunition = new Ammunition(ShellTypes.Select(type => type.StartAmount));
+        ReloadSeconds = LoadedShell.ReloadSeconds;
+    }
+
+    /// <summary>Gives the player more shells of a type. The index is the one in <see cref="ShellTypes"/>.</summary>
+    public void AddShells(int typeIndex, int amount)
+    {
+        _ammunition.Add(typeIndex, amount);
+        EmitSignal(SignalName.ShellAmountsChanged);
+    }
 
     public override void _UnhandledInput(InputEvent @event)
     {
@@ -42,12 +89,21 @@ public partial class PlayerTank : Tank
         {
             float turn = Mathf.DegToRad(motion.ScreenRelative.X * MouseDegreesPerPixel);
             AimYaw = Mathf.Wrap(AimYaw - turn, -Mathf.Pi, Mathf.Pi);
+
+            float raise = Mathf.DegToRad(-motion.ScreenRelative.Y * MouseVerticalDegreesPerPixel);
+            AimPitch = Mathf.Clamp(
+                AimPitch + raise, Mathf.DegToRad(LowestGunDegrees), Mathf.DegToRad(HighestGunDegrees));
         }
         else if (@event.IsActionPressed("fire"))
         {
-            // Remembered until the next tick, so a click shorter than a tick still fires.
-            _clicked = true;
+            // Remembered until the next tick, so a click shorter than a tick still fires. A click on an
+            // empty type is not, because the player may load another type before the tick.
+            _clicked = ShellsLeft(LoadedShellIndex) > 0;
             _triggerHeld = true;
+        }
+        else
+        {
+            SelectShell(@event);
         }
     }
 
@@ -66,9 +122,30 @@ public partial class PlayerTank : Tank
         _triggerHeld &= GunEnabled && Input.IsActionPressed("fire");
         if (_triggerHeld || _clicked)
         {
-            TryFire();
+            FireLoadedShell();
         }
 
         _clicked = false;
+    }
+
+    private void FireLoadedShell()
+    {
+        // Asked first, because an empty gun must not start a reload.
+        if (ShellsLeft(LoadedShellIndex) > 0 && TryFire())
+        {
+            _ammunition.TryUse(LoadedShellIndex);
+            EmitSignal(SignalName.ShellAmountsChanged);
+        }
+    }
+
+    /// <summary>Changes the next shot. A reload already under way keeps its length.</summary>
+    private void SelectShell(InputEvent @event)
+    {
+        int index = System.Array.FindIndex(ShellActions, action => @event.IsActionPressed(action));
+        if (_shell.Select(index))
+        {
+            ReloadSeconds = LoadedShell.ReloadSeconds;
+            EmitSignal(SignalName.ShellSelected);
+        }
     }
 }

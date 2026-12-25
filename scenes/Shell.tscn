@@ -13,6 +13,7 @@ height = 0.28
 
 [node name="Shell" type="Node3D"]
 script = ExtResource("1")
+Gravity = 4.0
 
 [node name="Mesh" type="MeshInstance3D" parent="."]
 mesh = SubResource("mesh")
