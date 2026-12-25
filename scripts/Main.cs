@@ -277,7 +277,7 @@ public partial class Main : Node3D
     private void ApplySettings()
     {
         GameSettings settings = AdminPanel.Settings;
-        if (_survival is not null && !settings.IsNormal)
+        if (_survival is not null && !(settings with { Enemies = null }).IsNormal) // that one is for elimination
         {
             _survival.Run.WasTested = true;
         }

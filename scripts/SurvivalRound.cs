@@ -28,8 +28,7 @@ public partial class SurvivalRound : Node
     /// <summary>The run that this map belongs to. It stays here after it has ended.</summary>
     public SurvivalRun Run { get; private set; } = null!;
 
-    /// <summary>How many enemies this map has. The test settings win over the level.</summary>
-    public int EnemiesAtOnce => AdminPanel.Settings.Enemies ?? Run.EnemiesAtOnce;
+    public int EnemiesAtOnce => Run.EnemiesAtOnce;
 
     private MapBuilder _builder = null!;
     private MapData _map = null!;

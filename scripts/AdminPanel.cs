@@ -147,7 +147,7 @@ public partial class AdminPanel : CanvasLayer
             () => Settings.PlayerInvulnerable, on => Settings.PlayerInvulnerable = on);
 
         var nextRound = GetNode<Container>("%NextRound");
-        AddSlider(nextRound, "Number of enemies", 0f, () => EnemyCounts.Starts,
+        AddSlider(nextRound, "Enemies (elimination)", 0f, () => EnemyCounts.Starts,
             () => EnemiesToPlace,
             value => Settings.Enemies = value == EnemyCounts.Normal ? null : (int)value,
             value => $"{value} of {EnemyCounts.Starts}");
