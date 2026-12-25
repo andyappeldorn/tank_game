@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Numerics;
 
 namespace TankGame.Core;
 
@@ -69,6 +70,33 @@ public static class SearchRules
         }
 
         return cell;
+    }
+
+    /// <summary>The cell of a point, or the nearest open one when that cell is not passable. X and Y stand for the world's X and Z.</summary>
+    public static (int Column, int Row) NearestOpen(MapData map, float cellSize, Vector2 point)
+    {
+        (int Column, int Row) nearest = map.CellAt(point.X, point.Y, cellSize);
+        if (map.IsPassable(nearest.Column, nearest.Row))
+        {
+            return nearest;
+        }
+
+        float nearestSquared = float.PositiveInfinity;
+        for (int row = 0; row < map.Height; row++)
+        {
+            for (int column = 0; column < map.Width; column++)
+            {
+                (float x, float z) = map.CenterOf(column, row, cellSize);
+                float distanceSquared = Vector2.DistanceSquared(point, new Vector2(x, z));
+                if (map.IsPassable(column, row) && distanceSquared < nearestSquared)
+                {
+                    nearest = (column, row);
+                    nearestSquared = distanceSquared;
+                }
+            }
+        }
+
+        return nearest;
     }
 
     /// <summary>The cells within the given number of steps that are not occupied, nearest first. The start always counts.</summary>

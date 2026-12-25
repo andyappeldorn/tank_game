@@ -38,7 +38,7 @@ public static class SpawnRules
         (int Column, int Row)? farthest = null;
         float farthestDistance = 0f;
         foreach ((int Column, int Row) cell in SearchRules.ReachableFrom(
-            map, map.CellAt(player.X, player.Y, cellSize), map.Targets.ToHashSet(), int.MaxValue))
+            map, SearchRules.NearestOpen(map, cellSize, player), map.Targets.ToHashSet(), int.MaxValue))
         {
             Vector2 place = CenterOf(cell);
             if (tanks.Any(tank => Vector2.Distance(tank.Center, place) < tank.Radius))

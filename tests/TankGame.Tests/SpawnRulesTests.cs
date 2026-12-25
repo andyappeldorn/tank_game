@@ -56,6 +56,17 @@ public class SpawnRulesTests
             [new Circle(player, 1.8f), .. tanks.Select(tank => new Circle(Center(data, tank), 1.8f))], new Random(seed));
     }
 
+    [Fact]
+    public void StartsFromTheNearestOpenCellWhenThePlayerIsOnABlockedOne()
+    {
+        MapData map = MapParser.Parse("P.......\n.YYYYY..\n.YYYYY..\n.YYYYY..\n........");
+        for (int seed = 0; seed < 20; seed++)
+        {
+            (int column, int row) = SpawnRules.ChoosePlace(map, CellSize, Center(map, (3, 2)), 5f, [], new Random(seed))!.Value;
+            Assert.True(map.IsPassable(column, row));
+        }
+    }
+
     /// <summary>All places that come up over many seeds, in order.</summary>
     private static (int Column, int Row)[] Places(
         string map, float leastDistance, params (int Column, int Row)[] tanks) =>

@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using Godot;
 using TankGame.Core;
@@ -81,16 +82,41 @@ public sealed class PathGrid
     }
 
     /// <summary>
+    /// The cell to plan from: the tank's own, or the one it leaves to when it is on a cell that is not passable.
+    /// Its own as well when there is no way out. See <see cref="WayOut.Choose"/>.
+    /// </summary>
+    public (int Column, int Row) StartOf(
+        Point from, (int Column, int Row)? destination, float radius, IReadOnlyList<Circle> circles, Func<Point, bool> canDrive)
+    {
+        (int Column, int Row) own = CellAt(from);
+        return Map.IsPassable(own.Column, own.Row)
+            ? own
+            : WayOut.Choose(Map, _cellSize, from, radius, CellsWithin(circles), destination, canDrive) ?? own;
+    }
+
+    /// <summary>
     /// The points to drive through from a position to the middle of a cell, or null when walls or the
-    /// circles leave no way there.
+    /// circles leave no way there. From a cell that is not passable, the first point is the middle of an open one.
     /// </summary>
     /// <param name="radius">Radius of the tank that will drive.</param>
+    /// <param name="canDrive">Whether the tank can drive straight to a point. Only asked on a cell that is not passable.</param>
     /// <param name="isMoving">Goes straight on instead of first lining up on the middle of its cell, where walls allow.</param>
     public List<Point>? FindRoute(
-        Point from, (int Column, int Row) destination, float radius, IReadOnlyList<Circle> circles, bool isMoving = false)
+        Point from, (int Column, int Row) destination, float radius, IReadOnlyList<Circle> circles,
+        Func<Point, bool> canDrive, bool isMoving = false)
     {
         (int Column, int Row) start = CellAt(from);
         HashSet<(int Column, int Row)> occupied = CellsWithin(circles);
+        if (!Map.IsPassable(start.Column, start.Row))
+        {
+            // The way to the open cell stays as it is, because a shorter one could lead through what blocks this cell.
+            (int Column, int Row) exit = StartOf(from, destination, radius, circles, canDrive);
+            List<Point>? route = exit == start ? null : FindRoute(
+                CenterOf(exit.Column, exit.Row), exit, destination, occupied, circles, viaStartCenter: true);
+            route?.Insert(0, from);
+            return route;
+        }
+
         if (!occupied.Remove(start))
         {
             return FindRoute(from, start, destination, occupied, circles, viaStartCenter: true, isMoving ? radius + LeastWallGap : null);
@@ -148,11 +174,12 @@ public sealed class PathGrid
     /// <summary>
     /// Where a tank near the start can go to fire at the target, or null. See <see cref="FiringPlaces.Choose"/>.
     /// </summary>
+    /// <param name="start">See <see cref="StartOf"/>.</param>
     /// <param name="circles">The room that all other tanks take up for the middle of this one.</param>
     public (int Column, int Row)? FindFiringPlace(
-        Point from, Point target, IReadOnlyList<Circle> circles, int mostSteps, float range, float radius, float room,
+        (int Column, int Row) start, Point target, IReadOnlyList<Circle> circles, int mostSteps, float range, float radius, float room,
         IReadOnlyList<Circle> tanks, IReadOnlyList<Point> shooters) => FiringPlaces.Choose(
-            Map, _cellSize, CellAt(from), target, CellsWithin(circles), mostSteps, range, radius, room, tanks, shooters);
+            Map, _cellSize, start, target, CellsWithin(circles), mostSteps, range, radius, room, tanks, shooters);
 
     public Point CenterOf(int column, int row)
     {
