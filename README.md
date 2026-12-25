@@ -12,8 +12,8 @@ A 3D tank shooter for Windows PCs, seen from a camera behind your tank. Drive ar
 - Three maps, played in order: basic with 3 enemies, town with 4 and lanes with 5. Enemies are picked at random from five types.
 - Three types of shell that fall as they fly: heavy (4 damage, slowest), standard (2) and light (1, fastest). You start each round with 3, 10 and 20 of them, and pickups on the map add more.
 - Enemies have 2 to 7 hit points, depending on their type. A health bar above each one shows what is left.
-- Enemies patrol the map. When one sees you it chases you, and when it loses you for 2 seconds it searches where it last saw you.
-- Enemies see 6 m in every direction. One that stands still for 3 seconds sees up to 16 m ahead, along its turret. They shoot when they can see you within about 10 m.
+- Enemies patrol the map. When one sees you it chases you, and when it loses you for 5 seconds it searches where it last saw you.
+- Enemies see 10 m in every direction. One that stands still for 1.5 seconds sees up to 24 m ahead, along its turret. One that chases you sees 30 m in every direction. They shoot when they can see you within about 10 m.
 - Brick walls to hide behind.
 - Your hit points, your shells and the number of enemies left are on screen.
 - Sounds for engines, tracks, shots, hits and explosions.

@@ -10,7 +10,8 @@ namespace TankGame;
 /// <summary>
 /// A computer-controlled tank. It patrols the map until it sees the player, chases and fires while it does, and
 /// searches the last known position when it loses the player or is hit. It sees a short way all around, and
-/// farther along its turret the longer it stands still. A chase goes on for a short while without sight.
+/// farther along its turret the longer it stands still. In a chase it sees much farther in
+/// all directions, and goes on for a while without sight.
 /// </summary>
 public partial class EnemyTank : Tank
 {
@@ -54,16 +55,22 @@ public partial class EnemyTank : Tank
     [Export] public float SightRange { get; set; } = NormalSightRange;
 
     /// <summary>How far the tank always sees in all directions, in meters.</summary>
-    [Export] public float ShortSightRange { get; set; } = 6f;
+    [Export] public float ShortSightRange { get; set; } = 10f;
 
     /// <summary>How long the tank must stand still to see as far as it can.</summary>
-    [Export] public float SightExtendSeconds { get; set; } = 3f;
+    [Export] public float SightExtendSeconds { get; set; } = 1.5f;
 
     /// <summary>How long a moving tank takes to lose all of its longer sight. May change at any time.</summary>
     [Export] public float SightShrinkSeconds { get; set; } = 1f;
 
     /// <summary>The full width of the longer sight along the turret.</summary>
-    [Export] public float SightConeDegrees { get; set; } = 30f;
+    [Export] public float SightConeDegrees { get; set; } = 45f;
+
+    /// <summary>
+    /// How far a chasing tank sees in all directions, also while it drives, as a multiple of <see cref="SightRange"/>.
+    /// At least 1, or it could lose a player that it has just seen by driving off.
+    /// </summary>
+    [Export] public float ChaseSightFactor { get; set; } = 1.25f;
 
     /// <summary>A tank at or below this speed counts as standing still, in m/s.</summary>
     [Export] public float StillSpeed { get; set; } = 0.2f;
@@ -81,7 +88,7 @@ public partial class EnemyTank : Tank
     [Export] public float ReactionSeconds { get; set; } = 0.5f;
 
     /// <summary>How long a chase goes on without sight of the player before the tank searches. May change at any time.</summary>
-    [Export] public float ChaseBlindSeconds { get; set; } = 2f;
+    [Export] public float ChaseBlindSeconds { get; set; } = 5f;
 
     /// <summary>
     /// How long a chasing tank must have the player back in sight, without a break, before it fires. May change at any time.
@@ -118,7 +125,7 @@ public partial class EnemyTank : Tank
     /// <summary>How far around the last known position the tank looks, in cells driven.</summary>
     [Export] public int SearchCells { get; set; } = 3;
 
-    public const float NormalSightRange = 16f;
+    public const float NormalSightRange = 24f;
 
     public override Team Team => Team.Enemy;
 
@@ -137,6 +144,9 @@ public partial class EnemyTank : Tank
     private EnemyMind _mind = null!;
     private Gunner _gunner = null!;
     private Sight _sight = null!;
+
+    /// <summary>The sight outside a chase, as set on the scene.</summary>
+    private SightValues _normalSight = null!;
     private Node3D _turret = null!;
     private EnemyState _lastState;
     private float _replan;
@@ -174,7 +184,7 @@ public partial class EnemyTank : Tank
         base._Ready();
         _mind = new EnemyMind(ReactionSeconds, ChaseBlindSeconds, LookAroundSeconds, SearchMostSeconds);
         _gunner = new Gunner(AttackRange, Mathf.DegToRad(AimErrorDegrees), _random);
-        _sight = new Sight(new SightValues
+        _normalSight = new SightValues
         {
             ShortRange = ShortSightRange,
             LongRange = SightRange,
@@ -182,7 +192,8 @@ public partial class EnemyTank : Tank
             ShrinkSeconds = SightShrinkSeconds,
             ConeDegrees = SightConeDegrees,
             StillSpeed = StillSpeed,
-        });
+        };
+        _sight = new Sight(_normalSight);
         _blockedLine = new BlockedLineWatch(BlockedLineSeconds);
         _turret = GetNode<Node3D>("Turret");
         var bar = GetNode<HealthBar>("HealthBar");
@@ -310,10 +321,8 @@ public partial class EnemyTank : Tank
     /// <summary>Uses the speed that the last move really had, so a tank that is waiting or blocked counts as still.</summary>
     private void UpdateSight(float delta)
     {
-        if (_sight.Values.LongRange != SightRange || _sight.Values.ShrinkSeconds != SightShrinkSeconds)
-        {
-            _sight.Values = _sight.Values with { LongRange = SightRange, ShrinkSeconds = SightShrinkSeconds };
-        }
+        SightValues values = _normalSight with { LongRange = SightRange, ShrinkSeconds = SightShrinkSeconds };
+        _sight.Values = State == EnemyState.Chase ? values.InChase(ChaseSightFactor) : values;
 
         _sight.Update(GetRealVelocity().Length(), delta);
     }
