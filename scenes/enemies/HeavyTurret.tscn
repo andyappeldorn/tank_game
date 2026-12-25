@@ -66,30 +66,6 @@ mesh = SubResource("mesh_1")
 position = Vector3(0, -0.023, -0.322)
 mesh = SubResource("mesh_2")
 
-[node name="Mantlet" type="MeshInstance3D" parent="."]
-position = Vector3(0, 0, -0.4945)
-mesh = SubResource("mesh_3")
-
-[node name="BarrelLeft" type="MeshInstance3D" parent="."]
-position = Vector3(-0.1242, 0, -0.8855)
-rotation_degrees = Vector3(-90, 0, 0)
-mesh = SubResource("mesh_4")
-
-[node name="MuzzleBrakeLeft" type="MeshInstance3D" parent="."]
-position = Vector3(-0.1242, 0, -1.311)
-rotation_degrees = Vector3(-90, 0, 0)
-mesh = SubResource("mesh_5")
-
-[node name="BarrelRight" type="MeshInstance3D" parent="."]
-position = Vector3(0.1242, 0, -0.8855)
-rotation_degrees = Vector3(-90, 0, 0)
-mesh = SubResource("mesh_4")
-
-[node name="MuzzleBrakeRight" type="MeshInstance3D" parent="."]
-position = Vector3(0.1242, 0, -1.311)
-rotation_degrees = Vector3(-90, 0, 0)
-mesh = SubResource("mesh_5")
-
 [node name="Bustle" type="MeshInstance3D" parent="."]
 position = Vector3(0, -0.023, 0.575)
 mesh = SubResource("mesh_6")
@@ -102,5 +78,32 @@ mesh = SubResource("mesh_7")
 position = Vector3(0.1449, 0.2702, 0.138)
 mesh = SubResource("mesh_8")
 
-[node name="Muzzle" type="Marker3D" parent="."]
-position = Vector3(0, 0, -1.38)
+[node name="Gun" type="Node3D" parent="."]
+position = Vector3(0, 0, -0.4945)
+
+[node name="Mantlet" type="MeshInstance3D" parent="Gun"]
+position = Vector3(0, 0, 0)
+mesh = SubResource("mesh_3")
+
+[node name="BarrelLeft" type="MeshInstance3D" parent="Gun"]
+position = Vector3(-0.1242, 0, -0.391)
+rotation_degrees = Vector3(-90, 0, 0)
+mesh = SubResource("mesh_4")
+
+[node name="MuzzleBrakeLeft" type="MeshInstance3D" parent="Gun"]
+position = Vector3(-0.1242, 0, -0.8165)
+rotation_degrees = Vector3(-90, 0, 0)
+mesh = SubResource("mesh_5")
+
+[node name="BarrelRight" type="MeshInstance3D" parent="Gun"]
+position = Vector3(0.1242, 0, -0.391)
+rotation_degrees = Vector3(-90, 0, 0)
+mesh = SubResource("mesh_4")
+
+[node name="MuzzleBrakeRight" type="MeshInstance3D" parent="Gun"]
+position = Vector3(0.1242, 0, -0.8165)
+rotation_degrees = Vector3(-90, 0, 0)
+mesh = SubResource("mesh_5")
+
+[node name="Muzzle" type="Marker3D" parent="Gun"]
+position = Vector3(0, 0, -0.8855)

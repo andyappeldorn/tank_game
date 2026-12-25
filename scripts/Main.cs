@@ -62,18 +62,18 @@ public partial class Main : Node3D
         // The pause belongs to the tree, so it outlasts the reload that starts a new round.
         GetTree().Paused = false;
 
+        UseChosenTank();
         _player = GetNode<PlayerTank>("PlayerTank");
         _camera = GetNode<ChaseCamera>("ChaseCamera");
         _sounds = GetNode<SoundEffects>("SoundEffects");
         _hud = GetNode<Hud>("Hud");
         _builder = GetNode<MapBuilder>("Map");
         PlayerControls.ApplyTo(_player);
-        MapPath = BattleChoice.MapPath ?? MapPath;
 
         ConnectAdminPanel();
         ConnectPauseMenu();
 
-        _playedMap = AdminPanel.Settings.MapPath ?? MapPath;
+        _playedMap = AdminPanel.Settings.MapPath ?? BattleChoice.MapPath ?? MapPath;
         if (!Godot.FileAccess.FileExists(_playedMap))
         {
             GD.PushError($"Map not found: {_playedMap}");
@@ -142,7 +142,7 @@ public partial class Main : Node3D
     private void ConnectAdminPanel()
     {
         var panel = GetNode<AdminPanel>("AdminPanel");
-        panel.NormalMap = MapPath;
+        panel.NormalMap = BattleChoice.MapPath ?? MapPath;
         panel.IsPointerFree = () => !_player.GunEnabled;
         panel.PointerModeStarted += () =>
         {
@@ -160,6 +160,28 @@ public partial class Main : Node3D
         panel.NewRoundRequested += Restart;
         panel.CanResetEnemies = CanResetEnemies;
         panel.EnemiesResetRequested += ResetEnemies;
+    }
+
+    /// <summary>Puts the tank from the main menu in the place of the normal one.</summary>
+    private void UseChosenTank()
+    {
+        if (BattleChoice.TankPath is not { } path)
+        {
+            return;
+        }
+
+        Node normal = GetNode("PlayerTank");
+        int place = normal.GetIndex();
+        StringName name = normal.Name;
+        Vector3 position = ((Node3D)normal).Position;
+        RemoveChild(normal);
+        normal.Free();
+
+        var chosen = GD.Load<PackedScene>(path).Instantiate<PlayerTank>();
+        chosen.Name = name;
+        chosen.Position = position;
+        AddChild(chosen);
+        MoveChild(chosen, place);
     }
 
     /// <summary>The menu stands above the admin panel, which must not react or go on with the game meanwhile.</summary>

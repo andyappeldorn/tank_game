@@ -110,7 +110,7 @@ theme_override_font_sizes/font_size = 22
 text = "Press T for the next map"
 horizontal_alignment = 1
 
-[node name="Hint" type="Label" parent="Result/Panel/Lines"]
+[node name="RestartHint" type="Label" parent="Result/Panel/Lines"]
 unique_name_in_owner = true
 theme_override_font_sizes/font_size = 22
 text = "Press R to play again"

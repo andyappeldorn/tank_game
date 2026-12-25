@@ -6,7 +6,9 @@ A 3D tank shooter for Windows PCs, seen from a camera behind your tank. Drive ar
 
 ## What works now
 
-- A main menu to choose a map, see your tank and change the controls, and a pause menu.
+- A main menu where you choose a map and a tank, and a pause menu.
+- Three tanks: Scout (3 hit points, fast), Standard (5) and Heavy (8, slow). All three have the same shells.
+- Play with the mouse, the keyboard or both, and change the keys on the Controls page. For now, only the mouse raises the gun.
 - Three maps, played in order: basic with 3 enemies, town with 4 and lanes with 5. Enemies are picked at random from five types.
 - Three types of shell that fall as they fly: heavy (4 damage, slowest), standard (2) and light (1, fastest). You start each round with 3, 10 and 20 of them, and pickups on the map add more.
 - Enemies have 2 to 7 hit points, depending on their type. A health bar above each one shows what is left.
@@ -89,14 +91,14 @@ You can run the game from source on Windows or a Mac. You need the [.NET 10 SDK]
 | Esc | Pause menu: go on, restart, change controls, main menu or quit |
 | P | Pause and open the test panel: hover over the tab at the left edge. P again plays on |
 
-These are the normal keys. You can change them, except Esc and P, on the Controls page of the main menu or the pause menu.
+These are the normal keys. You can change them, except Esc and P, under **Controls** in the main menu or the pause menu. Your changes are saved on your own computer, and **Reset to defaults** undoes them.
 
 There is no crosshair. Shells leave where the barrel points and then fall, so raise the gun for far targets. Turning the tank does not move your aim.
 
 ## Winning and losing
 
 - **Win:** destroy every enemy.
-- **Lose:** run out of hit points. You have 5, and each enemy hit takes one.
+- **Lose:** run out of hit points. You have 3, 5 or 8, depending on your tank, and each enemy hit takes one.
 - **Play again:** about one second after the round is decided, the game freezes and shows the result. Press R for a new round on the same map, with a new random pick of enemies.
 - **Next map:** after a win, press T. After the last map, T starts over at the first. Progress is not saved when you close the game.
 

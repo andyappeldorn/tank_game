@@ -16,6 +16,9 @@ public partial class PlayerTank : Tank
     /// <summary>Emitted when shells were fired or added. See <see cref="ShellsLeft"/>.</summary>
     [Signal] public delegate void ShellAmountsChangedEventHandler();
 
+    /// <summary>The name in the main menu.</summary>
+    [Export] public string DisplayName { get; set; } = "Standard";
+
     [Export] public float MouseDegreesPerPixel { get; set; } = 0.1f;
 
     /// <summary>How fast the aim keys turn the turret, in degrees per second.</summary>

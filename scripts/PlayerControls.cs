@@ -159,6 +159,13 @@ public static class PlayerControls
         return Keys.IsEmpty(action) ? "" : NameOf(slot, Keys.Get(action, slot));
     }
 
+    /// <summary>The key and the mouse button of an action, such as "R or Right button". Empty when neither is set.</summary>
+    public static string Describe(string action) => string.Join(" or ",
+        from slot in Enum.GetValues<InputSlot>()
+        let code = Keys.Get(action, slot)
+        where code != KeyMap.None
+        select NameOf(slot, code));
+
     private static int ClampSpeed(int percent) => Math.Clamp(percent, LeastSpeed, MostSpeed);
 
     /// <summary>The normal keys are the ones in project.godot.</summary>

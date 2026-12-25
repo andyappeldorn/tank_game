@@ -35,7 +35,6 @@ public partial class Hud : CanvasLayer
     private Label _resultTitle = null!;
     private Label _nextMapHint = null!;
     private Label _restartHint = null!;
-    private bool _isWon;
     private bool _isLastMap;
 
     public override void _Ready()
@@ -46,7 +45,7 @@ public partial class Hud : CanvasLayer
         _result = GetNode<Control>("%Result");
         _resultTitle = GetNode<Label>("%ResultTitle");
         _nextMapHint = GetNode<Label>("%NextMapHint");
-        _restartHint = GetNode<Label>("%Hint");
+        _restartHint = GetNode<Label>("%RestartHint");
         _result.Hide();
     }
 
@@ -63,7 +62,7 @@ public partial class Hud : CanvasLayer
             _result.Hide();
             EmitSignal(SignalName.RestartRequested);
         }
-        else if (_isWon && @event.IsActionPressed("next_map"))
+        else if (_nextMapHint.Visible && @event.IsActionPressed("next_map"))
         {
             _result.Hide();
             EmitSignal(SignalName.NextMapRequested);
@@ -117,20 +116,19 @@ public partial class Hud : CanvasLayer
     public void ShowResult(RoundState state, bool isLastMap)
     {
         _resultTitle.Text = state == RoundState.Won ? "You won" : "You lost";
-        _isWon = state == RoundState.Won;
         _isLastMap = isLastMap;
+        _nextMapHint.Visible = state == RoundState.Won;
         ShowKeys();
         _result.Show();
     }
 
-    /// <summary>Names the keys the player has chosen. A line is left out when its action has none.</summary>
+    /// <summary>Names the player's own keys on the result. Call it again when they change.</summary>
     public void ShowKeys()
     {
-        string next = PlayerControls.NameOf("next_map");
-        _nextMapHint.Text = _isLastMap ? $"Press {next} to start over" : $"Press {next} for the next map";
-        _nextMapHint.Visible = _isWon && next != "";
-        string restart = PlayerControls.NameOf("restart");
-        _restartHint.Text = $"Press {restart} to play again";
-        _restartHint.Visible = restart != "";
+        _nextMapHint.Text = Hint("next_map", _isLastMap ? "to start over" : "for the next map");
+        _restartHint.Text = Hint("restart", "to play again");
     }
+
+    private static string Hint(string action, string result) =>
+        PlayerControls.Describe(action) is { Length: > 0 } keys ? $"Press {keys} {result}" : "Press Esc for the menu";
 }
