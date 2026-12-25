@@ -1,10 +1,12 @@
+using System.Collections.Generic;
+using System.Linq;
 using Godot;
 using TankGame.Core;
 
 namespace TankGame;
 
 /// <summary>
-/// Shows the player's hit points, the enemies left and the result. It keeps running while the
+/// Shows the player's hit points and shells, the enemies left and the result. It keeps running while the
 /// finished round is frozen, so it also listens for the restart key.
 /// </summary>
 public partial class Hud : CanvasLayer
@@ -17,7 +19,14 @@ public partial class Hud : CanvasLayer
     [Export] public Color LowColor { get; set; } = new(0.95f, 0.25f, 0.15f);
     [Export] public Color LostColor { get; set; } = new(1f, 1f, 1f, 0.15f);
 
+    /// <summary>The loaded shell is dark text on a light plate, the others are light text without one.</summary>
+    [Export] public StyleBox LoadedShellPlate { get; set; } = null!;
+    [Export] public StyleBox OtherShellPlate { get; set; } = null!;
+    [Export] public Color LoadedShellText { get; set; } = new(0.05f, 0.06f, 0.07f);
+    [Export] public Color OtherShellText { get; set; } = new(1f, 1f, 1f, 0.6f);
+
     private HBoxContainer _segments = null!;
+    private HBoxContainer _shells = null!;
     private Label _enemies = null!;
     private Control _result = null!;
     private Label _resultTitle = null!;
@@ -25,6 +34,7 @@ public partial class Hud : CanvasLayer
     public override void _Ready()
     {
         _segments = GetNode<HBoxContainer>("%Segments");
+        _shells = GetNode<HBoxContainer>("%Shells");
         _enemies = GetNode<Label>("%Enemies");
         _result = GetNode<Control>("%Result");
         _resultTitle = GetNode<Label>("%ResultTitle");
@@ -56,6 +66,24 @@ public partial class Hud : CanvasLayer
         for (int i = 0; i < full; i++)
         {
             _segments.GetChild<ColorRect>(i).Color = i < current ? color : LostColor;
+        }
+    }
+
+    /// <summary>All shells with their keys, which count from one, and the amounts left. The loaded one is marked.</summary>
+    public void ShowShells(IEnumerable<(string Name, int Left)> shells, int loaded)
+    {
+        foreach ((int index, (string name, int left)) in shells.Index())
+        {
+            if (index == _shells.GetChildCount())
+            {
+                _shells.AddChild(new Label());
+            }
+
+            bool isLoaded = index == loaded;
+            var label = _shells.GetChild<Label>(index);
+            label.Text = $"{index + 1} {name}: {(left > 0 ? left : "empty")}";
+            label.AddThemeStyleboxOverride("normal", isLoaded ? LoadedShellPlate : OtherShellPlate);
+            label.AddThemeColorOverride("font_color", isLoaded ? LoadedShellText : OtherShellText);
         }
     }
 

@@ -1,4 +1,4 @@
-[gd_scene load_steps=17 format=3]
+[gd_scene load_steps=21 format=3]
 
 [ext_resource type="Script" path="res://scripts/Main.cs" id="1"]
 [ext_resource type="Script" path="res://scripts/MapBuilder.cs" id="2"]
@@ -15,6 +15,10 @@
 [ext_resource type="PackedScene" path="res://scenes/Hud.tscn" id="13"]
 [ext_resource type="PackedScene" path="res://scenes/AdminPanel.tscn" id="14"]
 [ext_resource type="Material" path="res://art/wall.tres" id="15"]
+[ext_resource type="Script" path="res://scripts/PickupSpawner.cs" id="pickups"]
+[ext_resource type="PackedScene" path="res://scenes/pickups/PickupHeavy.tscn" id="pickup_heavy"]
+[ext_resource type="PackedScene" path="res://scenes/pickups/PickupStandard.tscn" id="pickup_standard"]
+[ext_resource type="PackedScene" path="res://scenes/pickups/PickupLight.tscn" id="pickup_light"]
 
 [sub_resource type="Environment" id="environment"]
 background_mode = 1
@@ -39,6 +43,10 @@ shadow_enabled = true
 [node name="Map" type="Node3D" parent="."]
 script = ExtResource("2")
 WallMaterial = ExtResource("15")
+
+[node name="Pickups" type="Node" parent="."]
+script = ExtResource("pickups")
+PickupScenes = Array[PackedScene]([ExtResource("pickup_heavy"), ExtResource("pickup_standard"), ExtResource("pickup_light")])
 
 [node name="PlayerTank" parent="." instance=ExtResource("3")]
 

@@ -11,7 +11,7 @@ public abstract partial class Tank : CharacterBody3D, IDamageable
     /// <summary>The paint built into the tank model, which <see cref="Paint"/> replaces.</summary>
     private const string ModelPaintPath = "res://art/tank_paint.tres";
 
-    /// <summary>Emitted when the gun fires, with the turret's pivot and the barrel tip in world space.</summary>
+    /// <summary>Emitted when the gun fires, with the start of the barrel's line inside the turret and the barrel tip in world space.</summary>
     [Signal] public delegate void FiredEventHandler(Vector3 pivot, Vector3 muzzle);
 
     /// <summary>Emitted when a hit does damage, including the last one.</summary>
@@ -31,6 +31,9 @@ public abstract partial class Tank : CharacterBody3D, IDamageable
     /// <summary>Where the gun points, in radians. Kept in world space, so turning the hull does not move the aim.</summary>
     public float AimYaw { get; protected set; }
 
+    /// <summary>How far the gun is raised, in radians. Zero is level and negative is lowered. Needs a turret with a Gun node.</summary>
+    public float AimPitch { get; protected set; }
+
     public abstract Team Team { get; }
 
     /// <summary>Radius of the round collision shape, in meters.</summary>
@@ -46,11 +49,15 @@ public abstract partial class Tank : CharacterBody3D, IDamageable
     private Node3D _turret = null!;
     private Node3D _muzzle = null!;
 
+    /// <summary>The part of the turret that tilts, placed at the point it tilts about. Null on turrets with a level gun.</summary>
+    private Node3D? _gun;
+
     public override void _Ready()
     {
         _health = new Health(HitPoints);
         _turret = GetNode<Node3D>("Turret");
-        _muzzle = GetNode<Node3D>("Turret/Muzzle");
+        _gun = _turret.GetNodeOrNull<Node3D>("Gun");
+        _muzzle = (_gun ?? _turret).GetNode<Node3D>("Muzzle");
         AimYaw = _turret.GlobalRotation.Y;
         Radius = ((CylinderShape3D)GetNode<CollisionShape3D>("CollisionShape3D").Shape).Radius;
         ApplyPaint();
@@ -103,7 +110,7 @@ public abstract partial class Tank : CharacterBody3D, IDamageable
         MoveAndSlide();
     }
 
-    /// <summary>Fires along <see cref="AimYaw"/> if the gun is loaded. Returns whether it fired.</summary>
+    /// <summary>Fires along the barrel if the gun is loaded. Returns whether it fired.</summary>
     protected bool TryFire()
     {
         if (!_reload.TryFire(ReloadSeconds))
@@ -113,7 +120,7 @@ public abstract partial class Tank : CharacterBody3D, IDamageable
 
         // The hull or the aim may have turned since the turret was last placed.
         PointTurret();
-        EmitSignal(SignalName.Fired, _turret.GlobalPosition, _muzzle.GlobalPosition);
+        EmitSignal(SignalName.Fired, BarrelLineStart(), _muzzle.GlobalPosition);
         return true;
     }
 
@@ -126,7 +133,18 @@ public abstract partial class Tank : CharacterBody3D, IDamageable
         ProcessMode = ProcessModeEnum.Disabled;
     }
 
-    private void PointTurret() => _turret.GlobalRotation = new Vector3(0f, AimYaw, 0f);
+    /// <summary>Where the barrel's line passes the middle of the turret. For a level gun this is the turret's pivot.</summary>
+    private Vector3 BarrelLineStart() =>
+        _gun is null ? _turret.GlobalPosition : _gun.ToGlobal(Vector3.Back * -_gun.Position.Z);
+
+    private void PointTurret()
+    {
+        _turret.GlobalRotation = new Vector3(0f, AimYaw, 0f);
+        if (_gun is not null)
+        {
+            _gun.Rotation = new Vector3(AimPitch, 0f, 0f);
+        }
+    }
 
     /// <summary>Overrides the paint on this tank's own mesh nodes, because tanks share meshes and materials.</summary>
     private void ApplyPaint()

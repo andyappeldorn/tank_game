@@ -1,0 +1,20 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/Shell.tscn" id="1"]
+
+[sub_resource type="StandardMaterial3D" id="material"]
+shading_mode = 0
+albedo_color = Color(1, 0.45, 0.15, 1)
+
+[sub_resource type="SphereMesh" id="mesh"]
+material = SubResource("material")
+radius = 0.2
+height = 0.4
+
+[node name="ShellHeavy" instance=ExtResource("1")]
+Speed = 16.0
+Gravity = 6.0
+Damage = 4
+
+[node name="Mesh" parent="." index="0"]
+mesh = SubResource("mesh")

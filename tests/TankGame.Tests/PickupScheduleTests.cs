@@ -1,0 +1,81 @@
+using TankGame.Core;
+using Xunit;
+
+namespace TankGame.Tests;
+
+public class PickupScheduleTests
+{
+    private const double Tick = 1d / 60;
+
+    private readonly PickupSchedule _schedule = new(3, 15);
+
+    [Fact]
+    public void AllAreDueAtTheStart() => Assert.Equal([0, 1, 2], _schedule.Due());
+
+    [Fact]
+    public void NothingIsDueWhileAllAreOnTheMap()
+    {
+        PlaceAll();
+        _schedule.Advance(1000);
+        Assert.Empty(_schedule.Due());
+    }
+
+    [Fact]
+    public void ATakenOneIsDueAfterTheReturnTimeAndNotATickSooner()
+    {
+        PlaceAll();
+        _schedule.Taken(1);
+        for (int tick = 0; tick < 15 * 60 - 1; tick++)
+        {
+            _schedule.Advance(Tick);
+        }
+
+        Assert.Empty(_schedule.Due());
+        _schedule.Advance(Tick);
+        Assert.Equal([1], _schedule.Due());
+    }
+
+    [Fact]
+    public void EachHasItsOwnTime()
+    {
+        PlaceAll();
+        _schedule.Taken(2);
+        _schedule.Advance(10);
+        _schedule.Taken(0);
+        _schedule.Advance(5);
+
+        Assert.Equal([2], _schedule.Due());
+        _schedule.Placed(2);
+        _schedule.Advance(10);
+        Assert.Equal([0], _schedule.Due());
+    }
+
+    [Fact]
+    public void StaysDueUntilPlacedAndTheMostOverdueComesFirst()
+    {
+        PlaceAll();
+        _schedule.Taken(2);
+        _schedule.Advance(5);
+        _schedule.Taken(0);
+        _schedule.Advance(1000);
+
+        Assert.Equal([2, 0], _schedule.Due());
+        Assert.Equal([2, 0], _schedule.Due());
+    }
+
+    [Fact]
+    public void WithoutPickupsNothingIsEverDue()
+    {
+        var schedule = new PickupSchedule(0, 15);
+        schedule.Advance(100);
+        Assert.Empty(schedule.Due());
+    }
+
+    private void PlaceAll()
+    {
+        foreach (int number in _schedule.Due())
+        {
+            _schedule.Placed(number);
+        }
+    }
+}

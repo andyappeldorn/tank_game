@@ -10,6 +10,8 @@ namespace TankGame;
 public partial class Main : Node3D
 {
     [Export(PropertyHint.File, "*.txt")] public string MapPath { get; set; } = "res://maps/basic.txt";
+
+    /// <summary>The shell that enemies fire. The player chooses one of its own.</summary>
     [Export] public PackedScene ShellScene { get; set; } = null!;
     [Export] public PackedScene TargetScene { get; set; } = null!;
 
@@ -73,7 +75,8 @@ public partial class Main : Node3D
 
         StartRound(SpawnEnemies(builder, map));
         ApplySettings();
-        _player.Fired += (pivot, muzzle) => SpawnShell(_player, pivot, muzzle);
+        GetNode<PickupSpawner>("Pickups").Begin(builder, map, _player);
+        _player.Fired += (pivot, muzzle) => SpawnShell(_player.LoadedShell.Scene, _player, pivot, muzzle);
         _player.Destroyed += () => _sounds.PlayExplosion(_player.GlobalPosition);
         SetMouseCaptured(true);
     }
@@ -162,6 +165,12 @@ public partial class Main : Node3D
         };
         _hud.RestartRequested += Restart;
 
+        void ShowShells() => _hud.ShowShells(
+            _player.ShellTypes.Select((type, index) => (type.DisplayName, _player.ShellsLeft(index))), _player.LoadedShellIndex);
+        _player.ShellSelected += ShowShells;
+        _player.ShellAmountsChanged += ShowShells;
+        ShowShells();
+
         _hud.ShowHitPoints(_player.CurrentHitPoints, _player.HitPoints);
         if (enemies > 0)
         {
@@ -227,7 +236,7 @@ public partial class Main : Node3D
             Vector3 toPlayer = start - builder.CellCenter(map, column, row);
             enemy.Position = builder.CellCenter(map, column, row);
             enemy.Rotation = new Vector3(0f, Mathf.Atan2(-toPlayer.X, -toPlayer.Z), 0f);
-            enemy.Fired += (pivot, muzzle) => SpawnShell(enemy, pivot, muzzle);
+            enemy.Fired += (pivot, muzzle) => SpawnShell(ShellScene, enemy, pivot, muzzle);
             enemy.Destroyed += () => _sounds.PlayExplosion(enemy.GlobalPosition);
             enemy.Destroyed += OnEnemyDestroyed;
             enemy.Prepare(paths, tanks, random.Next());
@@ -239,9 +248,9 @@ public partial class Main : Node3D
         return count;
     }
 
-    private void SpawnShell(Tank shooter, Vector3 pivot, Vector3 muzzle)
+    private void SpawnShell(PackedScene scene, Tank shooter, Vector3 pivot, Vector3 muzzle)
     {
-        var shell = ShellScene.Instantiate<Shell>();
+        var shell = scene.Instantiate<Shell>();
         shell.Struck += _sounds.PlayImpact;
         AddChild(shell);
         shell.Launch(pivot, muzzle, shooter);
