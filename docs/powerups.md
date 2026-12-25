@@ -1,6 +1,6 @@
 # Power-ups
 
-Every power-up considered so far, for Andy to edit. **Built for testing (2026-12-24):** speed, shield, power, fire rate and repair work, on the branch `power-up-effects`. A switch in the admin panel, off by default, puts them on the map. Andy decides whether they become part of normal play. The rest is on hold until after M7.
+Every power-up considered so far, for Andy to edit. **Built for testing (2026-12-24):** speed, shield, power, fire rate and repair work, and are in `main` since 2026-12-25. A switch in the admin panel, off by default, puts them on the map. Andy decides whether they become part of normal play. The rest is on hold until after M7.
 
 ## Two kinds
 
