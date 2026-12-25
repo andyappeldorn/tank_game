@@ -135,6 +135,8 @@ dotnet run --project tools/dashboard
 More information:
 
 - [docs/PROJECT_STATUS.md](docs/PROJECT_STATUS.md): design, milestones, known issues and VS Code setup
+- [docs/vehicles.md](docs/vehicles.md): pictures and values of every tank
+- [docs/powerups.md](docs/powerups.md): pictures and descriptions of the power-ups, and ideas for more
 - [CLAUDE.md](CLAUDE.md): code structure and conventions
 
 ## Planned

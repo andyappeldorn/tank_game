@@ -11,6 +11,19 @@ Andy's plan (2026-12-24):
 
 The mine is earned. The other built ones are found. For the rest this is not decided yet.
 
+## What they look like
+
+These are the built ones as they appear in the game. The numbers are in the list below.
+
+| On the map | Power-up | Description | While it works |
+|---|---|---|---|
+| <img src="images/powerups/map-speed.png" width="120" alt="Two yellow arrows pointing up"> | **Speed** | Two yellow arrows. The tank drives faster for a while. | <img src="images/powerups/enemy-speed.png" width="48" alt="Yellow arrows on a black square"> above an enemy |
+| <img src="images/powerups/map-shield.png" width="120" alt="Blue shield"> | **Shield** | A blue shield. It blocks the next few hits completely, or runs out after a while. | <img src="images/powerups/shield-bubble.png" width="120" alt="Tank inside a see-through blue bubble"> around any tank |
+| <img src="images/powerups/map-power.png" width="120" alt="Red star with eight points"> | **Power** | A red star. The tank's shells do more damage for a while. | <img src="images/powerups/enemy-power.png" width="48" alt="Red star on a black square"> above an enemy |
+| <img src="images/powerups/map-fire-rate.png" width="120" alt="Three white shells side by side"> | **Fire rate** | Three white shells. The gun fires faster for a while. | <img src="images/powerups/enemy-fire-rate.png" width="48" alt="Three white shells on a black square"> above an enemy |
+| <img src="images/powerups/map-repair.png" width="120" alt="Green cross"> | **Repair** | A green cross. It gives back lost hit points at once. | Nothing, because it works at once |
+| <img src="images/powerups/map-mine.png" width="120" alt="Black disc with a red light on top"> | **Mine** | A black disc with a red light, dropped by the player. An enemy that drives over it is damaged and cannot drive for a while. | <img src="images/powerups/enemy-frozen.png" width="48" alt="Light blue snowflake on a black square"> above the frozen enemy |
+
 ## List
 
 Status is one of: **Built** (works, see below), **Wanted** (Andy asked for it), **Idea** (Andy's idea, to be discussed), **Proposed** (suggested by Claude, not confirmed), **Dropped**.
