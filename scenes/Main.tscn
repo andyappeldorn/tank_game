@@ -1,10 +1,11 @@
-[gd_scene load_steps=24 format=3]
+[gd_scene load_steps=25 format=3]
 
 [ext_resource type="Script" path="res://scripts/Main.cs" id="1"]
 [ext_resource type="Script" path="res://scripts/MapBuilder.cs" id="2"]
 [ext_resource type="PackedScene" path="res://scenes/PlayerTank.tscn" id="3"]
 [ext_resource type="PackedScene" path="res://scenes/Shell.tscn" id="4"]
 [ext_resource type="PackedScene" path="res://scenes/Target.tscn" id="5"]
+[ext_resource type="PackedScene" path="res://scenes/Mine.tscn" id="mine"]
 [ext_resource type="Script" path="res://scripts/ChaseCamera.cs" id="6"]
 [ext_resource type="PackedScene" path="res://scenes/enemies/EnemyScout.tscn" id="7"]
 [ext_resource type="PackedScene" path="res://scenes/enemies/EnemyHalfTrack.tscn" id="8"]
@@ -34,6 +35,7 @@ ambient_light_energy = 0.5
 script = ExtResource("1")
 ShellScene = ExtResource("4")
 TargetScene = ExtResource("5")
+MineScene = ExtResource("mine")
 EnemyScenes = Array[PackedScene]([ExtResource("7"), ExtResource("8"), ExtResource("9"), ExtResource("10"), ExtResource("11")])
 
 [node name="WorldEnvironment" type="WorldEnvironment" parent="."]

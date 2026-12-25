@@ -8,10 +8,10 @@ public enum Team
     Enemy,
 }
 
-/// <summary>A shell hit: how much it hurts, who fired it and where from.</summary>
-public readonly record struct Hit(int Damage, Team Team, Vector3 Origin);
+/// <summary>A hit by a shell or a mine: how much it hurts, whose it was, where from, and how long it stops a tank from driving.</summary>
+public readonly record struct Hit(int Damage, Team Team, Vector3 Origin, double FreezeSeconds = 0d);
 
-/// <summary>Something shells can damage.</summary>
+/// <summary>Something that hits can damage.</summary>
 public interface IDamageable
 {
     void TakeHit(Hit hit);

@@ -86,6 +86,7 @@ You can run the game from source on Windows or a Mac. You need the [.NET 10 SDK]
 | Mouse up / down | Raise / lower the gun |
 | 1 / 2 / 3 | Load heavy / standard / light shells |
 | Left mouse button or Space | Fire. Hold to keep firing |
+| M | Drop a mine behind the tank. You earn one for every 2 enemies destroyed |
 | R | Play the same map again, once the result is shown |
 | T | Go to the next map, after a win |
 | Esc | Pause menu: go on, restart, change controls, main menu or quit |

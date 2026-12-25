@@ -17,6 +17,7 @@ public partial class Main : Node3D
     /// <summary>The shell that enemies fire. The player chooses one of its own.</summary>
     [Export] public PackedScene ShellScene { get; set; } = null!;
     [Export] public PackedScene TargetScene { get; set; } = null!;
+    [Export] public PackedScene MineScene { get; set; } = null!;
 
     [Export(PropertyHint.File, "*.tscn")] public string MainMenuPath { get; set; } = "res://scenes/MainMenu.tscn";
 
@@ -105,6 +106,7 @@ public partial class Main : Node3D
         }
 
         _player.Fired += (pivot, muzzle) => SpawnShell(_player.LoadedShell.Scene, _player, pivot, muzzle);
+        _player.MineDropped += SpawnMine;
         _player.Destroyed += () => _sounds.PlayExplosion(_player.GlobalPosition);
         GetNode<AimLine>("AimLine").Follow(_player);
         SetMouseCaptured(true);
@@ -233,6 +235,7 @@ public partial class Main : Node3D
     {
         GameSettings settings = AdminPanel.Settings;
         _player.IsInvulnerable = settings.PlayerInvulnerable;
+        ShowMines();
         foreach ((EnemyTank enemy, float sightRange, bool holdFire) in _enemies)
         {
             enemy.SightRange = settings.SightRange ?? sightRange;
@@ -255,6 +258,7 @@ public partial class Main : Node3D
 
         _player.ShellSelected += ShowShells;
         _player.ShellAmountsChanged += ShowShells;
+        _player.MinesChanged += ShowMines;
         ShowShells();
 
         ShowHitPoints();
@@ -276,8 +280,11 @@ public partial class Main : Node3D
             (PlayerControls.NameOf(PlayerTank.ShellActions[index]), type.DisplayName, _player.ShellsLeft(index))),
         _player.LoadedShellIndex);
 
+    private void ShowMines() => _hud.ShowMines(_player.Mines, AdminPanel.Settings.Mines);
+
     private void OnEnemyDestroyed()
     {
+        _player.CountKill();
         _round.EnemyDestroyed();
         _hud.ShowEnemiesLeft(_round.EnemiesLeft);
         EndRoundIfDecided();
@@ -423,6 +430,15 @@ public partial class Main : Node3D
         AddChild(shell);
         shell.Launch(pivot, muzzle, shooter);
         _sounds.PlayShot(muzzle);
+    }
+
+    /// <summary>The mine is part of the map, so it stays when the enemies are reset and goes with the round.</summary>
+    private void SpawnMine(Vector3 position)
+    {
+        var mine = MineScene.Instantiate<Mine>();
+        mine.Position = _builder.ToLocal(position);
+        mine.Exploded += _sounds.PlayExplosion;
+        _builder.AddChild(mine);
     }
 
     private sealed record EnemyStart(PackedScene Scene, Vector3 Position, Vector3 Rotation, int Seed);

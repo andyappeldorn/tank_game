@@ -92,7 +92,10 @@ public abstract partial class Tank : CharacterBody3D, IDamageable
         PointTurret();
     }
 
-    /// <summary>Takes damage from the other team. Shells from its own side stop but do no harm.</summary>
+    /// <summary>
+    /// Takes damage from the other team, and freezes if the hit does that. A shield blocks both.
+    /// Shells from its own side stop but do no harm.
+    /// </summary>
     public void TakeHit(Hit hit)
     {
         if (IsDestroyed || IsInvulnerable || hit.Team == Team)
@@ -113,11 +116,14 @@ public abstract partial class Tank : CharacterBody3D, IDamageable
         {
             Disable();
             PowerUps.Clear();
+            _frozenSeconds = 0d;
             EmitSignal(SignalName.PowerUpsChanged);
+            EmitSignal(SignalName.FrozenChanged);
             EmitSignal(SignalName.Destroyed);
         }
         else
         {
+            Freeze(hit.FreezeSeconds);
             OnHit(hit);
         }
     }
