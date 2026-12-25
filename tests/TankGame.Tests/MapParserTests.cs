@@ -100,6 +100,54 @@ public class MapParserTests
     }
 
     [Theory]
+    [InlineData("enemies: 1\nhill: 3, 2, 1, 0.5\n")]
+    [InlineData("hill:3,2,1,0.5\nEnemies: 1\n")]
+    public void ReadsHillsAndEnemiesInAnyOrder(string lines)
+    {
+        MapData map = MapParser.Parse(lines + "P....E\n......\n......\n......\nE.....");
+
+        Assert.Equal([new Hill(3, 2, 1f, 0.5f)], map.Hills);
+        Assert.Equal(1, map.NormalEnemies);
+        Assert.Equal(
+            [(2, 1), (2, 2), (2, 3), (3, 1), (3, 2), (3, 3), (4, 1), (4, 2), (4, 3)],
+            from column in Enumerable.Range(0, 6)
+            from row in Enumerable.Range(0, 5)
+            where map.Cells[column, row] == Cell.Hill
+            select (column, row));
+        Assert.False(map.IsPassable(3, 2));
+        Assert.True(map.StopsShells(3, 2));
+    }
+
+    [Theory]
+    [InlineData("hill: 2, 2, 1", "row 1 needs four numbers")]
+    [InlineData("hill:", "row 1 needs four numbers")]
+    [InlineData("enemies: 0\nhill: 2, 2, 1, x", "'x' of the hill at row 2")]
+    [InlineData("hill: 2, 2, 1,5, 3", "row 1 needs four numbers")]
+    [InlineData("hill: -1, 2, 1, 1", "'-1' of the hill at row 1")]
+    [InlineData("hill: 2.5, 2, 1, 1", "'2.5' of the hill at row 1")]
+    [InlineData("hill: 2, 2, 0, 1", "'0' of the hill at row 1 is not a size above 0")]
+    [InlineData("hill: 2, 2, 1, -3", "'-3' of the hill at row 1 is not a size above 0")]
+    [InlineData("hill: 2, 2, 3, 1", "row 1 reaches outside the map")]
+    [InlineData("hill: 60, 2, 1, 1", "row 1 reaches outside the map")]
+    [InlineData("hill: 1, 1, 1, 1", "row 1 touches 'P' at column 0, row 0")]
+    [InlineData("hill: 2, 2, 1, 1\nhill: 4, 2, 1, 1", "row 2 touches another hill at column 3, row 1")]
+    public void RejectsBadHills(string lines, string expectedMessage)
+    {
+        var error = Assert.Throws<FormatException>(() => MapParser.Parse(lines + "\nP.....\n......\n......\n......\n......"));
+        Assert.Contains(expectedMessage, error.Message);
+    }
+
+    [Theory]
+    [InlineData("hill: 1, 1, 1, 1\nenemies: 3\nP.E", "Row 2 asks for 3 enemies")]
+    [InlineData("hill: 1, 1, 1, 1\nP.\n.?", "Unknown symbol '?' at row 3, column 2")]
+    [InlineData("hill: 1, 1, 1, 1", "empty")]
+    public void CountsHillLinesInOtherErrors(string text, string expectedMessage)
+    {
+        var error = Assert.Throws<FormatException>(() => MapParser.Parse(text));
+        Assert.Contains(expectedMessage, error.Message);
+    }
+
+    [Theory]
     [InlineData(1, 1, true, false)] // alone
     [InlineData(3, 1, true, false)] // in a row
     [InlineData(4, 1, true, true)] // corner

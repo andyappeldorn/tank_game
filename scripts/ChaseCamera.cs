@@ -1,8 +1,9 @@
 using Godot;
+using TankGame.Core;
 
 namespace TankGame;
 
-/// <summary>Follows from behind and above. Near walls it moves in and tilts down to keep the tank visible.</summary>
+/// <summary>Follows from behind and above. Near walls it moves in and tilts down to keep the tank visible, and it stays above hills.</summary>
 public partial class ChaseCamera : Camera3D
 {
     private const float SearchStep = 0.25f;
@@ -18,6 +19,11 @@ public partial class ChaseCamera : Camera3D
     [Export] public float MoveOutSpeed { get; set; } = 6f;
     [Export(PropertyHint.Layers3DPhysics)] public uint BlockMask { get; set; } = 0b1; // walls
 
+    /// <summary>The least height above the ground of a hill, in meters.</summary>
+    [Export] public float GroundClearance { get; set; } = 1f;
+
+    public Terrain Ground { get; set; } = Terrain.Flat;
+
     private float? _distance;
 
     /// <summary>Places the camera behind a tank standing at a point, facing the given yaw in radians.</summary>
@@ -31,14 +37,15 @@ public partial class ChaseCamera : Camera3D
         _distance = current;
 
         // Tilt by part of the extra angle down to the tank, so the way ahead stays in view too.
-        float extra = AngleDownToTank(current) - AngleDownToTank(Distance);
+        float lift = LiftAt(tank, back, current);
+        float extra = AngleDownToTank(current, lift) - AngleDownToTank(Distance, 0f);
         float pitch = Mathf.DegToRad(PitchDegrees) + extra * CloseTilt;
 
-        GlobalPosition = tank + back * current + Vector3.Up * Height;
+        GlobalPosition = tank + back * current + Vector3.Up * (Height + lift);
         GlobalRotation = new Vector3(-pitch, yaw, 0f);
     }
 
-    /// <summary>The longest distance up to the normal one from which no wall hides the hull.</summary>
+    /// <summary>The longest distance up to the normal one from which no wall or hill hides the hull.</summary>
     private float ClearDistance(Vector3 tank, Vector3 back)
     {
         if (SeesHull(tank, back, Distance))
@@ -74,11 +81,21 @@ public partial class ChaseCamera : Camera3D
     private bool SeesHull(Vector3 tank, Vector3 back, float distance)
     {
         Vector3 hull = tank + Vector3.Up * HullHeight;
-        Vector3 eye = tank + back * distance + Vector3.Up * Height;
+        Vector3 eye = tank + back * distance + Vector3.Up * (Height + LiftAt(tank, back, distance));
+        if (!Ground.IsFlat && Ground.StrikePoint(hull, eye) is not null)
+        {
+            return false;
+        }
+
         using var query = PhysicsRayQueryParameters3D.Create(hull, eye, BlockMask);
         using Godot.Collections.Dictionary hit = GetWorld3D().DirectSpaceState.IntersectRay(query);
         return hit.Count == 0;
     }
 
-    private float AngleDownToTank(float distance) => Mathf.Atan2(Height - HullHeight, distance);
+    /// <summary>How far above its normal height the camera must be to stay clear of the ground. Zero on a map without hills.</summary>
+    private float LiftAt(Vector3 tank, Vector3 back, float distance) => Ground.IsFlat
+        ? 0f
+        : Mathf.Max(Ground.HeightBelow(tank + back * distance) + GroundClearance - (tank.Y + Height), 0f);
+
+    private float AngleDownToTank(float distance, float lift) => Mathf.Atan2(Height + lift - HullHeight, distance);
 }

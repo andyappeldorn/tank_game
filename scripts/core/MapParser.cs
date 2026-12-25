@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.Linq;
 
 namespace TankGame.Core;
 
@@ -17,7 +18,13 @@ public enum Cell
 
     /// <summary>Blocks tanks. Shells fly over it.</summary>
     Fence,
+
+    /// <summary>Rises from the flat ground. Only the player drives there: enemies, pickups and power-ups stay off.</summary>
+    Hill,
 }
+
+/// <summary>A round hill. Its middle is the middle of a cell, its radius is in cells and its height in meters. See <see cref="Terrain"/>.</summary>
+public sealed record Hill(int Column, int Row, float Radius, float Height);
 
 /// <summary>
 /// A parsed map. Cells are indexed [column, row], with row 0 at the top of the grid. Enemies lists every
@@ -31,16 +38,28 @@ public sealed record MapData(
     IReadOnlyList<(int Column, int Row)> Enemies,
     int NormalEnemies)
 {
+    public IReadOnlyList<Hill> Hills { get; init; } = [];
+
     public int Width => Cells.GetLength(0);
     public int Height => Cells.GetLength(1);
 
-    /// <summary>Whether a tank can stand on the cell. False outside the map.</summary>
+    /// <summary>The height of the ground of this map, in meters.</summary>
+    public Terrain TerrainFor(float cellSize) => Hills.Count == 0 ? Terrain.Flat : new Terrain(Hills.Select(hill =>
+    {
+        (float x, float z) = CenterOf(hill.Column, hill.Row, cellSize);
+        return (x, z, hill.Radius * cellSize, hill.Height);
+    }));
+
+    /// <summary>
+    /// Whether enemies can drive on the cell and things can lie there. False outside the map and on hills, which
+    /// only the player can drive on.
+    /// </summary>
     public bool IsPassable(int column, int row) =>
         column >= 0 && column < Width && row >= 0 && row < Height && Cells[column, row] == Cell.Ground;
 
-    /// <summary>Whether shells cannot get past the cell. True outside the map. Fences are too low, and trees fall.</summary>
+    /// <summary>Whether shells cannot get past the cell. True outside the map. Fences are too low, and trees fall. A hill counts, although a shell may pass over its edge.</summary>
     public bool StopsShells(int column, int row) =>
-        column < 0 || column >= Width || row < 0 || row >= Height || Cells[column, row] is Cell.Wall or Cell.Rock;
+        column < 0 || column >= Width || row < 0 || row >= Height || Cells[column, row] is Cell.Wall or Cell.Rock or Cell.Hill;
 
     /// <summary>
     /// Turns the cell of a felled tree into ground, for everyone who shares this map. Returns false, and changes
@@ -88,23 +107,42 @@ public sealed record MapData(
 /// <summary>
 /// Turns map text into a grid. '#' is a wall, '.' is ground, 'P' is the player start, 'E' is an enemy start, 'T' is a target,
 /// 'O' is a rock, 'Y' is a tree, '=' is a fence.
-/// An optional first line such as "enemies: 3" gives the normal number of enemies. Without it, every enemy start is used.
-/// Error messages count that line as row 1, so that they match an editor.
+/// Optional lines come before the grid, in any order. "enemies: 3" gives the normal number of enemies; without it, every
+/// enemy start is used. "hill: 95, 72, 7, 3" puts a hill on open ground: the column and row of its middle cell, counted
+/// from 0, its radius in cells and its height in meters.
+/// Error messages count these lines too, so that the rows match an editor.
 /// </summary>
 public static class MapParser
 {
     private const string EnemiesLabel = "enemies:";
+    private const string HillLabel = "hill:";
 
     public static MapData Parse(string text)
     {
         string[] rows = text.ReplaceLineEndings("\n").TrimEnd('\n').Split('\n');
-        int? normalEnemies = ReadNormalEnemies(rows[0]);
+        int? normalEnemies = null;
+        int enemiesRow = 0;
+        var hills = new List<(Hill Hill, int FileRow)>();
         int firstRow = 1;
-        if (normalEnemies is not null)
+        for (; firstRow <= rows.Length; firstRow++)
         {
-            rows = rows[1..];
-            firstRow = 2;
+            string line = rows[firstRow - 1];
+            if (normalEnemies is null && line.StartsWith(EnemiesLabel, StringComparison.OrdinalIgnoreCase))
+            {
+                normalEnemies = ReadNormalEnemies(line, firstRow);
+                enemiesRow = firstRow;
+            }
+            else if (line.StartsWith(HillLabel, StringComparison.OrdinalIgnoreCase))
+            {
+                hills.Add((ReadHill(line, firstRow), firstRow));
+            }
+            else
+            {
+                break;
+            }
         }
+
+        rows = rows[(firstRow - 1)..];
 
         int width = rows.Length == 0 ? 0 : rows[0].Length;
         if (width == 0)
@@ -171,23 +209,85 @@ public static class MapParser
         if (normalEnemies > enemies.Count)
         {
             throw new FormatException(
-                $"Row 1 asks for {normalEnemies} enemies, but the map has {enemies.Count} enemy starts 'E'.");
+                $"Row {enemiesRow} asks for {normalEnemies} enemies, but the map has {enemies.Count} enemy starts 'E'.");
         }
 
-        return new MapData(cells, start.Column, start.Row, targets, enemies, normalEnemies ?? enemies.Count);
+        foreach ((Hill hill, int fileRow) in hills)
+        {
+            PlaceHill(hill, fileRow, rows, cells);
+        }
+
+        return new MapData(cells, start.Column, start.Row, targets, enemies, normalEnemies ?? enemies.Count)
+        {
+            Hills = [.. hills.Select(hill => hill.Hill)],
+        };
     }
 
-    /// <summary>Null when the line is not the one with the number of enemies.</summary>
-    private static int? ReadNormalEnemies(string line)
+    private static int ReadNormalEnemies(string line, int fileRow)
     {
-        if (!line.StartsWith(EnemiesLabel, StringComparison.OrdinalIgnoreCase))
-        {
-            return null;
-        }
-
         string number = line[EnemiesLabel.Length..].Trim();
         return int.TryParse(number, NumberStyles.None, CultureInfo.InvariantCulture, out int enemies)
             ? enemies
-            : throw new FormatException($"'{number}' at row 1, column {EnemiesLabel.Length + 1} is not a number of enemies.");
+            : throw new FormatException($"'{number}' at row {fileRow}, column {EnemiesLabel.Length + 1} is not a number of enemies.");
+    }
+
+    private static Hill ReadHill(string line, int fileRow)
+    {
+        string[] parts = line[HillLabel.Length..].Split(',', StringSplitOptions.TrimEntries);
+        if (parts.Length != 4)
+        {
+            throw new FormatException($"The hill at row {fileRow} needs four numbers: column, row, radius, height.");
+        }
+
+        return new Hill(ReadCell(parts[0]), ReadCell(parts[1]), ReadSize(parts[2]), ReadSize(parts[3]));
+
+        int ReadCell(string number) =>
+            int.TryParse(number, NumberStyles.None, CultureInfo.InvariantCulture, out int cell)
+                ? cell
+                : throw new FormatException($"'{number}' of the hill at row {fileRow} is not the number of a cell.");
+
+        float ReadSize(string number) =>
+            float.TryParse(number, NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out float size)
+                && size > 0f && float.IsFinite(size)
+                ? size
+                : throw new FormatException($"'{number}' of the hill at row {fileRow} is not a size above 0.");
+    }
+
+    /// <summary>Marks every cell whose square the hill touches. All of them must be open ground.</summary>
+    private static void PlaceHill(Hill hill, int fileRow, string[] rows, Cell[,] cells)
+    {
+        (int width, int height) = (cells.GetLength(0), cells.GetLength(1));
+        if (hill.Column + 0.5f - hill.Radius < 0f || hill.Column + 0.5f + hill.Radius > width
+            || hill.Row + 0.5f - hill.Radius < 0f || hill.Row + 0.5f + hill.Radius > height)
+        {
+            throw new FormatException($"The hill at row {fileRow} reaches outside the map.");
+        }
+
+        for (int row = 0; row < height; row++)
+        {
+            for (int column = 0; column < width; column++)
+            {
+                // To the nearest point of the square, from the middle of the hill.
+                float across = MathF.Max(Math.Abs(column - hill.Column) - 0.5f, 0f);
+                float down = MathF.Max(Math.Abs(row - hill.Row) - 0.5f, 0f);
+                if (across * across + down * down >= hill.Radius * hill.Radius)
+                {
+                    continue;
+                }
+
+                if (cells[column, row] == Cell.Hill)
+                {
+                    throw new FormatException($"The hill at row {fileRow} touches another hill at column {column}, row {row} of the grid.");
+                }
+
+                if (rows[row][column] != '.')
+                {
+                    throw new FormatException(
+                        $"The hill at row {fileRow} touches '{rows[row][column]}' at column {column}, row {row} of the grid.");
+                }
+
+                cells[column, row] = Cell.Hill;
+            }
+        }
     }
 }

@@ -178,12 +178,12 @@ public class MapFilesTests
     public void ProvingHasNoNarrowPassages() => Assert.Empty(NarrowCells(Load(Proving)));
 
     [Fact]
-    public void ProvingHasRocksTreesAndFences()
+    public void ProvingHasRocksTreesFencesAndAHill()
     {
         MapData map = Load(Proving);
         Cell[] cells = [.. map.Cells.Cast<Cell>()];
 
-        Assert.All([Cell.Rock, Cell.Tree, Cell.Fence], cell => Assert.Contains(cell, cells));
+        Assert.All([Cell.Rock, Cell.Tree, Cell.Fence, Cell.Hill], cell => Assert.Contains(cell, cells));
     }
 
     /// <summary>The fence has no corner piece, so a corner would look rough.</summary>

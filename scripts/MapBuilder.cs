@@ -1,15 +1,19 @@
+using System.Collections.Generic;
 using Godot;
 using TankGame.Core;
 
 namespace TankGame;
 
-/// <summary>Builds the ground, walls, rocks, trees and fences for a map, centered on this node.</summary>
+/// <summary>Builds the ground, hills, walls, rocks, trees and fences for a map, centered on this node.</summary>
 public partial class MapBuilder : Node3D
 {
     /// <summary>Emitted once for each tree, when it stops blocking.</summary>
     [Signal] public delegate void TreeFelledEventHandler(int column, int row);
 
     private const uint WallLayer = 1;
+
+    /// <summary>Only enemies collide with it. The rest of the game asks the <see cref="Terrain"/> for the height of a hill.</summary>
+    private const uint HillEdgeLayer = 1 << 5;
 
     [Export] public float CellSize { get; set; } = 2f;
     [Export] public float WallHeight { get; set; } = 1.5f;
@@ -26,12 +30,14 @@ public partial class MapBuilder : Node3D
 
     public void Build(MapData map)
     {
+        var groundMaterial = new StandardMaterial3D { AlbedoColor = GroundColor };
         AddChild(new MeshInstance3D
         {
             Name = "Ground",
             Mesh = new PlaneMesh { Size = new Vector2(map.Width, map.Height) * CellSize },
-            MaterialOverride = new StandardMaterial3D { AlbedoColor = GroundColor },
+            MaterialOverride = groundMaterial,
         });
+        BuildHills(map, groundMaterial);
 
         var size = new Vector3(CellSize, WallHeight, CellSize);
         var mesh = new BoxMesh { Size = size };
@@ -59,6 +65,95 @@ public partial class MapBuilder : Node3D
         }
 
         BuildObjects(map);
+    }
+
+    private void BuildHills(MapData map, Material groundMaterial)
+    {
+        if (map.Hills.Count == 0)
+        {
+            return;
+        }
+
+        // The flat ground goes on below the hills, so there can be no gap at their edges.
+        Terrain terrain = map.TerrainFor(CellSize);
+        foreach (Hill hill in map.Hills)
+        {
+            AddChild(new MeshInstance3D
+            {
+                Name = $"Hill{hill.Column}_{hill.Row}",
+                Mesh = HillMesh(terrain, CellCenter(map, hill.Column, hill.Row), hill.Radius * CellSize),
+                MaterialOverride = groundMaterial,
+            });
+        }
+
+        // Without these, another tank could push an enemy onto a hill, where it finds no route.
+        var size = new Vector3(CellSize, WallHeight, CellSize);
+        var shape = new BoxShape3D { Size = size };
+        for (int row = 0; row < map.Height; row++)
+        {
+            for (int column = 0; column < map.Width; column++)
+            {
+                if (map.Cells[column, row] == Cell.Hill)
+                {
+                    var edge = new StaticBody3D
+                    {
+                        Position = CellCenter(map, column, row) + Vector3.Up * (WallHeight / 2f),
+                        CollisionLayer = HillEdgeLayer,
+                        CollisionMask = 0,
+                    };
+                    edge.AddChild(new CollisionShape3D { Shape = shape });
+                    AddChild(edge);
+                }
+            }
+        }
+    }
+
+    /// <summary>A round piece of ground in rings around the middle, fine enough to lie within a centimeter of the terrain.</summary>
+    private static ArrayMesh HillMesh(Terrain terrain, Vector3 middle, float radius)
+    {
+        const float detail = 0.5f; // meters
+        int rings = Mathf.CeilToInt(radius / detail);
+        int spokes = Mathf.CeilToInt(Mathf.Tau * radius / detail);
+        var points = new List<Vector3>();
+        var normals = new List<Vector3>();
+        var corners = new List<int>();
+
+        AddPoint(middle);
+        for (int ring = 1; ring <= rings; ring++)
+        {
+            for (int spoke = 0; spoke < spokes; spoke++)
+            {
+                AddPoint(middle + Vector3.Right.Rotated(Vector3.Up, Mathf.Tau * spoke / spokes) * (radius * ring / rings));
+
+                // The point and the next one on this ring, and the two on the ring inside, which is the middle for the first ring.
+                int next = (spoke + 1) % spokes;
+                int outer = Index(ring, spoke);
+                int outerNext = Index(ring, next);
+                corners.AddRange([Index(ring - 1, spoke), outerNext, outer]);
+                if (ring > 1)
+                {
+                    corners.AddRange([Index(ring - 1, spoke), Index(ring - 1, next), outerNext]);
+                }
+            }
+        }
+
+        var arrays = new Godot.Collections.Array();
+        arrays.Resize((int)Mesh.ArrayType.Max);
+        arrays[(int)Mesh.ArrayType.Vertex] = points.ToArray();
+        arrays[(int)Mesh.ArrayType.Normal] = normals.ToArray();
+        arrays[(int)Mesh.ArrayType.Index] = corners.ToArray();
+        var mesh = new ArrayMesh();
+        mesh.AddSurfaceFromArrays(Mesh.PrimitiveType.Triangles, arrays);
+        return mesh;
+
+        int Index(int ring, int spoke) => ring == 0 ? 0 : 1 + (ring - 1) * spokes + spoke;
+
+        void AddPoint(Vector3 point)
+        {
+            System.Numerics.Vector3 normal = terrain.NormalAt(point.X, point.Z);
+            points.Add(point with { Y = terrain.HeightAt(point.X, point.Z) });
+            normals.Add(new Vector3(normal.X, normal.Y, normal.Z));
+        }
     }
 
     private void BuildObjects(MapData map)
