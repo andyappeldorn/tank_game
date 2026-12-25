@@ -1,33 +1,43 @@
 # Power-ups
 
-Every power-up considered so far, for Andy to edit. **On hold:** nothing here is built until after M7.
+Every power-up considered so far, for Andy to edit. **Built for testing (2026-12-24):** speed, shield, power, fire rate and repair work, on the branch `power-up-effects`. A switch in the admin panel, off by default, puts them on the map. Andy decides whether they become part of normal play. The rest is on hold until after M7.
 
 ## Two kinds
 
 Andy's plan (2026-12-24):
 
-- **Found:** appear at random places around the map. The player drives over them to collect them.
+- **Found:** appear at random places around the map. A tank drives over them to collect them.
 - **Earned:** given for progress in destroying enemies.
 
-Which power-up belongs to which kind is not decided yet.
+The built ones are found. For the others this is not decided yet.
 
 ## List
 
-Status is one of: **Wanted** (Andy asked for it), **Idea** (Andy's idea, to be discussed), **Proposed** (suggested by Claude, not confirmed), **Dropped**.
+Status is one of: **Built** (works, see below), **Wanted** (Andy asked for it), **Idea** (Andy's idea, to be discussed), **Proposed** (suggested by Claude, not confirmed), **Dropped**.
 
 | Power-up | Kind | What it does | Lasts | Status | Notes |
 |---|---|---|---|---|---|
-| Speed | ? | Tank drives faster | 10 s? | Wanted | Normal speed is 8 m/s |
-| Shield | ? | Protects against hits | 10 s? | Wanted | Blocks every hit, or a set number? |
-| Power | ? | Shells do more damage | 10 s? | Wanted | Normal damage is 1. Should fit with the shell types idea |
-| Fire rate | ? | Gun reloads faster | 10 s? | Wanted | Normal reload is 0.5 s |
+| Speed | Found | Tank drives 1.3 times as fast | 10 s | Built | |
+| Shield | Found | Blocks 3 hits, however strong | 10 s or 3 hits | Built | Blue bubble around the tank |
+| Power | Found | Shells do 1.5 times the damage, rounded up | 10 s | Built | Heavy 6, standard 3, light 2. Enemy shells 2 |
+| Fire rate | Found | Gun fires 1.5 times as fast | 10 s | Built | Uses up shells as usual |
 | Drone | ? | Hovers near the player, reveals the map and finds enemies | ? | Wanted | See below |
 | Longer barrel | ? | Makes aiming easier | ? | Idea | |
 | Aiming line | ? | Projects a line a short distance from the gun | ? | Idea | |
 | Land mines | ? | Player leaves mines that explode when an enemy drives over them | A set number? | Idea | Can the player hit their own mines? Do enemies avoid them? |
-| Repair | ? | Restores hit points | Instant | Proposed | The player has 5 hit points |
+| Repair | Found | Gives back 2 hit points, up to the maximum | Instant | Built | An undamaged tank leaves it on the map |
 
-A "?" means it is not decided. The 10 s is a starting value to try, not a decision.
+A "?" means it is not decided.
+
+## How the built ones work
+
+Chosen by Jenny (2026-12-24) as starting values to try. All numbers have sliders in the admin panel. The normal values are in `scripts/core/PowerUpValues.cs`.
+
+- Two lie on the map at a time, of different random kinds. A taken one is replaced somewhere else after 20 s, never where ammunition lies.
+- The player and enemies can take them. Enemies do so when they happen to drive over one and do not look for them.
+- Different kinds work together. Taking an active one again restarts its time and does not make it stronger.
+- The player sees a bar with the time left for each. Enemies show small icons above their health bars.
+- Nothing carries over to the next round.
 
 ## Drone
 
@@ -37,16 +47,12 @@ A "?" means it is not decided. The 10 s is a starting value to try, not a decisi
 
 ## To decide
 
-1. Which of these are in the first version?
-2. Does collecting the same power-up twice restart its timer, add time or make it stronger?
-3. Can different power-ups be active together?
-4. Can enemies collect them?
-5. How many are on the map at once, and do they come back after being collected?
-6. Drone: does it fly by itself or does the player steer it? Can enemies shoot it down? What happens to the revealed map when it runs out?
-7. Which power-ups are found, which are earned, and can any be both?
-8. How is one earned: a number of enemies destroyed, points by enemy type, or destroying several in a row?
-9. Does an earned power-up start at once, or does the player keep it and choose when to use it?
-10. Does progress toward an earned power-up carry over to the next round or map?
+1. Do the built ones become part of normal play, and with which values?
+2. Drone: does it fly by itself or does the player steer it? Can enemies shoot it down? What happens to the revealed map when it runs out?
+3. Which other power-ups are found, which are earned, and can any be both?
+4. How is one earned: a number of enemies destroyed, points by enemy type, or destroying several in a row?
+5. Does an earned power-up start at once, or does the player keep it and choose when to use it?
+6. Does progress toward an earned power-up carry over to the next round or map?
 
 ## New ideas
 

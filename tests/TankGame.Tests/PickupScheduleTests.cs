@@ -71,6 +71,26 @@ public class PickupScheduleTests
         Assert.Empty(schedule.Due());
     }
 
+    [Fact]
+    public void AChangedReturnTimeCountsFromTheNextOneTaken()
+    {
+        double seconds = 20;
+        var schedule = new PickupSchedule(2, () => seconds);
+        schedule.Placed(0);
+        schedule.Placed(1);
+        schedule.Taken(0);
+        seconds = 5;
+        schedule.Taken(1);
+
+        schedule.Advance(5);
+        Assert.Equal([1], schedule.Due());
+        schedule.Placed(1);
+        schedule.Advance(14);
+        Assert.Empty(schedule.Due());
+        schedule.Advance(1);
+        Assert.Equal([0], schedule.Due());
+    }
+
     private void PlaceAll()
     {
         foreach (int number in _schedule.Due())

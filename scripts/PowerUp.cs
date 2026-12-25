@@ -1,35 +1,32 @@
+using System.Linq;
 using Godot;
 using TankGame.Core;
 
 namespace TankGame;
 
-/// <summary>An icon floating above the ground that the player takes by driving over it. Other tanks and shells pass through.</summary>
+/// <summary>An icon floating above the ground that any tank takes by driving over it. Shells pass through.</summary>
 public partial class PowerUp : Area3D
 {
-    /// <summary>Emitted once, when the player takes it.</summary>
+    /// <summary>Emitted once, after a tank took it.</summary>
     [Signal] public delegate void CollectedEventHandler(PowerUpKind kind);
 
     [Export] public PowerUpKind Kind { get; set; }
 
     private Node3D _model = null!;
-    private int _ticks;
 
-    public override void _Ready()
-    {
-        _model = GetNode<Node3D>("Model");
-        BodyEntered += OnBodyEntered;
-    }
+    public override void _Ready() => _model = GetNode<Node3D>("Model");
 
     /// <summary>
-    /// Starts looking for tanks on the second tick. During the first, the physics engine still has the player
-    /// where the scene put it, in the middle of the map, and an icon there would be taken from afar.
+    /// Offers itself to the tanks on it every tick, not only when they arrive, because a tank that had no use
+    /// for a repair may be damaged while it stands there.
     /// </summary>
     public override void _PhysicsProcess(double delta)
     {
-        if (++_ticks == 2)
+        if (GetOverlappingBodies().OfType<Tank>().Any(tank => tank.TakePowerUp(Kind, AdminPanel.Settings.PowerUps)))
         {
-            Monitoring = true;
             SetPhysicsProcess(false);
+            QueueFree();
+            EmitSignal(SignalName.Collected, (int)Kind);
         }
     }
 
@@ -39,15 +36,6 @@ public partial class PowerUp : Area3D
         if (GetViewport().GetCamera3D() is { } camera)
         {
             _model.GlobalRotation = new Vector3(0f, camera.GlobalRotation.Y, 0f);
-        }
-    }
-
-    private void OnBodyEntered(Node3D body)
-    {
-        if (body is PlayerTank)
-        {
-            EmitSignal(SignalName.Collected, (int)Kind);
-            QueueFree();
         }
     }
 }
