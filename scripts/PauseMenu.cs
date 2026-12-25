@@ -1,0 +1,90 @@
+using System;
+using Godot;
+
+namespace TankGame;
+
+/// <summary>
+/// The menu that Escape opens during the game. It reports what the player wants, and Main pauses the game
+/// and handles the mouse. It must come after the other nodes that read keys, so that it gets them first.
+/// </summary>
+public partial class PauseMenu : CanvasLayer
+{
+    [Signal] public delegate void OpenedEventHandler();
+
+    /// <summary>Emitted when the game should go on where it was.</summary>
+    [Signal] public delegate void ResumedEventHandler();
+
+    [Signal] public delegate void RestartRequestedEventHandler();
+    [Signal] public delegate void MainMenuRequestedEventHandler();
+
+    /// <summary>Emitted when the player changed a key or a speed.</summary>
+    [Signal] public delegate void ControlsChangedEventHandler();
+
+    /// <summary>Whether Escape may open the menu now.</summary>
+    public Func<bool> CanOpen { get; set; } = () => true;
+
+    private Control _window = null!;
+    private ControlsPage _controls = null!;
+    private Button _resume = null!;
+
+    public override void _Ready()
+    {
+        _window = GetNode<Control>("%Window");
+        _controls = GetNode<ControlsPage>("%ControlsPage");
+        _resume = GetNode<Button>("%Resume");
+        var openControls = GetNode<Button>("%Controls");
+        _resume.Pressed += Resume;
+        openControls.Pressed += () =>
+        {
+            _window.Hide();
+            _controls.Show();
+        };
+        _controls.Closed += () =>
+        {
+            _controls.Hide();
+            _window.Show();
+            openControls.GrabFocus();
+        };
+        _controls.Changed += () => EmitSignal(SignalName.ControlsChanged);
+        GetNode<Button>("%Restart").Pressed += () => EmitSignal(SignalName.RestartRequested);
+        GetNode<Button>("%MainMenu").Pressed += () => EmitSignal(SignalName.MainMenuRequested);
+        GetNode<Button>("%Quit").Pressed += () => GetTree().Quit();
+        Hide();
+    }
+
+    public override void _Input(InputEvent @event)
+    {
+        if (!@event.IsActionPressed("ui_cancel"))
+        {
+            return;
+        }
+
+        if (Visible)
+        {
+            GetViewport().SetInputAsHandled();
+            Resume();
+        }
+        else if (CanOpen())
+        {
+            GetViewport().SetInputAsHandled();
+            Show();
+            _resume.GrabFocus();
+            EmitSignal(SignalName.Opened);
+        }
+    }
+
+    /// <summary>Keys that the menu has no use for must not reach the game behind it.</summary>
+    public override void _UnhandledInput(InputEvent @event)
+    {
+        if (Visible)
+        {
+            GetViewport().SetInputAsHandled();
+        }
+    }
+
+    private void Resume()
+    {
+        Hide();
+        EmitSignal(SignalName.Resumed);
+    }
+}

@@ -3,7 +3,7 @@ config_version=5
 [application]
 
 config/name="Tank Game"
-run/main_scene="res://scenes/Main.tscn"
+run/main_scene="res://scenes/MainMenu.tscn"
 config/features=PackedStringArray("4.8", "C#")
 
 [display]

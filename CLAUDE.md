@@ -10,7 +10,8 @@ On Windows, in PowerShell:
 dotnet build
 dotnet test tests/TankGame.Tests
 & $env:GODOT4 --headless --path . --import           # after adding scenes, scripts or assets
-& $env:GODOT4 --headless --path . --quit-after 120   # smoke test, check output for errors
+& $env:GODOT4 --headless --path . --quit-after 120   # smoke test of the main menu, check output for errors
+& $env:GODOT4 --headless --path . res://scenes/Main.tscn --quit-after 120   # smoke test of the game itself
 & $env:GODOT4 --path .                               # play
 ```
 

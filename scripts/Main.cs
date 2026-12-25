@@ -13,6 +13,8 @@ public partial class Main : Node3D
     [Export] public PackedScene ShellScene { get; set; } = null!;
     [Export] public PackedScene TargetScene { get; set; } = null!;
 
+    [Export(PropertyHint.File, "*.tscn")] public string MainMenuPath { get; set; } = "res://scenes/MainMenu.tscn";
+
     /// <summary>The enemy types. Each round shuffles them and deals them out to the enemy starts.</summary>
     [Export] public Godot.Collections.Array<PackedScene> EnemyScenes { get; set; } = [];
 
@@ -49,8 +51,10 @@ public partial class Main : Node3D
         _hud = GetNode<Hud>("Hud");
         var builder = GetNode<MapBuilder>("Map");
         PlayerControls.ApplyTo(_player);
+        MapPath = BattleChoice.MapPath ?? MapPath;
 
         ConnectAdminPanel();
+        ConnectPauseMenu();
 
         string mapPath = AdminPanel.Settings.MapPath ?? MapPath;
         if (!Godot.FileAccess.FileExists(mapPath))
@@ -138,6 +142,29 @@ public partial class Main : Node3D
         };
         panel.SettingsChanged += ApplySettings;
         panel.NewRoundRequested += Restart;
+    }
+
+    /// <summary>The menu stands above the admin panel, which must not react or go on with the game meanwhile.</summary>
+    private void ConnectPauseMenu()
+    {
+        var menu = GetNode<PauseMenu>("PauseMenu");
+        var panel = GetNode<AdminPanel>("AdminPanel");
+        menu.CanOpen = () => !_isPointerMode;
+        menu.Opened += () =>
+        {
+            panel.ProcessMode = ProcessModeEnum.Disabled;
+            SetMouseCaptured(false);
+            GetTree().Paused = true;
+        };
+        menu.Resumed += () =>
+        {
+            panel.ProcessMode = ProcessModeEnum.Always;
+            GetTree().Paused = _isFrozen;
+            SetMouseCaptured(!_isFrozen);
+        };
+        menu.ControlsChanged += () => PlayerControls.ApplyTo(_player);
+        menu.RestartRequested += Restart;
+        menu.MainMenuRequested += () => GetTree().ChangeSceneToFile(MainMenuPath);
     }
 
     /// <summary>Applies the settings that work on a running round. The map and the number of enemies are read when it starts.</summary>
