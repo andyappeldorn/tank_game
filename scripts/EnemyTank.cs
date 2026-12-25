@@ -190,7 +190,8 @@ public partial class EnemyTank : Tank
         Damaged += () => bar.Display(CurrentHitPoints, HitPoints);
         Repaired += () => bar.Display(CurrentHitPoints, HitPoints);
         var icons = bar.GetNode<EffectIcons>("EffectIcons");
-        PowerUpsChanged += () => icons.Display(PowerUps.Kinds);
+        PowerUpsChanged += () => icons.Display(PowerUps.Kinds, IsFrozen && !IsDestroyed);
+        FrozenChanged += () => icons.Display(PowerUps.Kinds, IsFrozen);
         _pause = RandomBetween(PatrolLeastPauseSeconds, PatrolMostPauseSeconds);
     }
 
