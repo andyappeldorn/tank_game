@@ -101,7 +101,7 @@ public partial class Main : Node3D
         pickups.Begin(_builder, map, _player);
         if (AdminPanel.Settings.PowerUpsOn)
         {
-            GetNode<PowerUpPlacer>("PowerUpPlacer").Place(_builder, map, pickups);
+            GetNode<PowerUpSpawner>("PowerUpSpawner").Begin(_builder, map, _player, pickups);
         }
 
         _player.Fired += (pivot, muzzle) => SpawnShell(_player.LoadedShell.Scene, _player, pivot, muzzle);
