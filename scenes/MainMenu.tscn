@@ -1,8 +1,10 @@
-[gd_scene load_steps=6 format=3]
+[gd_scene load_steps=8 format=3]
 
 [ext_resource type="Script" path="res://scripts/MainMenu.cs" id="1"]
 [ext_resource type="PackedScene" path="res://scenes/PlayerTank.tscn" id="2"]
 [ext_resource type="PackedScene" path="res://scenes/ControlsPage.tscn" id="3"]
+[ext_resource type="PackedScene" path="res://scenes/player/PlayerScout.tscn" id="4"]
+[ext_resource type="PackedScene" path="res://scenes/player/PlayerHeavy.tscn" id="5"]
 
 [sub_resource type="StyleBoxFlat" id="window"]
 bg_color = Color(0.2, 0.22, 0.25, 0.97)
@@ -27,7 +29,7 @@ grow_horizontal = 2
 grow_vertical = 2
 theme = SubResource("theme")
 script = ExtResource("1")
-TankScene = ExtResource("2")
+TankScenes = Array[PackedScene]([ExtResource("2"), ExtResource("4"), ExtResource("5")])
 
 [node name="Background" type="ColorRect" parent="."]
 layout_mode = 1
@@ -94,9 +96,10 @@ unique_name_in_owner = true
 layout_mode = 2
 theme_override_constants/separation = 6
 
-[node name="TankName" type="Label" parent="Window/Lines/Choices/TankChoice/Lines"]
+[node name="Tanks" type="VBoxContainer" parent="Window/Lines/Choices/TankChoice/Lines"]
+unique_name_in_owner = true
 layout_mode = 2
-text = "Standard tank"
+theme_override_constants/separation = 6
 
 [node name="Values" type="GridContainer" parent="Window/Lines/Choices/TankChoice/Lines"]
 layout_mode = 2

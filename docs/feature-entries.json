@@ -60,12 +60,11 @@
     "id": "tank-selection",
     "title": "Choose a tank to battle with in the main menu",
     "milestone": "M7 Polish",
-    "status": "planned",
+    "status": "testing",
     "owner": "sr-software-dev-manager",
     "needs": [
-      "main-menu-screen",
-      "idea-shell-types"
+      "main-menu-screen"
     ],
-    "notes": "Asked for by Jenny (2026-12-24). Each tank has its own health, speed and ammunition loadout. The menu now shows the one tank there is, with health and speed read from its scene; its ammunition text is fixed at Unlimited until shell types are merged. To do: a list to choose from, the choice kept in BattleChoice, and Main placing the chosen tank. To decide by Jenny: which tanks, and their values."
+    "notes": "Asked for by Jenny (2026-12-24). Built on branch tank-selection, with the values Jenny chose: Scout 3 hits and 10 m/s, Standard 5 hits and 8 m/s, Heavy 8 hits and 5 m/s. Turning, reload and damage are the same for all three. The scenes are in scenes/player/, and a new one is added to TankScenes on the main menu. Left: an ammunition loadout for each tank once idea-shell-types is merged, because the menu text is fixed at Unlimited; playtest the balance."
   }
 ]

@@ -1,0 +1,30 @@
+[gd_scene load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://scripts/PlayerTank.cs" id="1"]
+[ext_resource type="PackedScene" path="res://scenes/enemies/HeavyHull.tscn" id="2"]
+[ext_resource type="PackedScene" path="res://scenes/enemies/HeavyTurret.tscn" id="3"]
+[ext_resource type="PackedScene" path="res://scenes/TankSound.tscn" id="sound"]
+
+[sub_resource type="CylinderShape3D" id="shape"]
+height = 1.2
+radius = 0.95
+
+[node name="PlayerHeavy" type="CharacterBody3D"]
+collision_layer = 4
+collision_mask = 7
+script = ExtResource("1")
+DisplayName = "Heavy"
+HitPoints = 8
+Speed = 5.0
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="."]
+position = Vector3(0, 0.6, 0)
+shape = SubResource("shape")
+
+[node name="Hull" parent="." instance=ExtResource("2")]
+
+[node name="Turret" parent="." instance=ExtResource("3")]
+position = Vector3(0, 0.8855, 0)
+
+[node name="TankSound" parent="." instance=ExtResource("sound")]
+TypePitch = 0.72

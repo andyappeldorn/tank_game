@@ -5,6 +5,9 @@ namespace TankGame;
 /// <summary>The player's tank: driven with the keyboard, aimed and fired with the mouse.</summary>
 public partial class PlayerTank : Tank
 {
+    /// <summary>The name in the main menu.</summary>
+    [Export] public string DisplayName { get; set; } = "Standard";
+
     [Export] public float MouseDegreesPerPixel { get; set; } = 0.1f;
 
     /// <summary>How fast the aim keys turn the turret, in degrees per second.</summary>

@@ -45,6 +45,7 @@ public partial class Main : Node3D
         // The pause belongs to the tree, so it outlasts the reload that starts a new round.
         GetTree().Paused = false;
 
+        UseChosenTank();
         _player = GetNode<PlayerTank>("PlayerTank");
         _camera = GetNode<ChaseCamera>("ChaseCamera");
         _sounds = GetNode<SoundEffects>("SoundEffects");
@@ -142,6 +143,26 @@ public partial class Main : Node3D
         };
         panel.SettingsChanged += ApplySettings;
         panel.NewRoundRequested += Restart;
+    }
+
+    /// <summary>Puts the tank from the main menu in the place of the normal one.</summary>
+    private void UseChosenTank()
+    {
+        if (BattleChoice.TankPath is not { } path)
+        {
+            return;
+        }
+
+        Node normal = GetNode("PlayerTank");
+        int place = normal.GetIndex();
+        StringName name = normal.Name;
+        RemoveChild(normal);
+        normal.Free();
+
+        var chosen = GD.Load<PackedScene>(path).Instantiate<PlayerTank>();
+        chosen.Name = name;
+        AddChild(chosen);
+        MoveChild(chosen, place);
     }
 
     /// <summary>The menu stands above the admin panel, which must not react or go on with the game meanwhile.</summary>

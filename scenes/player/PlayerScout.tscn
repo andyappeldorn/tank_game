@@ -1,0 +1,31 @@
+[gd_scene load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://scripts/PlayerTank.cs" id="1"]
+[ext_resource type="PackedScene" path="res://scenes/enemies/ScoutHull.tscn" id="2"]
+[ext_resource type="PackedScene" path="res://scenes/enemies/ScoutTurret.tscn" id="3"]
+[ext_resource type="PackedScene" path="res://scenes/TankSound.tscn" id="sound"]
+
+[sub_resource type="CylinderShape3D" id="shape"]
+height = 1.0
+radius = 0.55
+
+[node name="PlayerScout" type="CharacterBody3D"]
+collision_layer = 4
+collision_mask = 7
+script = ExtResource("1")
+DisplayName = "Scout"
+HitPoints = 3
+Speed = 10.0
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="."]
+position = Vector3(0, 0.5, 0)
+shape = SubResource("shape")
+
+[node name="Hull" parent="." instance=ExtResource("2")]
+
+[node name="Turret" parent="." instance=ExtResource("3")]
+position = Vector3(0, 0.5775, 0)
+
+[node name="TankSound" parent="." instance=ExtResource("sound")]
+TypePitch = 1.4
+TracksFullVolumeDb = -14.0
