@@ -20,7 +20,8 @@ M0, M1, M2 and M6 are done. All other finished work is merged into `main` too, a
 - **Enemies:** three on `basic.txt`, four on `town.txt` and five on `lanes.txt`, at starts chosen at random from five on each map. Their types are chosen at random from five, and they have health bars. They patrol the map, chase and shoot at the player when they see it, and search when they lose it. They see 6 m all around, and up to 16 m along the turret in a narrow cone after standing still for 3 s. A chase goes on for 2 s without sight.
 - **Round:** the player's hit points are at the bottom left and the enemies left at the top right. About a second after a win or loss the game freezes and shows the result, and R starts a new round on the same map. After a win, T continues to the next map: basic, town, lanes, then basic again.
 - **Sound:** engines and tracks that follow speed, shots, separate tank and wall hits, and explosions. Andy is happy with them for now (2026-12-24).
-- **Admin panel:** P frees the mouse, and a handle at the left edge opens settings for testing, such as the map, 0 to 5 enemies, power-ups and their values, and a button that resets the enemies. Not in a released game.
+- **Admin panel:** P frees the mouse, and a handle at the left edge opens settings for testing, such as the map, 0 to 5 enemies, power-ups and mines and their values, and a button that resets the enemies. Not in a released game.
+- **Mines:** every 2 kills earn one, up to 3. M drops one behind the tank. An enemy that drives over it loses 1 hit point and cannot drive for 5 s, but still aims and fires. The player cannot set it off. The mines held and the kills toward the next one are above the shells.
 - **Practice targets:** three, on `maps/range.txt`. Green until damaged, then red, destroyed by five hits.
 - **Maps:** `maps/basic.txt` (16x16 cells), `maps/town.txt`, `maps/lanes.txt` and the practice range `maps/range.txt`.
 
@@ -49,6 +50,7 @@ In `main`, checked by `game-tester`, and waiting for Andy's playtest:
 - Enemies are green, with a small health bar above each one, and differ in how many hits they take. They use the player's model and four others: scout car, half-track, crawler and heavy tank, sized realistically against the player's tank.
 - Multiple, varied, hand-made maps.
 - Three shell types, a fixed amount of each per round, and ammunition pickups around the map.
+- Mines, the first earned power-up (asked for by Jenny, 2026-12-25).
 - Later, not in development now: two kinds of power-ups, found at random places around the map or earned by destroying enemies (speed, shield, power, fire rate, and others to be decided).
 - Later, as one of the power-ups: a drone that hovers within a short range of the player, discovers map features and locates enemies.
 - Later, with the drone: its discoveries populate an overhead map that the player can toggle during a session.
