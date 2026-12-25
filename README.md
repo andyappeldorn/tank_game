@@ -12,8 +12,8 @@ A 3D tank shooter for Windows PCs, seen from a camera behind your tank. Drive ar
 - Three maps, played in order: basic with 3 enemies, town with 4 and lanes with 5. Enemies are picked at random from five types.
 - Three types of shell that fall as they fly: heavy (4 damage, slowest), standard (2) and light (1, fastest). You start each round with 3, 10 and 20 of them, and pickups on the map add more.
 - Enemies have 2 to 7 hit points, depending on their type. A health bar above each one shows what is left.
-- Enemies patrol the map. When one sees you it chases you, and when it loses you for 2 seconds it searches where it last saw you.
-- Enemies see 6 m in every direction. One that stands still for 3 seconds sees up to 16 m ahead, along its turret. They shoot when they can see you within about 10 m.
+- Enemies patrol the map. When one sees you it chases you, and when it loses you for 5 seconds it searches where it last saw you.
+- Enemies see 10 m in every direction. One that stands still for 1.5 seconds sees up to 24 m ahead, along its turret. One that chases you sees 30 m in every direction. They shoot when they can see you within about 10 m.
 - Brick walls to hide behind.
 - Your hit points, your shells and the number of enemies left are on screen.
 - Sounds for engines, tracks, shots, hits and explosions.
@@ -86,6 +86,7 @@ You can run the game from source on Windows or a Mac. You need the [.NET 10 SDK]
 | Mouse up / down | Raise / lower the gun |
 | 1 / 2 / 3 | Load heavy / standard / light shells |
 | Left mouse button or Space | Fire. Hold to keep firing |
+| M | Drop a mine behind the tank. You earn one for every 2 enemies destroyed |
 | R | Play the same map again, once the result is shown |
 | T | Go to the next map, after a win |
 | Esc | Pause menu: go on, restart, change controls, main menu or quit |
@@ -95,7 +96,20 @@ These are the normal keys. You can change them, except Esc and P, under **Contro
 
 A dim line shows the path of the loaded shell, and a dot shows where it would strike. Shells fall as they fly, so raise the gun for far targets. The line is gone while you have no shells of the loaded type. Turning the tank does not move your aim.
 
-## Winning and losing
+## Game modes
+
+Choose one in the main menu.
+
+- **Elimination:** destroy every enemy on the map.
+- **Survival:** destroyed enemies are replaced, and you score points until you are destroyed. Finish a map with 10 kills, then press T for the next one. After the last map the first one comes back at the next level, with one more enemy at once and more kills to finish. The best five scores are saved on your own computer.
+
+| Tank | Scout | Half-track | Crawler | Standard | Heavy |
+|---|---|---|---|---|---|
+| Points | 20 | 30 | 40 | 50 | 70 |
+
+The green cross on a survival map repairs your tank. Enemies can take it too.
+
+## Winning and losing in elimination
 
 - **Win:** destroy every enemy.
 - **Lose:** run out of hit points. You have 3, 5 or 8, depending on your tank, and each enemy hit takes one.
@@ -121,6 +135,8 @@ dotnet run --project tools/dashboard
 More information:
 
 - [docs/PROJECT_STATUS.md](docs/PROJECT_STATUS.md): design, milestones, known issues and VS Code setup
+- [docs/vehicles.md](docs/vehicles.md): pictures and values of every tank
+- [docs/powerups.md](docs/powerups.md): pictures and descriptions of the power-ups, and ideas for more
 - [CLAUDE.md](CLAUDE.md): code structure and conventions
 
 ## Planned

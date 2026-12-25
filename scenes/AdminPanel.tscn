@@ -135,6 +135,36 @@ text = "Change with the next power-up a tank takes"
 unique_name_in_owner = true
 theme_override_constants/separation = 8
 
+[node name="MinesLine" type="HSeparator" parent="Drawer/Window/Lines/Scroll/Margin/Settings"]
+
+[node name="MinesTitle" type="Label" parent="Drawer/Window/Lines/Scroll/Margin/Settings"]
+theme_override_colors/font_color = Color(1, 0.8, 0.3, 1)
+text = "Mines"
+
+[node name="MinesNextTitle" type="Label" parent="Drawer/Window/Lines/Scroll/Margin/Settings"]
+theme_override_colors/font_color = Color(1, 1, 1, 0.65)
+theme_override_font_sizes/font_size = 14
+text = "Change at once"
+
+[node name="MineSettings" type="VBoxContainer" parent="Drawer/Window/Lines/Scroll/Margin/Settings"]
+unique_name_in_owner = true
+theme_override_constants/separation = 8
+
+[node name="SurvivalLine" type="HSeparator" parent="Drawer/Window/Lines/Scroll/Margin/Settings"]
+
+[node name="SurvivalTitle" type="Label" parent="Drawer/Window/Lines/Scroll/Margin/Settings"]
+theme_override_colors/font_color = Color(1, 0.8, 0.3, 1)
+text = "Survival"
+
+[node name="SurvivalNextTitle" type="Label" parent="Drawer/Window/Lines/Scroll/Margin/Settings"]
+theme_override_colors/font_color = Color(1, 1, 1, 0.65)
+theme_override_font_sizes/font_size = 14
+text = "Change with the next run"
+
+[node name="SurvivalSettings" type="VBoxContainer" parent="Drawer/Window/Lines/Scroll/Margin/Settings"]
+unique_name_in_owner = true
+theme_override_constants/separation = 8
+
 [node name="Buttons" type="HBoxContainer" parent="Drawer/Window/Lines"]
 theme_override_constants/separation = 6
 

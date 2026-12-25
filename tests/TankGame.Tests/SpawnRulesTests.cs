@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
+using System.Numerics;
 using TankGame.Core;
 using Xunit;
 
@@ -42,4 +44,109 @@ public class SpawnRulesTests
     [Fact]
     public void TheSameSeedRepeatsTheSameChoice() => Assert.Equal(
         SpawnRules.ChooseStarts(Starts, 3, new Random(7)), SpawnRules.ChooseStarts(Starts, 3, new Random(7)));
+
+    private const float CellSize = 2f;
+
+    private static (int Column, int Row)? Place(
+        string map, float leastDistance, int seed, params (int Column, int Row)[] tanks)
+    {
+        MapData data = MapParser.Parse(map);
+        Vector2 player = Center(data, (data.PlayerColumn, data.PlayerRow));
+        return SpawnRules.ChoosePlace(data, CellSize, player, leastDistance,
+            [new Circle(player, 1.8f), .. tanks.Select(tank => new Circle(Center(data, tank), 1.8f))], new Random(seed));
+    }
+
+    /// <summary>All places that come up over many seeds, in order.</summary>
+    private static (int Column, int Row)[] Places(
+        string map, float leastDistance, params (int Column, int Row)[] tanks) =>
+        [.. Enumerable.Range(0, 100).Select(seed => Place(map, leastDistance, seed, tanks)!.Value).Distinct().Order()];
+
+    private static Vector2 Center(MapData map, (int Column, int Row) cell)
+    {
+        (float x, float z) = map.CenterOf(cell.Column, cell.Row, CellSize);
+        return new Vector2(x, z);
+    }
+
+    [Fact]
+    public void ANewEnemyIsFarAwayAndBehindAWall() =>
+        Assert.Equal([(5, 2), (6, 2)], Places("P......\n.######\n.......", 10f));
+
+    [Fact]
+    public void HalfATankInSightIsNotHidden()
+    {
+        // The wall hides the middle of the last cell but not its side, so the visible cells count the same.
+        (int Column, int Row)[] places = Places("P....\n...#.\n.....", 8f);
+        Assert.Equal([(4, 0), (4, 1), (4, 2)], places);
+    }
+
+    [Fact]
+    public void AFarPlaceInSightIsBetterThanANearOne() => Assert.Equal([(4, 0), (5, 0)], Places("P.....", 8f));
+
+    [Fact]
+    public void WithoutAFarPlaceItIsTheFarthest() => Assert.Equal([(5, 0)], Places("P.....", 100f));
+
+    [Fact]
+    public void KeepsOffOtherTanksButGoesPastThem()
+    {
+        Assert.Equal([(5, 0), (6, 0)], Places("P......", 8f, (4, 0)));
+        Assert.Equal([(4, 0)], Places("P.....", 100f, (5, 0)));
+    }
+
+    [Fact]
+    public void NoFreeCellGivesNoPlace()
+    {
+        Assert.Null(Place("P", 0f, 1));
+        Assert.Null(Place("P..", 0f, 1, (1, 0), (2, 0)));
+    }
+
+    [Fact]
+    public void NeverOnAPracticeTargetOrBehindOneOrOutOfReach()
+    {
+        Assert.Equal([(2, 0)], Places("P..T..", 100f));
+        Assert.Equal([(2, 0)], Places("P..#..", 100f));
+    }
+
+    [Fact]
+    public void TheSameSeedRepeatsTheSamePlace()
+    {
+        const string Map = "P......\n.######\n.......";
+        Assert.All(Enumerable.Range(0, 20), seed => Assert.Equal(Place(Map, 4f, seed), Place(Map, 4f, seed)));
+    }
+
+    [Theory]
+    [InlineData("basic.txt")]
+    [InlineData("town.txt")]
+    [InlineData("lanes.txt")]
+    public void EveryMapHasAFarHiddenPlaceWhereverThePlayerIs(string name)
+    {
+        MapData map = MapParser.Parse(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "maps", name)));
+        for (int row = 0; row < map.Height; row++)
+        {
+            for (int column = 0; column < map.Width; column++)
+            {
+                if (!map.IsPassable(column, row))
+                {
+                    continue;
+                }
+
+                Vector2 player = Center(map, (column, row));
+                (int Column, int Row)? place = SpawnRules.ChoosePlace(
+                    map, CellSize, player, 12f, [new Circle(player, 1.95f)], new Random(row * 100 + column));
+
+                Assert.NotNull(place);
+                Assert.True(map.IsPassable(place.Value.Column, place.Value.Row));
+                Assert.True(Vector2.Distance(player, Center(map, place.Value)) >= 12f);
+                Assert.False(Clearance.IsClear(map, CellSize, player, Center(map, place.Value), 0.01f));
+            }
+        }
+    }
+
+    [Theory]
+    [InlineData(0, 0, 1, 0)]
+    [InlineData(4, 0, -1, 0)]
+    [InlineData(0, 3, 0, -1)]
+    [InlineData(1, 0, 1, 0)]
+    public void FacesTheMostOpenCells(int column, int row, int expectedColumn, int expectedRow) => Assert.Equal(
+        (expectedColumn, expectedRow),
+        SpawnRules.OpenDirection(MapParser.Parse("P....\n.####\n.####\n.####"), (column, row)));
 }

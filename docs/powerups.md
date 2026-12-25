@@ -1,6 +1,6 @@
 # Power-ups
 
-Every power-up considered so far, for Andy to edit. **Built for testing (2026-12-24):** speed, shield, power, fire rate and repair work, on the branch `power-up-effects`. A switch in the admin panel, off by default, puts them on the map. Andy decides whether they become part of normal play. The rest is on hold until after M7.
+Every power-up considered so far, for Andy to edit. **Built for testing (2026-12-24):** speed, shield, power, fire rate and repair work, in `main`. A switch in the admin panel, off by default, puts them on the map. Andy decides whether they become part of normal play. Mines are built too and are always on (2026-12-25). The rest waits.
 
 ## Two kinds
 
@@ -9,7 +9,20 @@ Andy's plan (2026-12-24):
 - **Found:** appear at random places around the map. A tank drives over them to collect them.
 - **Earned:** given for progress in destroying enemies.
 
-The built ones are found. For the others this is not decided yet.
+The mine is earned. The other built ones are found. For the rest this is not decided yet.
+
+## What they look like
+
+These are the built ones as they appear in the game. The numbers are in the list below.
+
+| On the map | Power-up | Description | While it works |
+|---|---|---|---|
+| <img src="images/powerups/map-speed.png" width="120" alt="Two yellow arrows pointing up"> | **Speed** | Two yellow arrows. The tank drives faster for a while. | <img src="images/powerups/enemy-speed.png" width="48" alt="Yellow arrows on a black square"> above an enemy |
+| <img src="images/powerups/map-shield.png" width="120" alt="Blue shield"> | **Shield** | A blue shield. It blocks the next few hits completely, or runs out after a while. | <img src="images/powerups/shield-bubble.png" width="120" alt="Tank inside a see-through blue bubble"> around any tank |
+| <img src="images/powerups/map-power.png" width="120" alt="Red star with eight points"> | **Power** | A red star. The tank's shells do more damage for a while. | <img src="images/powerups/enemy-power.png" width="48" alt="Red star on a black square"> above an enemy |
+| <img src="images/powerups/map-fire-rate.png" width="120" alt="Three white shells side by side"> | **Fire rate** | Three white shells. The gun fires faster for a while. | <img src="images/powerups/enemy-fire-rate.png" width="48" alt="Three white shells on a black square"> above an enemy |
+| <img src="images/powerups/map-repair.png" width="120" alt="Green cross"> | **Repair** | A green cross. It gives back lost hit points at once. | Nothing, because it works at once |
+| <img src="images/powerups/map-mine.png" width="120" alt="Black disc with a red light on top"> | **Mine** | A black disc with a red light, dropped by the player. An enemy that drives over it is damaged and cannot drive for a while. | <img src="images/powerups/enemy-frozen.png" width="48" alt="Light blue snowflake on a black square"> above the frozen enemy |
 
 ## List
 
@@ -24,7 +37,7 @@ Status is one of: **Built** (works, see below), **Wanted** (Andy asked for it), 
 | Drone | ? | Hovers near the player, reveals the map and finds enemies | ? | Wanted | See below |
 | Longer barrel | ? | Makes aiming easier | ? | Idea | |
 | Aiming line | ? | Projects a line a short distance from the gun | ? | Idea | |
-| Land mines | ? | Player leaves mines that explode when an enemy drives over them | A set number? | Idea | Can the player hit their own mines? Do enemies avoid them? |
+| Mines | Earned | An enemy that drives over one loses 1 hit point and cannot drive or turn for 5 s | Until used | Built | Always on. One for every 2 kills, 3 held at most. See below |
 | Repair | Found | Gives back 2 hit points, up to the maximum | Instant | Built | An undamaged tank leaves it on the map |
 
 A "?" means it is not decided.
@@ -39,6 +52,16 @@ Chosen by Jenny (2026-12-24) as starting values to try. All numbers have sliders
 - The player sees a bar with the time left for each. Enemies show small icons above their health bars.
 - Nothing carries over to the next round.
 
+## Mines
+
+Chosen by Jenny (2026-12-25). The numbers have sliders in the admin panel. The normal values are in `scripts/core/MineValues.cs`.
+
+- Every 2 kills earn a mine, also kills by a mine. With 3 in hand, kills do not count toward the next one.
+- M drops one behind the tank, nearer when a wall is there. The key can be changed.
+- Only enemies set mines off. They do not see or avoid them. A frozen enemy still aims and fires, and shows a snowflake above its health bar.
+- A shield blocks a mine completely and loses one hit. A second mine starts the 5 s again.
+- Mines lie there until used or until the map ends. A round starts with none.
+
 ## Drone
 
 - Hovers within a short range of the player. Starting value: 8 m.
@@ -50,7 +73,7 @@ Chosen by Jenny (2026-12-24) as starting values to try. All numbers have sliders
 1. Do the built ones become part of normal play, and with which values?
 2. Drone: does it fly by itself or does the player steer it? Can enemies shoot it down? What happens to the revealed map when it runs out?
 3. Which other power-ups are found, which are earned, and can any be both?
-4. How is one earned: a number of enemies destroyed, points by enemy type, or destroying several in a row?
+4. How are others earned (a mine takes 2 kills): a number of enemies destroyed, points by enemy type, or destroying several in a row?
 5. Does an earned power-up start at once, or does the player keep it and choose when to use it?
 6. Does progress toward an earned power-up carry over to the next round or map?
 

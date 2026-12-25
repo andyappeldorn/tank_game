@@ -23,6 +23,14 @@ public sealed record SightValues
 
     /// <summary>A tank at or below this speed counts as standing still, in m/s.</summary>
     public float StillSpeed { get; init; } = 0.2f;
+
+    /// <summary>These values for a tank that chases: it sees this many times as far as the long range, in all directions, also while it moves.</summary>
+    /// <param name="factor">Less than 1 counts as 1, so that a chase never sees less than before.</param>
+    public SightValues InChase(float factor)
+    {
+        float range = LongRange * Math.Max(1f, factor);
+        return this with { ShortRange = range, LongRange = range };
+    }
 }
 
 /// <summary>

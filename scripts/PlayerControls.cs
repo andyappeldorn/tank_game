@@ -36,6 +36,7 @@ public static class PlayerControls
         ["shell_1"] = "Load shell 1 (heavy)",
         ["shell_2"] = "Load shell 2 (standard)",
         ["shell_3"] = "Load shell 3 (light)",
+        ["drop_mine"] = "Drop a mine",
         ["restart"] = "Play again",
         ["next_map"] = "Next map",
     };
