@@ -1,6 +1,40 @@
 {
   "features": [
     {
+      "id": "proving-map",
+      "title": "Large flat map for trying out new objects (stage 1)",
+      "milestone": "M6 More maps",
+      "status": "testing",
+      "owner": "map-developer",
+      "needs": [
+        "m6-more-maps"
+      ],
+      "notes": "In main since 2026-12-25 (dbb4ef3), together with proving-objects, as the first feature under the rules in CLAUDE.md. To play it: press P in the game and choose it in the panel's map list. 21 of the 25 checks passed and none failed, among them the whole normal game. Open: 18 (Reset enemies), 21 (enemies take power-ups), 22 (survival on this map) and 25 (loading time and frame rate in a window, waits for a quiet computer). It is done when all pass. Asked for by Andy, who approved the plan (2026-12-24). 128 x 96 cells, 4 times lanes on each side, with four small hollow buildings and open areas for rocks, trees, fences and hills. Only in the admin panel's map list, not in the menu or the T order. Starts with 0 enemies; the panel can add up to 5. Larger maps get more ammunition pickups, up to about 12. The view distance grows to 350 m. To judge by Andy: size, driving times (31 s from wall to wall with the Standard tank), the long wait for a fight with 1 enemy, and how small distant things look."
+    },
+    {
+      "id": "proving-objects",
+      "title": "Rocks, trees and fences on the proving map (stage 2)",
+      "milestone": "M6 More maps",
+      "status": "testing",
+      "owner": "map-developer",
+      "needs": [
+        "proving-map",
+        "fix-enemy-queueing"
+      ],
+      "notes": "In main since 2026-12-25 (dbb4ef3) with proving-map; checks passed and open are listed there. Decided by Andy (2026-12-24): trees block tanks until a shell destroys them; fences block tanks, and shells fly over. Part of the approved plan, and open to change: one hit from any shell fells a tree, a new round brings trees back, rocks block tanks, shells and sight and cannot be destroyed, and trees and fences do not hide the player from enemies. Enemies drive through the gap of a felled tree and fire across fences and past trees. Placeholder shapes. Known: a shell stops a little before the drawn stone, usually 0.16 to 0.25 m, and a grazing shot up to about 1 m, which a fuller rock model can fix; in survival with this map chosen in the panel, a new enemy may appear in plain sight behind a tree or fence, because they count as cover; an enemy placed in the cell of an object never leaves it, never seen in play (fix-enemy-in-object-cell). To decide by Andy later: the number of power-ups is the same on every map, 2 at a time, so on this large map they are rare."
+    },
+    {
+      "id": "hills-player",
+      "title": "Hills that the player can drive on (stage 3)",
+      "milestone": "M6 More maps",
+      "status": "in_progress",
+      "owner": "movement-developer",
+      "needs": [
+        "proving-map"
+      ],
+      "notes": "Priority of Andy (2026-12-25): goes to main as soon as it meets the rules, and no longer waits for a playtest of the objects or of the trial (Andy, 2026-12-25); Andy can drive the trial at any time. Trial with one hill started on 2026-12-25 on branch work/hills (map-developer and movement-developer). Only maps with a hill line change. Decided by Andy (2026-12-24): the player drives on hills first, and enemies stay off them. Starts with a trial: driving and tilt on one hill, then the second, lower hill and the enemies' sight follow at once. When combined with admin-settings-shells: the distance at which enemies fire assumes level ground there (ShotReach in EnemyTank.cs), so look at it again; EnemyTank.cs, Main.cs and AimLine.cs overlap. movement-developer's part is finished (2026-12-25): seeded rounds on basic, town and lanes as before in every tick; not yet checked on the real map: tracks and aiming dot on the drawn slope. Untested: the Heavy with its muzzle inside a slope, only possible on much steeper hills. For Andy to judge: the gun keeps -10 to +12 degrees in the world while the slope reaches 18.6, so uphill shots land a short way ahead; the Heavy's lowered barrels sink into its front deck facing uphill; the speed is the same up and down. Known limit: enemies aim level, so a player on top of a hill is mostly safe from them (hills-enemies). map-developer adds the hills to the map, and gameplay-developer makes them block an enemy's sight. A hill is not solid, so an enemy sliding along another tank could be pushed onto it and would then stand still (fix-enemy-in-object-cell). So the edge of a hill gets a barrier that only enemies meet. Before main: a hill also blocks an enemy's sight."
+    },
+    {
       "id": "m0-project-setup",
       "title": "Project setup with VS Code build and debug",
       "milestone": "M0 Project",
@@ -220,24 +254,24 @@
       "id": "fix-enemy-in-object-cell",
       "title": "Enemy pushed against a fence or tree can always drive away",
       "milestone": "M7 Polish",
-      "status": "idea",
+      "status": "in_progress",
       "owner": "sr-software-dev-manager",
       "needs": [
         "proving-objects"
       ],
-      "notes": "Small bug found by game-tester (2026-12-25), never seen in play: an enemy whose middle is inside the cell of an object may never leave it, 20 of 20 when placed at a fence by the test. Cause, corrected by the retest: from a blocked start cell it finds no route at all, and plans again and again. Retest (2026-12-25): it never happened in about 510 simulated minutes of play with ramming and 100 minutes of patrol. But an enemy placed in such a cell stands still to the end of the round, 0 of 20 got out in every case. So it must be fixed before anything can move or place enemies there, such as hills or a new way to place objects. Until then Andy decides whether and when to fix it."
+      "notes": "Approved by Andy (2026-12-25), and started that day on branch work/enemy-blocked-cell, based on dbb4ef3. Goes to main as its own small patch, before the hills. Small bug found by game-tester (2026-12-25), never seen in play: an enemy whose middle is inside the cell of an object may never leave it, 20 of 20 when placed at a fence by the test. Cause, corrected by the retest: from a blocked start cell it finds no route at all, and plans again and again. Retest (2026-12-25): it never happened in about 510 simulated minutes of play with ramming and 100 minutes of patrol. But an enemy placed in such a cell stands still to the end of the round, 0 of 20 got out in every case. So it must be fixed before anything can move or place enemies there, such as hills or a new way to place objects. For hills (2026-12-25): a barrier that only enemies meet keeps them off, as a fence does. This fix is the way out if one gets there anyway."
     },
     {
       "id": "admin-settings-shells",
       "title": "Admin panel settings for starting shells, pickup return time and shell gravity",
       "milestone": "M2b Vertical aim",
-      "status": "planned",
+      "status": "testing",
       "owner": "sr-software-dev-manager",
       "needs": [
         "admin-reset-enemies",
         "ammo-pickups"
       ],
-      "notes": "Approved by Andy (2026-12-24). Three of five new settings: starting shells of each type, how long until a pickup returns, and shell gravity. Gravity applies equally to the player and enemies, and to where enemies aim. The panel gets longer, so it needs groups or scrolling to stay clear of the hit points, shell row and result."
+      "notes": "Built, reviewed and committed on work/admin-settings-shells (95df670), not in main yet. Developer checks passed (2026-12-25): no warnings, 386 unit tests, 66 of 66 normal rounds as before. game-tester starts on its 15 checks after the hills are in main, on a version combined with that main. Approved by Andy (2026-12-24). Three of five new settings: starting shells of each type, how long until a pickup returns, and shell gravity. Gravity applies equally to the player and enemies, and to where enemies aim. The panel gets longer, so it needs groups or scrolling to stay clear of the hit points, shell row and result. Started 2026-12-25 on branch work/admin-settings-shells. Enemies have level guns, so with stronger gravity they fire only as far as a level shot still reaches; at normal gravity nothing changes."
     },
     {
       "id": "admin-settings-sight",
@@ -249,7 +283,7 @@
         "admin-settings-shells",
         "idea-sight-cone"
       ],
-      "notes": "Approved by Andy (2026-12-24). Two of five new settings: how long enemies chase after losing sight, and how fast their sight shrinks when they move."
+      "notes": "Waits until the hills are in main. Approved by Andy (2026-12-24). Two of five new settings: how long enemies chase after losing sight, and how fast their sight shrinks when they move. The normal values are Jenny's new ones: a chase of 5 s without sight, and the sight of idea-sight-cone. Comes after admin-settings-shells, because both change the same files."
     },
     {
       "id": "wall-textures",
@@ -394,40 +428,6 @@
       "notes": "Decided by Andy (2026-12-24): after a round R restarts, and after a win T continues to the next map. After a loss only R is offered. After the last map T starts again at the first, and the win screen there says \"Press T to start over\" instead of \"Press T for the next map\" (Andy, 2026-12-24; in the combination). Both keys work only on the result screen. The next map starts a fresh round with full hit points. Suggested order: basic, town, lanes. The practice range is not part of it. Passed its game-tester check on 2026-12-24 with no bugs. The combination with up to five enemies and Reset enemies passed too. Andy played it and approved it (2026-12-24): \"plays well, merge it into main\". Known behavior: a map chosen in the admin panel on the win screen without pressing New round is ignored by T, while R uses it. A number of enemies chosen in the panel that equals the map's normal one is saved as normal, so 5 chosen on lanes gives 3 on basic after T. Both are left as they are, because they only affect the test panel."
     },
     {
-      "id": "proving-map",
-      "title": "Large flat map for trying out new objects (stage 1)",
-      "milestone": "M6 More maps",
-      "status": "testing",
-      "owner": "map-developer",
-      "needs": [
-        "m6-more-maps"
-      ],
-      "notes": "Asked for by Andy, who approved the plan (2026-12-24). 128 x 96 cells, 4 times lanes on each side, with four small hollow buildings and open areas for rocks, trees, fences and hills. Only in the admin panel's map list, not in the menu or the T order. Starts with 0 enemies; the panel can add up to 5. Larger maps get more pickups, up to about 12. The view distance grows to 350 m. Built on branch work/proving-map beside the queueing fix, and passed its game-tester check on 2026-12-24 with no bugs, except for the timing in a window, which waits for a quiet computer. basic, town and lanes play exactly as before. Waits for the timing and for Andy to play it. Enemies are slow to choose a destination on such a large map; that is fixed after the queueing fix. To judge by Andy: size, driving times (31 s from wall to wall with the Standard tank), the long wait for a fight with 1 enemy (over 600 s at most when standing still), and how small distant things look."
-    },
-    {
-      "id": "proving-objects",
-      "title": "Rocks, trees and fences on the proving map (stage 2)",
-      "milestone": "M6 More maps",
-      "status": "testing",
-      "owner": "map-developer",
-      "needs": [
-        "proving-map",
-        "fix-enemy-queueing"
-      ],
-      "notes": "Decided by Andy (2026-12-24): trees block tanks until a shell destroys them; fences block tanks, and shells fly over. Part of the approved plan, and open to change: one hit from any shell fells a tree, a new round brings trees back, rocks block tanks, shells and sight and cannot be destroyed, and trees and fences do not hide the player from enemies. Placeholder shapes. Built on branch work/proving-gaps, including: enemies drive through the gap of a felled tree and fire across fences and past trees. Found and fixed on the way (2026-12-25): the Scout could lock between two rocks, and a rock could push the Heavy into the ground or up. All automated checks passed on 8e01a60: every object for all tanks and shells, 90 full rounds, and 900 of 900 rounds on the normal maps as before. Combined with the new main (54474d2) and reviewed; game-tester is checking that and the power-ups on this map. Left: the timing in a window when the computer is free, and Andy's playtest. Known for the placeholder shape: a shell stops a little before the drawn stone, usually 0.16 to 0.25 m, and a grazing shot up to about 1 m; a fuller rock model can fix that if it bothers Andy. The version Andy can play now (work/proving-objects, 8e01a60) is the tested stage without power-ups. To decide by Andy later: the number of power-ups is the same on every map, 2 at a time, so on this large map they are rare; ammunition grows with the map, up to 12."
-    },
-    {
-      "id": "hills-player",
-      "title": "Hills that the player can drive on (stage 3)",
-      "milestone": "M6 More maps",
-      "status": "planned",
-      "owner": "movement-developer",
-      "needs": [
-        "proving-objects"
-      ],
-      "notes": "Decided by Andy (2026-12-24): the player drives on hills first, and enemies stay off them. Starts with a trial: driving and tilt on one hill, which Andy plays before the rest is built. If it feels wrong, this stage ends there. Known limit: enemies aim level, so a player on top of a hill is mostly safe from them (hills-enemies). map-developer adds the hills to the map, and gameplay-developer makes them block an enemy's sight. Before it starts, check whether hills can bring an enemy into an object's cell; if so, fix-enemy-in-object-cell comes first."
-    },
-    {
       "id": "hills-enemies",
       "title": "Enemies drive on hills and aim up and down",
       "milestone": "M6 More maps",
@@ -535,7 +535,7 @@
       "needs": [
         "m6-progression"
       ],
-      "notes": "In main since 2026-12-25. Found by game-tester in the merged version (2026-12-24), none of them blocking: (1) a click elsewhere, the mouse wheel or lost focus drops a waiting key change without a message, and the wheel should probably not; (2) P can be chosen for an action without a warning, but opens the admin panel in development builds; (3) with the same key for Play again and Next map, it always replays, although both hints show; (4) a failed save of the controls is only logged; (5) a far too large key number edited into the saved file by hand is accepted. Already settled: when an action has no key, the result screen says \"Press Esc for the menu\". Started 2026-12-25 on branch work/controls-small-fixes. Passed its game-tester check on all points together with the power-ups in main, committed as 9b5525f. Waits for Andy to agree to the merge. Not checked: Mac and trackpad scrolling, other keyboard layouts, an exported release, a full disk. After a win, a key set for both goes to the next map; replaying is in the pause menu too. A click elsewhere while a box waits now only ends the waiting, so Back needs a second click."
+      "notes": "In main since 2026-12-25. Found by game-tester in the merged version (2026-12-24), none of them blocking: (1) a click elsewhere, the mouse wheel or lost focus drops a waiting key change without a message, and the wheel should probably not; (2) P can be chosen for an action without a warning, but opens the admin panel in development builds; (3) with the same key for Play again and Next map, it always replays, although both hints show; (4) a failed save of the controls is only logged; (5) a far too large key number edited into the saved file by hand is accepted. Already settled: when an action has no key, the result screen says \"Press Esc for the menu\". Started 2026-12-25 on branch work/controls-small-fixes. Passed its game-tester check on all points together with the power-ups in main, committed as 9b5525f. Not checked: Mac and trackpad scrolling, other keyboard layouts, an exported release, a full disk. After a win, a key set for both goes to the next map; replaying is in the pause menu too. A click elsewhere while a box waits now only ends the waiting, so Back needs a second click."
     },
     {
       "id": "controls-small-remains",
@@ -591,7 +591,7 @@
       "needs": [
         "m5-power-up-placement"
       ],
-      "notes": "Built by Jenny and merged into main (fd3ff37, 2026-12-25), behind the same admin panel switch: speed 1.3 times, shield for 3 hits, power 1.5 times the damage, fire rate 1.5 times, each for 10 s. All values have sliders in the panel. Enemies can take them too. Every effect must apply and expire correctly. Waits for a playtest and Andy's decision. Being checked by game-tester on basic, town and lanes since 2026-12-25; bugs are only collected for Andy and Jenny."
+      "notes": "Checked by game-tester on 438df3f (2026-12-25): 8 of 11 points passed and none failed; with power-ups off, 900 of 900 rounds are as before. Left: a shielded enemy in a queue, and 37 of 120 long rounds; they wait until the hills are in main. Unconfirmed, for Jenny: with enemies kept permanently faster by the test, 2 enemies blocked each other for 47 to 90 s in 3 of 74 rounds. Question for Andy: Reset enemies removes the enemies' effects but keeps the player's and the items; is that wanted? Built by Jenny and merged into main (fd3ff37, 2026-12-25), behind the same admin panel switch: speed 1.3 times, shield for 3 hits, power 1.5 times the damage, fire rate 1.5 times, each for 10 s. All values have sliders in the panel. Enemies can take them too. Every effect must apply and expire correctly. Waits for a playtest and Andy's decision. Being checked by game-tester on basic, town and lanes since 2026-12-25; bugs are only collected for Andy and Jenny."
     },
     {
       "id": "later-earned-power-ups",
@@ -649,7 +649,7 @@
       "status": "testing",
       "owner": "",
       "needs": [],
-      "notes": "Idea from Andy (2026-12-24). Built by Jenny and merged into main on 2026-12-25. Andy confirmed on 2026-12-25 that they stay. Always on: every 2 kills earn a mine, at most 3 are held, and M drops one behind the tank. An enemy that drives over it loses 1 hit point and cannot drive for 5 s, but still aims and fires. The player cannot set it off, and enemies do not see or avoid it. The admin panel has sliders for the values. Not checked by a game-tester yet. Details: docs/powerups.md."
+      "notes": "Checked together with survival-mode (2026-12-25), results there. For Jenny: two mines can lie on the same spot, and docs/powerups.md says that a round starts with no mines, which is wrong for later survival maps. Idea from Andy (2026-12-24). Built by Jenny and merged into main on 2026-12-25. Andy confirmed on 2026-12-25 that they stay. Always on: every 2 kills earn a mine, at most 3 are held, and M drops one behind the tank. An enemy that drives over it loses 1 hit point and cannot drive for 5 s, but still aims and fires. The player cannot set it off, and enemies do not see or avoid it. The admin panel has sliders for the values. Being checked by game-tester since 2026-12-25; bugs are only collected for Jenny and Andy. Details: docs/powerups.md."
     },
     {
       "id": "survival-mode",
@@ -658,7 +658,7 @@
       "status": "testing",
       "owner": "",
       "needs": [],
-      "notes": "Asked for and built by Jenny, merged into main on 2026-12-25. Andy confirmed on 2026-12-25 that it stays. Chosen in the main menu beside Elimination. Destroyed enemies are replaced, a run goes through basic, town and lanes and starts over one level higher, and the best five runs are saved on this computer. Values are in docs/PROJECT_STATUS.md. Not checked by a game-tester yet."
+      "notes": "Checked by game-tester with the mines on 834afa5 (2026-12-25), 15 points together: 10 passed, 1 failed, 4 not run; those wait until the hills are in main. For Jenny, not changed by anyone else: (1) a new enemy can appear on a mine (15 of 1230) or on an item (12 of 1230), because SurvivalRound.ChooseCell and SpawnRules.ChoosePlace look only at tanks; (2) no message when scores.cfg cannot be written: the score is listed, but lost after closing; (3) when the last enemy and the player are destroyed in the same tick, or the player within the second after a win, the result depends on the order; (4) kills in the last second give no points but count toward a mine. Asked for and built by Jenny, merged into main on 2026-12-25. Andy confirmed on 2026-12-25 that it stays. Chosen in the main menu beside Elimination. Destroyed enemies are replaced, a run goes through basic, town and lanes and starts over one level higher, and the best five runs are saved on this computer. Values are in docs/PROJECT_STATUS.md. Being checked by game-tester since 2026-12-25; bugs are only collected for Jenny and Andy."
     },
     {
       "id": "m3-drone-flight",
