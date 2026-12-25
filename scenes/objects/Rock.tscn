@@ -1,0 +1,15 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/objects/RockModel.tscn" id="1"]
+
+[sub_resource type="ConvexPolygonShape3D" id="shape"]
+points = PackedVector3Array(0.95, 0, 0.3935, 0.95, 0, -0.3935, -0.95, 0, 0.3935, -0.95, 0, -0.3935, 0.3935, 0, 0.95, 0.3935, 0, -0.95, -0.3935, 0, 0.95, -0.3935, 0, -0.95, 0.95, 1.5, 0.3935, 0.95, 1.5, -0.3935, -0.95, 1.5, 0.3935, -0.95, 1.5, -0.3935, 0.3935, 1.5, 0.95, 0.3935, 1.5, -0.95, -0.3935, 1.5, 0.95, -0.3935, 1.5, -0.95)
+
+[node name="Rock" type="StaticBody3D"]
+collision_layer = 1
+collision_mask = 0
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="."]
+shape = SubResource("shape")
+
+[node name="Model" parent="." instance=ExtResource("1")]

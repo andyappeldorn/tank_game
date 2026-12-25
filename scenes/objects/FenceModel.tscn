@@ -1,0 +1,31 @@
+[gd_scene load_steps=4 format=3]
+
+[sub_resource type="StandardMaterial3D" id="wood"]
+albedo_color = Color(0.72, 0.6, 0.4, 1)
+roughness = 1.0
+
+[sub_resource type="BoxMesh" id="post"]
+material = SubResource("wood")
+size = Vector3(0.14, 0.42, 0.14)
+
+[sub_resource type="BoxMesh" id="rail"]
+material = SubResource("wood")
+size = Vector3(2, 0.08, 0.06)
+
+[node name="FenceModel" type="Node3D"]
+
+[node name="LeftPost" type="MeshInstance3D" parent="."]
+position = Vector3(-0.5, 0.21, 0)
+mesh = SubResource("post")
+
+[node name="RightPost" type="MeshInstance3D" parent="."]
+position = Vector3(0.5, 0.21, 0)
+mesh = SubResource("post")
+
+[node name="TopRail" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0.33, 0)
+mesh = SubResource("rail")
+
+[node name="LowerRail" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0.16, 0)
+mesh = SubResource("rail")

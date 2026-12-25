@@ -27,7 +27,7 @@ The game is developed on both systems and released for Windows. Keep code, paths
 
 ## Structure
 
-- `maps/`: text maps, 2 m per cell. `#` wall, `.` ground, `P` player start (exactly one), `E` enemy start, `T` practice target. An optional first line `enemies: N` sets the normal number of enemies; without it, every start is used
+- `maps/`: text maps, 2 m per cell. `#` wall, `.` ground, `P` player start (exactly one), `E` enemy start, `T` practice target, `O` rock (stops everything), `Y` tree (blocks tanks until a shell fells it), `=` fence (blocks tanks, shells fly over). An optional first line `enemies: N` sets the normal number of enemies; without it, every start is used
 - `scenes/`: Godot scenes
 - `scripts/core/`: plain C# game rules with no Godot types, covered by unit tests
 - `scripts/`: Godot node classes
@@ -42,7 +42,7 @@ The game is developed on both systems and released for Windows. Keep code, paths
 - Children report upward with signals; parents call methods on children.
 - Read input through named actions in `project.godot`.
 - Defer adding or removing physics nodes inside collision callbacks.
-- Physics layers: 1 walls, 2 water, 3 tanks, 4 pickups.
+- Physics layers: 1 walls and rocks, 2 low obstacles (fences, trees), 3 tanks, 4 pickups, 5 trees (stop shells).
 - Physics interpolation is on. After placing or teleporting a node, call `ResetPhysicsInterpolation()`. Anything that follows a moving node in `_Process` uses `GetGlobalTransformInterpolated()`.
 - Commit `.uid` files. Ignore `.godot/`, `bin/` and `obj/`.
 - Use simple placeholder shapes until the game is fun.

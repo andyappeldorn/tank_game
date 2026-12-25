@@ -173,6 +173,30 @@ public class MapFilesTests
             float.Hypot(enemy.Column - map.PlayerColumn, enemy.Row - map.PlayerRow) > farthestSight, $"{enemy} is in sight"));
     }
 
+    /// <summary>Tanks need room to drive past every rock, tree and fence.</summary>
+    [Fact]
+    public void ProvingHasNoNarrowPassages() => Assert.Empty(NarrowCells(Load(Proving)));
+
+    [Fact]
+    public void ProvingHasRocksTreesAndFences()
+    {
+        MapData map = Load(Proving);
+        Cell[] cells = [.. map.Cells.Cast<Cell>()];
+
+        Assert.All([Cell.Rock, Cell.Tree, Cell.Fence], cell => Assert.Contains(cell, cells));
+    }
+
+    /// <summary>The fence has no corner piece, so a corner would look rough.</summary>
+    [Fact]
+    public void ProvingHasOnlyStraightFences()
+    {
+        MapData map = Load(Proving);
+        var fences = AllCells(map).Where(cell => map.Cells[cell.Column, cell.Row] == Cell.Fence);
+
+        Assert.All(fences, cell => Assert.False(
+            map.FenceRunsAlongRow(cell.Column, cell.Row) && map.FenceRunsAlongColumn(cell.Column, cell.Row), $"{cell} is a corner"));
+    }
+
     /// <summary>It is for testing, so only the admin panel offers it. The menu leaves out maps without normal enemies.</summary>
     [Fact]
     public void ProvingIsNotPartOfTheNormalGame()

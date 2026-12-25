@@ -52,6 +52,38 @@ public class MapParserTests
         Assert.Equal(Cell.Ground, map.Cells[2, 0]);
     }
 
+    [Theory]
+    [InlineData('#', Cell.Wall)]
+    [InlineData('O', Cell.Rock)]
+    [InlineData('Y', Cell.Tree)]
+    [InlineData('=', Cell.Fence)]
+    public void ReadsObjectsThatBlockTanks(char symbol, Cell expected)
+    {
+        MapData map = MapParser.Parse($"P{symbol}.");
+
+        Assert.Equal(expected, map.Cells[1, 0]);
+        Assert.False(map.IsPassable(1, 0));
+        Assert.True(map.IsPassable(2, 0));
+    }
+
+    [Theory]
+    [InlineData(1, 1, true, false)] // alone
+    [InlineData(3, 1, true, false)] // in a row
+    [InlineData(4, 1, true, true)] // corner
+    [InlineData(4, 2, false, true)] // in a column
+    [InlineData(4, 3, true, true)] // three ways
+    [InlineData(5, 3, true, false)] // beside the edge of the map
+    [InlineData(1, 3, true, false)] // beside a wall, which is not a fence
+    [InlineData(0, 4, true, false)] // touching another only at the corner
+    public void FencesLineUpWithTheFencesBesideThem(int column, int row, bool alongRow, bool alongColumn)
+    {
+        MapData map = MapParser.Parse("P.....\n.=.==.\n....=.\n#=..==\n=...=.");
+
+        Assert.Equal(Cell.Fence, map.Cells[column, row]);
+        Assert.Equal(alongRow, map.FenceRunsAlongRow(column, row));
+        Assert.Equal(alongColumn, map.FenceRunsAlongColumn(column, row));
+    }
+
     [Fact]
     public void EnemiesAreOptional()
     {

@@ -4,7 +4,7 @@ using TankGame.Core;
 namespace TankGame;
 
 /// <summary>
-/// Flies along the barrel's direction, falling with gravity, until it hits a wall, a tank or the ground,
+/// Flies along the barrel's direction, falling with gravity, until it hits a wall, a tree, a tank or the ground,
 /// or its lifetime runs out. Speed, gravity and damage belong to each shell and are read at launch.
 /// </summary>
 public partial class Shell : Node3D
@@ -19,7 +19,7 @@ public partial class Shell : Node3D
 
     [Export] public int Damage { get; set; } = 1;
     [Export] public float LifetimeSeconds { get; set; } = 3f;
-    [Export(PropertyHint.Layers3DPhysics)] public uint HitMask { get; set; } = 0b101; // walls, tanks
+    [Export(PropertyHint.Layers3DPhysics)] public uint HitMask { get; set; } = 0b10101; // walls, tanks, trees
 
     /// <summary>World height of the ground, which has no collision body. It counts as level and endless.</summary>
     [Export] public float GroundHeight { get; set; }
@@ -61,9 +61,9 @@ public partial class Shell : Node3D
         LifetimeSeconds -= (float)delta;
         if (hit.Count > 0)
         {
-            var target = hit["collider"].AsGodotObject() as IDamageable;
-            EmitSignal(SignalName.Struck, hit["position"], target is not null);
-            target?.TakeHit(_hit);
+            GodotObject collider = hit["collider"].AsGodotObject();
+            EmitSignal(SignalName.Struck, hit["position"], collider is Tank or Target);
+            (collider as IDamageable)?.TakeHit(_hit);
         }
         else if (lands)
         {

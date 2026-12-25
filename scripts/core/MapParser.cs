@@ -8,6 +8,15 @@ public enum Cell
 {
     Ground,
     Wall,
+
+    /// <summary>Blocks tanks, shells and sight, like a wall.</summary>
+    Rock,
+
+    /// <summary>Blocks tanks until a shell fells it.</summary>
+    Tree,
+
+    /// <summary>Blocks tanks. Shells fly over it.</summary>
+    Fence,
 }
 
 /// <summary>
@@ -25,9 +34,22 @@ public sealed record MapData(
     public int Width => Cells.GetLength(0);
     public int Height => Cells.GetLength(1);
 
-    /// <summary>Whether a tank can stand on the cell. False outside the map.</summary>
+    /// <summary>Whether a tank can stand on the cell. False outside the map, and also for a tree that has been felled.</summary>
     public bool IsPassable(int column, int row) =>
         column >= 0 && column < Width && row >= 0 && row < Height && Cells[column, row] == Cell.Ground;
+
+    /// <summary>Whether a fence cell has a piece along its row: when a fence is beside it, or when it stands alone.</summary>
+    public bool FenceRunsAlongRow(int column, int row) =>
+        IsFence(column - 1, row) || IsFence(column + 1, row) || !FenceRunsAlongColumn(column, row);
+
+    /// <summary>
+    /// Whether a fence cell has a piece along its column: when a fence is above or below it. A corner has both
+    /// pieces, which cross in the middle of the cell and leave no gap.
+    /// </summary>
+    public bool FenceRunsAlongColumn(int column, int row) => IsFence(column, row - 1) || IsFence(column, row + 1);
+
+    private bool IsFence(int column, int row) =>
+        column >= 0 && column < Width && row >= 0 && row < Height && Cells[column, row] == Cell.Fence;
 
     /// <summary>Center of a cell, with the map centered on the origin.</summary>
     public (float X, float Z) CenterOf(int column, int row, float cellSize) => (
@@ -45,7 +67,8 @@ public sealed record MapData(
 }
 
 /// <summary>
-/// Turns map text into a grid. '#' is a wall, '.' is ground, 'P' is the player start, 'E' is an enemy start, 'T' is a target.
+/// Turns map text into a grid. '#' is a wall, '.' is ground, 'P' is the player start, 'E' is an enemy start, 'T' is a target,
+/// 'O' is a rock, 'Y' is a tree, '=' is a fence.
 /// An optional first line such as "enemies: 3" gives the normal number of enemies. Without it, every enemy start is used.
 /// Error messages count that line as row 1, so that they match an editor.
 /// </summary>
@@ -90,6 +113,15 @@ public static class MapParser
                 {
                     case '#':
                         cells[column, row] = Cell.Wall;
+                        break;
+                    case 'O':
+                        cells[column, row] = Cell.Rock;
+                        break;
+                    case 'Y':
+                        cells[column, row] = Cell.Tree;
+                        break;
+                    case '=':
+                        cells[column, row] = Cell.Fence;
                         break;
                     case '.':
                         break;
