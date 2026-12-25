@@ -17,7 +17,7 @@
 [ext_resource type="PackedScene" path="res://scenes/PauseMenu.tscn" id="16"]
 [ext_resource type="PackedScene" path="res://scenes/AimLine.tscn" id="aim_line"]
 [ext_resource type="Material" path="res://art/wall.tres" id="15"]
-[ext_resource type="PackedScene" path="res://scenes/powerups/PowerUpPlacer.tscn" id="powerups"]
+[ext_resource type="PackedScene" path="res://scenes/powerups/PowerUpSpawner.tscn" id="powerups"]
 [ext_resource type="Script" path="res://scripts/PickupSpawner.cs" id="pickups"]
 [ext_resource type="PackedScene" path="res://scenes/pickups/PickupHeavy.tscn" id="pickup_heavy"]
 [ext_resource type="PackedScene" path="res://scenes/pickups/PickupStandard.tscn" id="pickup_standard"]
@@ -47,7 +47,7 @@ shadow_enabled = true
 script = ExtResource("2")
 WallMaterial = ExtResource("15")
 
-[node name="PowerUpPlacer" parent="." instance=ExtResource("powerups")]
+[node name="PowerUpSpawner" parent="." instance=ExtResource("powerups")]
 
 [node name="Pickups" type="Node" parent="."]
 script = ExtResource("pickups")

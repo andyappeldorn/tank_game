@@ -1,0 +1,24 @@
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/powerups/PowerUp.tscn" id="1"]
+
+[sub_resource type="StandardMaterial3D" id="material"]
+shading_mode = 0
+albedo_color = Color(0.15, 0.9, 0.25, 1)
+
+[sub_resource type="BoxMesh" id="across"]
+material = SubResource("material")
+size = Vector3(0.95, 0.32, 0.2)
+
+[sub_resource type="BoxMesh" id="upright"]
+material = SubResource("material")
+size = Vector3(0.32, 0.95, 0.2)
+
+[node name="PowerUpRepair" instance=ExtResource("1")]
+Kind = 4
+
+[node name="Across" type="MeshInstance3D" parent="Model"]
+mesh = SubResource("across")
+
+[node name="Upright" type="MeshInstance3D" parent="Model"]
+mesh = SubResource("upright")
