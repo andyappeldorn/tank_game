@@ -91,6 +91,19 @@ public partial class PlayerTank : Tank
         ReloadSeconds = LoadedShell.ReloadSeconds;
     }
 
+    /// <summary>What the tank has left now.</summary>
+    public TankCondition Condition => new(
+        CurrentHitPoints, [.. ShellTypes.Select((_, index) => ShellsLeft(index))], LoadedShellIndex);
+
+    /// <summary>Starts as the tank was at the end of another map. Call before the round begins. A destroyed tank gets one hit point.</summary>
+    public void StartWith(TankCondition condition)
+    {
+        StartWith(condition.HitPoints);
+        _shell = new Selection(ShellTypes.Count, condition.LoadedShell);
+        _ammunition = new Ammunition(condition.Shells);
+        ReloadSeconds = LoadedShell.ReloadSeconds;
+    }
+
     /// <summary>Gives the player more shells of a type. The index is the one in <see cref="ShellTypes"/>.</summary>
     public void AddShells(int typeIndex, int amount)
     {

@@ -152,6 +152,9 @@ public abstract partial class Tank : CharacterBody3D, IDamageable
         return true;
     }
 
+    /// <summary>Starts with these hit points instead of all of them. Call before the round begins.</summary>
+    protected void StartWith(int hitPoints) => _health = new Health(HitPoints, hitPoints);
+
     /// <summary>Freezes the tank for this long from now on, also when it is already frozen.</summary>
     public void Freeze(double seconds)
     {
