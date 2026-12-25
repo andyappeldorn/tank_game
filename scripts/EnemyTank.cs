@@ -9,7 +9,8 @@ namespace TankGame;
 
 /// <summary>
 /// A computer-controlled tank. It patrols the map until it sees the player, chases and fires while it does, and
-/// searches the last known position when it loses the player or is hit.
+/// searches the last known position when it loses the player or is hit. It sees a short way all around, and
+/// farther along its turret the longer it stands still. A chase goes on for a short while without sight.
 /// </summary>
 public partial class EnemyTank : Tank
 {
@@ -40,8 +41,26 @@ public partial class EnemyTank : Tank
     [Export] public float LeastPatienceSeconds { get; set; } = 0.4f;
     [Export] public float MostPatienceSeconds { get; set; } = 1.2f;
 
-    /// <summary>How far the tank sees, in meters. It sees all around, but not through walls.</summary>
+    /// <summary>
+    /// The farthest the tank sees along its turret, in meters, after standing still long enough. Walls block its sight.
+    /// Below the short range it limits sight in all directions. May change at any time.
+    /// </summary>
     [Export] public float SightRange { get; set; } = NormalSightRange;
+
+    /// <summary>How far the tank always sees in all directions, in meters.</summary>
+    [Export] public float ShortSightRange { get; set; } = 6f;
+
+    /// <summary>How long the tank must stand still to see as far as it can.</summary>
+    [Export] public float SightExtendSeconds { get; set; } = 3f;
+
+    /// <summary>How long a moving tank takes to lose all of its longer sight. May change at any time.</summary>
+    [Export] public float SightShrinkSeconds { get; set; } = 1f;
+
+    /// <summary>The full width of the longer sight along the turret.</summary>
+    [Export] public float SightConeDegrees { get; set; } = 30f;
+
+    /// <summary>A tank at or below this speed counts as standing still, in m/s.</summary>
+    [Export] public float StillSpeed { get; set; } = 0.2f;
 
     /// <summary>The farthest the tank fires, in meters between the centers.</summary>
     [Export] public float AttackRange { get; set; } = 10f;
@@ -55,8 +74,19 @@ public partial class EnemyTank : Tank
     /// <summary>How long the player must stay in sight before the tank reacts.</summary>
     [Export] public float ReactionSeconds { get; set; } = 0.5f;
 
-    /// <summary>The tank stops chasing at this distance from the player, in meters between their centers.</summary>
-    [Export] public float ChaseDistance { get; set; } = 5f;
+    /// <summary>How long a chase goes on without sight of the player before the tank searches. May change at any time.</summary>
+    [Export] public float ChaseBlindSeconds { get; set; } = 2f;
+
+    /// <summary>
+    /// How long a chasing tank must have the player back in sight, without a break, before it fires. May change at any time.
+    /// </summary>
+    [Export] public float ReturnSeconds { get; set; } = 0.2f;
+
+    /// <summary>
+    /// A chasing tank that sees the player stops at this distance from it, in meters between their centers.
+    /// Without sight it drives on to the last known position.
+    /// </summary>
+    [Export] public float ChaseDistance { get; set; } = 8f;
 
     /// <summary>How often a chase may plan a new route.</summary>
     [Export] public float ReplanSeconds { get; set; } = 0.5f;
@@ -70,7 +100,7 @@ public partial class EnemyTank : Tank
     /// <summary>How far around the last known position the tank looks, in cells driven.</summary>
     [Export] public int SearchCells { get; set; } = 3;
 
-    public const float NormalSightRange = 12f;
+    public const float NormalSightRange = 16f;
 
     public override Team Team => Team.Enemy;
 
@@ -88,6 +118,7 @@ public partial class EnemyTank : Tank
     private Tank _player = null!;
     private EnemyMind _mind = null!;
     private Gunner _gunner = null!;
+    private Sight _sight = null!;
     private Node3D _turret = null!;
     private EnemyState _lastState;
     private float _replan;
@@ -116,8 +147,17 @@ public partial class EnemyTank : Tank
     public override void _Ready()
     {
         base._Ready();
-        _mind = new EnemyMind(ReactionSeconds, LookAroundSeconds, SearchMostSeconds);
+        _mind = new EnemyMind(ReactionSeconds, ChaseBlindSeconds, LookAroundSeconds, SearchMostSeconds);
         _gunner = new Gunner(AttackRange, Mathf.DegToRad(AimErrorDegrees), _random);
+        _sight = new Sight(new SightValues
+        {
+            ShortRange = ShortSightRange,
+            LongRange = SightRange,
+            ExtendSeconds = SightExtendSeconds,
+            ShrinkSeconds = SightShrinkSeconds,
+            ConeDegrees = SightConeDegrees,
+            StillSpeed = StillSpeed,
+        });
         _turret = GetNode<Node3D>("Turret");
         var bar = GetNode<HealthBar>("HealthBar");
         bar.Display(CurrentHitPoints, HitPoints);
@@ -127,7 +167,11 @@ public partial class EnemyTank : Tank
 
     protected override void Act(float delta)
     {
+        UpdateSight(delta);
         bool seesPlayer = SeesPlayer();
+        bool wasBlind = _mind.IsBlind;
+        _mind.ChaseSeconds = ChaseBlindSeconds;
+        _mind.ReturnSeconds = ReturnSeconds;
         _mind.Update(seesPlayer ? MapPositionOf(_player) : null, delta);
         if (State != _lastState)
         {
@@ -141,6 +185,11 @@ public partial class EnemyTank : Tank
             {
                 _gunner.ChooseError();
             }
+        }
+        else if (wasBlind && !_mind.IsBlind)
+        {
+            // It aims anew, not with the aim from before.
+            _gunner.ChooseError();
         }
 
         switch (State)
@@ -167,8 +216,8 @@ public partial class EnemyTank : Tank
     {
         _mind.FeelHit(new Point(hit.Origin.X, hit.Origin.Z));
 
-        // A new shot during a search can come from somewhere else.
-        if (State == EnemyState.Search && !_mind.IsLookingAround)
+        // A new shot can come from somewhere else than where the tank is going.
+        if (_mind.IsBlind || (State == EnemyState.Search && !_mind.IsLookingAround))
         {
             _route = null;
             _replan = 0f;
@@ -176,8 +225,8 @@ public partial class EnemyTank : Tank
     }
 
     /// <summary>
-    /// Where the turret should point: a little beside the player in a chase, at the last known position on the way
-    /// there, and otherwise along the route. Null leaves it where it is.
+    /// Where the turret should point: a little beside the player while it is in sight, at the last known position on
+    /// the way there, and otherwise along the route. Null leaves it where it is.
     /// </summary>
     private float? AimTarget()
     {
@@ -185,19 +234,20 @@ public partial class EnemyTank : Tank
         Point toTarget = _mind.LastKnown - MapPosition;
         if (watches && toTarget.LengthSquared() > 1f)
         {
-            float error = State == EnemyState.Chase ? _gunner.AimError : 0f;
+            float error = State == EnemyState.Chase && !_mind.IsBlind ? _gunner.AimError : 0f;
             return Mathf.Atan2(-toTarget.X, -toTarget.Y) + error;
         }
 
         return _route is null ? null : _routeYaw;
     }
 
-    /// <summary>Fires when the turret points where it should and nothing is in the way.</summary>
+    /// <summary>Fires when the tank is ready to, the turret points where it should and nothing is in the way.</summary>
     private void Attack(bool seesPlayer, float yaw, float delta)
     {
         float distance = Point.Distance(MapPositionOf(_player), MapPosition);
         bool isClear = seesPlayer && HasClearShot(distance);
-        if (_gunner.Update(State, seesPlayer, distance, Mathf.AngleDifference(AimYaw, yaw), isClear, HoldFire, delta) && TryFire())
+        if (_gunner.Update(State, seesPlayer, distance, Mathf.AngleDifference(AimYaw, yaw), isClear, HoldFire, delta)
+            && _mind.IsReadyToFire && TryFire())
         {
             _gunner.ChooseError();
         }
@@ -213,10 +263,21 @@ public partial class EnemyTank : Tank
         return hit.Count == 0 || hit["collider"].AsGodotObject() == _player;
     }
 
-    /// <summary>Whether no wall hides the middle of the player and it is near enough.</summary>
+    /// <summary>Uses the speed that the last move really had, so a tank that is waiting or blocked counts as still.</summary>
+    private void UpdateSight(float delta)
+    {
+        if (_sight.Values.LongRange != SightRange || _sight.Values.ShrinkSeconds != SightShrinkSeconds)
+        {
+            _sight.Values = _sight.Values with { LongRange = SightRange, ShrinkSeconds = SightShrinkSeconds };
+        }
+
+        _sight.Update(GetRealVelocity().Length(), delta);
+    }
+
+    /// <summary>Whether the middle of the player is within sight and no wall hides it.</summary>
     private bool SeesPlayer()
     {
-        if (_player.IsDestroyed || Point.Distance(MapPositionOf(_player), MapPosition) > SightRange)
+        if (_player.IsDestroyed || !_sight.IsWithin(MapPosition, AimYaw, MapPositionOf(_player)))
         {
             return false;
         }
@@ -230,6 +291,13 @@ public partial class EnemyTank : Tank
 
     private void Chase(float delta)
     {
+        if (_mind.IsBlind)
+        {
+            _isWaiting = false;
+            DriveToLastKnown(delta);
+            return;
+        }
+
         float distance = Point.Distance(_mind.LastKnown, MapPosition);
         _isWaiting = distance <= ChaseDistance + (_isWaiting ? ChaseSlack : 0f);
         if (_isWaiting)
