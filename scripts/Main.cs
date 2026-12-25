@@ -243,7 +243,8 @@ public partial class Main : Node3D
     private void StartRound(int enemies)
     {
         _round = new Round(enemies);
-        _player.Damaged += () => _hud.ShowHitPoints(_player.CurrentHitPoints, _player.HitPoints);
+        _player.Damaged += ShowHitPoints;
+        _player.Repaired += ShowHitPoints;
         _player.Destroyed += () =>
         {
             _round.PlayerDestroyed();
@@ -256,7 +257,8 @@ public partial class Main : Node3D
         _player.ShellAmountsChanged += ShowShells;
         ShowShells();
 
-        _hud.ShowHitPoints(_player.CurrentHitPoints, _player.HitPoints);
+        ShowHitPoints();
+        _hud.FollowPowerUps(_player.PowerUps);
         if (enemies > 0)
         {
             _hud.ShowEnemiesLeft(enemies);
@@ -266,6 +268,8 @@ public partial class Main : Node3D
             _hud.HideEnemies();
         }
     }
+
+    private void ShowHitPoints() => _hud.ShowHitPoints(_player.CurrentHitPoints, _player.HitPoints);
 
     private void ShowShells() => _hud.ShowShells(
         _player.ShellTypes.Select((type, index) =>
