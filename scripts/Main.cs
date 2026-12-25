@@ -63,6 +63,8 @@ public partial class Main : Node3D
         MapData map = MapParser.Parse(Godot.FileAccess.GetFileAsString(mapPath));
         builder.Build(map);
 
+        // Physics moves the tank on the next tick, and until then sees it where the scene has it: far below the
+        // map, so that it cannot take a pickup there.
         _player.GlobalPosition = builder.ToGlobal(
             builder.CellCenter(map, map.PlayerColumn, map.PlayerRow));
         _player.ResetPhysicsInterpolation();

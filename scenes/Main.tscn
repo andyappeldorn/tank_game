@@ -49,6 +49,7 @@ script = ExtResource("pickups")
 PickupScenes = Array[PackedScene]([ExtResource("pickup_heavy"), ExtResource("pickup_standard"), ExtResource("pickup_light")])
 
 [node name="PlayerTank" parent="." instance=ExtResource("3")]
+position = Vector3(0, -100, 0)
 
 [node name="ChaseCamera" type="Camera3D" parent="."]
 physics_interpolation_mode = 2
