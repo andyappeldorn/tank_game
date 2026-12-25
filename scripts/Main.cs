@@ -99,7 +99,7 @@ public partial class Main : Node3D
         ApplySettings();
         var pickups = GetNode<PickupSpawner>("Pickups");
         pickups.Begin(_builder, map, _player);
-        if (AdminPanel.Settings.PowerUpIcons)
+        if (AdminPanel.Settings.PowerUpsOn)
         {
             GetNode<PowerUpPlacer>("PowerUpPlacer").Place(_builder, map, pickups);
         }

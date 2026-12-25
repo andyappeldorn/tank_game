@@ -435,7 +435,7 @@ public partial class EnemyTank : Tank
     /// </summary>
     private Progress FollowRoute(float delta)
     {
-        DriveCommand command = _route!.Steer(MapPosition, GlobalRotation.Y, delta);
+        DriveCommand command = _route!.Steer(MapPosition, GlobalRotation.Y, delta, PowerUps.SpeedFactor);
         _routeYaw = command.Yaw;
         bool wait = command.Throttle > 0f && IsTankAhead(Mathf.Min(StopGap, command.Left));
         Drive(wait ? 0f : command.Throttle, command.Turn, delta);

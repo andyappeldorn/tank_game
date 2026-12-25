@@ -4,14 +4,6 @@ using System.Linq;
 
 namespace TankGame.Core;
 
-public enum PowerUpKind
-{
-    Speed,
-    Shield,
-    Power,
-    FireRate,
-}
-
 /// <summary>Chooses where power-ups lie on a map.</summary>
 public static class PowerUpPlacement
 {

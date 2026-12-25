@@ -151,8 +151,8 @@ public partial class AdminPanel : CanvasLayer
             () => EnemiesToPlace,
             value => Settings.Enemies = value == EnemyCounts.Normal ? null : (int)value,
             value => $"{value} of {EnemyCounts.Starts}");
-        AddToggle(nextRound, "Power-up icons (no effect yet)",
-            () => Settings.PowerUpIcons, on => Settings.PowerUpIcons = on);
+        AddToggle(nextRound, "Power-ups",
+            () => Settings.PowerUpsOn, on => Settings.PowerUpsOn = on);
 
         // The open list is a window of its own, which keeps the keys to itself.
         _maps.GetPopup().WindowInput += @event => TogglePointerMode(@event);
