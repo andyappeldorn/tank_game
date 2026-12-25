@@ -1,0 +1,163 @@
+[gd_scene load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://scripts/MainMenu.cs" id="1"]
+[ext_resource type="PackedScene" path="res://scenes/PlayerTank.tscn" id="2"]
+[ext_resource type="PackedScene" path="res://scenes/ControlsPage.tscn" id="3"]
+
+[sub_resource type="StyleBoxFlat" id="window"]
+bg_color = Color(0.2, 0.22, 0.25, 0.97)
+content_margin_left = 24.0
+content_margin_top = 20.0
+content_margin_right = 24.0
+content_margin_bottom = 20.0
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+
+[sub_resource type="Theme" id="theme"]
+default_font_size = 18
+
+[node name="MainMenu" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme = SubResource("theme")
+script = ExtResource("1")
+TankScene = ExtResource("2")
+
+[node name="Background" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.1, 0.12, 0.15, 1)
+
+[node name="Window" type="CenterContainer" parent="."]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Lines" type="VBoxContainer" parent="Window"]
+layout_mode = 2
+theme_override_constants/separation = 24
+
+[node name="Title" type="Label" parent="Window/Lines"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 56
+text = "Tank Game"
+horizontal_alignment = 1
+
+[node name="Choices" type="HBoxContainer" parent="Window/Lines"]
+layout_mode = 2
+theme_override_constants/separation = 24
+
+[node name="MapChoice" type="PanelContainer" parent="Window/Lines/Choices"]
+custom_minimum_size = Vector2(340, 220)
+layout_mode = 2
+theme_override_styles/panel = SubResource("window")
+
+[node name="Lines" type="VBoxContainer" parent="Window/Lines/Choices/MapChoice"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="Title" type="Label" parent="Window/Lines/Choices/MapChoice/Lines"]
+theme_override_colors/font_color = Color(1, 0.8, 0.3, 1)
+layout_mode = 2
+text = "Map"
+
+[node name="TankChoice" type="PanelContainer" parent="Window/Lines/Choices"]
+custom_minimum_size = Vector2(340, 220)
+layout_mode = 2
+theme_override_styles/panel = SubResource("window")
+
+[node name="Lines" type="VBoxContainer" parent="Window/Lines/Choices/TankChoice"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="Title" type="Label" parent="Window/Lines/Choices/TankChoice/Lines"]
+theme_override_colors/font_color = Color(1, 0.8, 0.3, 1)
+layout_mode = 2
+text = "Tank"
+
+[node name="Maps" type="VBoxContainer" parent="Window/Lines/Choices/MapChoice/Lines"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="TankName" type="Label" parent="Window/Lines/Choices/TankChoice/Lines"]
+layout_mode = 2
+text = "Standard tank"
+
+[node name="Values" type="GridContainer" parent="Window/Lines/Choices/TankChoice/Lines"]
+layout_mode = 2
+theme_override_constants/h_separation = 24
+theme_override_constants/v_separation = 6
+columns = 2
+
+[node name="HealthTitle" type="Label" parent="Window/Lines/Choices/TankChoice/Lines/Values"]
+theme_override_colors/font_color = Color(1, 1, 1, 0.65)
+layout_mode = 2
+text = "Health"
+
+[node name="Health" type="Label" parent="Window/Lines/Choices/TankChoice/Lines/Values"]
+unique_name_in_owner = true
+layout_mode = 2
+text = ""
+
+[node name="SpeedTitle" type="Label" parent="Window/Lines/Choices/TankChoice/Lines/Values"]
+theme_override_colors/font_color = Color(1, 1, 1, 0.65)
+layout_mode = 2
+text = "Speed"
+
+[node name="Speed" type="Label" parent="Window/Lines/Choices/TankChoice/Lines/Values"]
+unique_name_in_owner = true
+layout_mode = 2
+text = ""
+
+[node name="AmmunitionTitle" type="Label" parent="Window/Lines/Choices/TankChoice/Lines/Values"]
+theme_override_colors/font_color = Color(1, 1, 1, 0.65)
+layout_mode = 2
+text = "Ammunition"
+
+[node name="Ammunition" type="Label" parent="Window/Lines/Choices/TankChoice/Lines/Values"]
+layout_mode = 2
+text = "Unlimited"
+
+[node name="Buttons" type="VBoxContainer" parent="Window/Lines"]
+custom_minimum_size = Vector2(340, 0)
+layout_mode = 2
+size_flags_horizontal = 4
+theme_override_constants/separation = 8
+
+[node name="Play" type="Button" parent="Window/Lines/Buttons"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 40)
+layout_mode = 2
+text = "Play"
+
+[node name="Controls" type="Button" parent="Window/Lines/Buttons"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 40)
+layout_mode = 2
+text = "Controls"
+
+[node name="Quit" type="Button" parent="Window/Lines/Buttons"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 40)
+layout_mode = 2
+text = "Quit"
+
+[node name="ControlsPage" parent="." instance=ExtResource("3")]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1

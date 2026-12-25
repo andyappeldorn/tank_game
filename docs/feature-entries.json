@@ -1,0 +1,71 @@
+[
+  {
+    "id": "keyboard-aim-and-fire",
+    "title": "Turn the turret with the arrow keys and fire with Space",
+    "milestone": "M2b Vertical aim",
+    "status": "testing",
+    "owner": "movement-developer",
+    "needs": [
+      "m2-attack"
+    ],
+    "notes": "Asked for by Jenny (2026-12-24), to allow play without a mouse. Built on branch keyboard-aim: left and right arrows turn the turret at 90 degrees per second, Space fires, and the mouse works as before, also at the same time. Passed its game-tester check, and Jenny played it and is happy with it. Left: combine it with the vertical aim and shell type work. The rest is in keyboard-full-control."
+  },
+  {
+    "id": "keyboard-full-control",
+    "title": "Play the whole game with the keyboard, the mouse or both",
+    "milestone": "M2b Vertical aim",
+    "status": "planned",
+    "owner": "movement-developer",
+    "needs": [
+      "keyboard-aim-and-fire",
+      "m2b-vertical-aim"
+    ],
+    "notes": "Agreed by Jenny (2026-12-24): mouse and keyboard must work at the same time, with no mode to switch. To do: separate 'the mouse is captured' from 'the player can aim and fire' (both are GunEnabled now), so the keyboard works without a click at the start, after Esc and after switching windows; up and down arrows raise and lower the gun; the test panel gives up keyboard focus when it slides away, so arrows and Space cannot change a setting; list the keys in the README. Pausing with Esc belongs to m7-menus."
+  },
+  {
+    "id": "keymap-menu",
+    "title": "Controls menu for changing keys and mouse buttons",
+    "milestone": "M7 Polish",
+    "status": "in_progress",
+    "owner": "sr-software-dev-manager",
+    "needs": [
+      "keyboard-full-control",
+      "m7-menus"
+    ],
+    "notes": "Asked for by Jenny (2026-12-24). The Controls page under Settings in the main menu, in the released game, not on the Dev page. Built ahead of the menu on branch keymap-menu as scenes/ControlsPage.tscn: a keyboard and a mouse box for each action, both working at the same time; mouse and keyboard aiming speed; warnings for a key used twice and for an action with nothing set; reset to defaults; saved in user://controls.cfg and loaded when a round starts. It opens from the main menu and the pause menu (branch main-menu). Left: add new actions to PlayerControls.Names (up and down aim, shell types); the result screen always says 'Press R' and must show the chosen key; give pausing its own action."
+  },
+  {
+    "id": "dev-page-in-main-menu",
+    "title": "Move the admin panel into the main menu as a Dev page",
+    "milestone": "M7 Polish",
+    "status": "planned",
+    "owner": "sr-software-dev-manager",
+    "needs": [
+      "m7-menus"
+    ],
+    "notes": "Agreed by Jenny (2026-12-24). Esc opens one main menu: Resume, Restart round, Settings (Controls, Sound, Display), Dev and Quit. The Dev page holds the admin panel's switches and is its own scene; the main menu adds it only in development builds, so the released game does not contain it. P stays as a shortcut to it, and the slide-out handle stays at first. The main menu takes over pausing and releasing the mouse from the panel and Main.cs. Rename admin to dev in the same change: the AdminPanel scene and script, the admin_panel input action, CLAUDE.md (test switches then belong on the Dev page and nowhere else) and the documents. Do it after the unmerged work that edits the panel is in. Existing feature ids stay the same."
+  },
+  {
+    "id": "main-menu-screen",
+    "title": "Main menu and pause menu",
+    "milestone": "M7 Polish",
+    "status": "testing",
+    "owner": "sr-software-dev-manager",
+    "needs": [
+      "keyboard-full-control"
+    ],
+    "notes": "Asked for by Jenny (2026-12-24). First part of m7-menus, built on branch main-menu. The game starts in the main menu: choose a map, see the tank's values, Controls, Play and Quit. Escape pauses with Resume, Restart round, Controls, Main menu and Quit, also without a mouse. New files in maps/ appear by themselves. Left: playtest; combine with m6-progression, which decides the map after a win; the Dev page (dev-page-in-main-menu); sound and display settings; the README."
+  },
+  {
+    "id": "tank-selection",
+    "title": "Choose a tank to battle with in the main menu",
+    "milestone": "M7 Polish",
+    "status": "planned",
+    "owner": "sr-software-dev-manager",
+    "needs": [
+      "main-menu-screen",
+      "idea-shell-types"
+    ],
+    "notes": "Asked for by Jenny (2026-12-24). Each tank has its own health, speed and ammunition loadout. The menu now shows the one tank there is, with health and speed read from its scene; its ammunition text is fixed at Unlimited until shell types are merged. To do: a list to choose from, the choice kept in BattleChoice, and Main placing the chosen tank. To decide by Jenny: which tanks, and their values."
+  }
+]

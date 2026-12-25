@@ -16,7 +16,9 @@ A 3D tank shooter for Windows PCs, seen from a camera behind your tank. Drive ar
 
 ## Install and run
 
-You need Windows, the [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0) and the **.NET** build of [Godot 4.8](https://godotengine.org/download/archive/4.8-stable/). On the Godot page, pick the Windows download marked **.NET**. The standard Godot build cannot run C# games.
+You can run the game from source on Windows or a Mac. You need the [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0) and the **.NET** build of [Godot 4.8](https://godotengine.org/download/archive/4.8-stable/). On the Godot page, pick the download for your system marked **.NET**. The standard Godot build cannot run C# games.
+
+### Windows
 
 1. Install the .NET 10 SDK.
 2. Unzip Godot. Keep the `GodotSharp` folder beside the Godot program.
@@ -41,6 +43,33 @@ You need Windows, the [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet
 
    ```powershell
    & $env:GODOT4 --path .
+   ```
+
+### Mac
+
+1. Install the .NET 10 SDK.
+2. Unzip Godot and move `Godot_mono.app` to your Applications folder.
+3. Clone this repository, or download it as a ZIP and unzip it.
+4. Open Terminal in the project folder, the one that contains `project.godot`.
+5. Tell Terminal where Godot is:
+
+   ```zsh
+   export GODOT4="/Applications/Godot_mono.app/Contents/MacOS/Godot"
+   ```
+
+   This lasts until you close the window. To keep it, add the line to `~/.zshrc`.
+
+6. Build the game and import its files. Do this the first time, and again after you update the code:
+
+   ```zsh
+   dotnet build
+   "$GODOT4" --headless --path . --import
+   ```
+
+7. Play:
+
+   ```zsh
+   "$GODOT4" --path .
    ```
 
 ## Controls

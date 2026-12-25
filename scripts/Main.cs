@@ -16,6 +16,8 @@ public partial class Main : Node3D
     [Export] public PackedScene ShellScene { get; set; } = null!;
     [Export] public PackedScene TargetScene { get; set; } = null!;
 
+    [Export(PropertyHint.File, "*.tscn")] public string MainMenuPath { get; set; } = "res://scenes/MainMenu.tscn";
+
     /// <summary>The enemy types. Each round shuffles them and deals them out to the enemy starts.</summary>
     [Export] public Godot.Collections.Array<PackedScene> EnemyScenes { get; set; } = [];
 
@@ -24,9 +26,6 @@ public partial class Main : Node3D
 
     /// <summary>How long the game runs on after the last tank is destroyed, so that the explosion can be seen.</summary>
     [Export] public float EndPauseSeconds { get; set; } = 1f;
-
-    /// <summary>The map that the player has moved on to. Static, because a new round reloads the scene. Never saved.</summary>
-    private static string? _reachedMap;
 
     /// <summary>The map of this round.</summary>
     private string _playedMap = "";
@@ -66,10 +65,13 @@ public partial class Main : Node3D
         _sounds = GetNode<SoundEffects>("SoundEffects");
         _hud = GetNode<Hud>("Hud");
         _builder = GetNode<MapBuilder>("Map");
+        PlayerControls.ApplyTo(_player);
+        MapPath = BattleChoice.MapPath ?? MapPath;
 
         ConnectAdminPanel();
+        ConnectPauseMenu();
 
-        _playedMap = AdminPanel.Settings.MapPath ?? _reachedMap ?? MapPath;
+        _playedMap = AdminPanel.Settings.MapPath ?? MapPath;
         if (!Godot.FileAccess.FileExists(_playedMap))
         {
             GD.PushError($"Map not found: {_playedMap}");
@@ -139,7 +141,7 @@ public partial class Main : Node3D
     private void ConnectAdminPanel()
     {
         var panel = GetNode<AdminPanel>("AdminPanel");
-        panel.NormalMap = _reachedMap ?? MapPath;
+        panel.NormalMap = MapPath;
         panel.IsPointerFree = () => !_player.GunEnabled;
         panel.PointerModeStarted += () =>
         {
@@ -157,6 +159,29 @@ public partial class Main : Node3D
         panel.NewRoundRequested += Restart;
         panel.CanResetEnemies = CanResetEnemies;
         panel.EnemiesResetRequested += ResetEnemies;
+    }
+
+    /// <summary>The menu stands above the admin panel, which must not react or go on with the game meanwhile.</summary>
+    private void ConnectPauseMenu()
+    {
+        var menu = GetNode<PauseMenu>("PauseMenu");
+        var panel = GetNode<AdminPanel>("AdminPanel");
+        menu.CanOpen = () => !_isPointerMode;
+        menu.Opened += () =>
+        {
+            panel.ProcessMode = ProcessModeEnum.Disabled;
+            SetMouseCaptured(false);
+            GetTree().Paused = true;
+        };
+        menu.Resumed += () =>
+        {
+            panel.ProcessMode = ProcessModeEnum.Always;
+            GetTree().Paused = _isFrozen;
+            SetMouseCaptured(!_isFrozen);
+        };
+        menu.ControlsChanged += () => PlayerControls.ApplyTo(_player);
+        menu.RestartRequested += Restart;
+        menu.MainMenuRequested += () => GetTree().ChangeSceneToFile(MainMenuPath);
     }
 
     /// <summary>Applies the settings that work on a running round. The map and the number of enemies are read when it starts.</summary>
@@ -229,7 +254,7 @@ public partial class Main : Node3D
 
     private void StartNextMap()
     {
-        _reachedMap = MapOrder.Next(_playedMap);
+        BattleChoice.MapPath = MapOrder.Next(_playedMap);
         // A map chosen in the admin panel would win over the next one.
         AdminPanel.Settings.MapPath = null;
         Restart();

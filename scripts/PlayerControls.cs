@@ -1,0 +1,220 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Godot;
+using TankGame.Core;
+
+namespace TankGame;
+
+/// <summary>
+/// The player's own keys, mouse buttons and aiming speeds. Loads and saves them and puts them to use.
+/// To let the player change a new action, add it to <see cref="Names"/>.
+/// </summary>
+public static class PlayerControls
+{
+    public const int LeastSpeed = 25;
+    public const int MostSpeed = 300;
+    public const int NormalSpeed = 100;
+
+    /// <summary>In the player's own folder on this computer, outside the game and the repository.</summary>
+    private const string SavePath = "user://controls.cfg";
+    private const string SpeedSection = "speed_percent";
+    private const string MouseSpeedKey = "mouse";
+    private const string AimKeySpeedKey = "aim_keys";
+
+    /// <summary>The actions that the player can change, in the order shown, with their names.</summary>
+    public static IReadOnlyDictionary<string, string> Names { get; } = new Dictionary<string, string>
+    {
+        ["drive_forward"] = "Drive forward",
+        ["drive_reverse"] = "Drive backward",
+        ["turn_left"] = "Turn tank left",
+        ["turn_right"] = "Turn tank right",
+        ["aim_left"] = "Aim left",
+        ["aim_right"] = "Aim right",
+        ["fire"] = "Fire",
+        ["restart"] = "Play again",
+    };
+
+    public static KeyMap Keys { get; } = new(Names.Keys.Select(ReadNormal));
+
+    /// <summary>Speed of aiming with the mouse, in percent of normal.</summary>
+    public static int MouseSpeed { get; private set => field = ClampSpeed(value); } = NormalSpeed;
+
+    /// <summary>Speed of aiming with the keyboard, in percent of normal.</summary>
+    public static int AimKeySpeed { get; private set => field = ClampSpeed(value); } = NormalSpeed;
+
+    private static bool _loaded;
+
+    /// <summary>The speeds set on the player's scene, before the player's percentages.</summary>
+    private static (float Mouse, float Keys)? _normalSpeeds;
+
+    /// <summary>Loads the saved controls the first time. Keys apply to the whole game, not to one scene.</summary>
+    public static void Load()
+    {
+        if (_loaded)
+        {
+            return;
+        }
+
+        _loaded = true;
+        var file = new ConfigFile();
+        if (FileAccess.FileExists(SavePath) && file.Load(SavePath) == Error.Ok)
+        {
+            foreach (string action in Keys.Actions)
+            {
+                foreach (InputSlot slot in Enum.GetValues<InputSlot>())
+                {
+                    int code = ReadNumber(file, slot.ToString(), action, -1);
+                    if (code == KeyMap.None || CanUse(slot, code))
+                    {
+                        Keys.Set(action, slot, code);
+                    }
+                }
+            }
+
+            MouseSpeed = ReadNumber(file, SpeedSection, MouseSpeedKey, NormalSpeed);
+            AimKeySpeed = ReadNumber(file, SpeedSection, AimKeySpeedKey, NormalSpeed);
+        }
+
+        ApplyKeys();
+    }
+
+    /// <summary>Loads the controls if needed and gives this tank the player's aiming speeds.</summary>
+    public static void ApplyTo(PlayerTank player)
+    {
+        Load();
+        _normalSpeeds ??= (player.MouseDegreesPerPixel, player.AimKeyDegreesPerSecond);
+        player.MouseDegreesPerPixel = _normalSpeeds.Value.Mouse * MouseSpeed / NormalSpeed;
+        player.AimKeyDegreesPerSecond = _normalSpeeds.Value.Keys * AimKeySpeed / NormalSpeed;
+    }
+
+    public static void SetKey(string action, InputSlot slot, int code)
+    {
+        Keys.Set(action, slot, code);
+        ApplyKeys();
+        Save();
+    }
+
+    public static void SetSpeeds(int mouse, int aimKeys)
+    {
+        MouseSpeed = mouse;
+        AimKeySpeed = aimKeys;
+        Save();
+    }
+
+    public static void Reset()
+    {
+        Keys.Reset();
+        MouseSpeed = NormalSpeed;
+        AimKeySpeed = NormalSpeed;
+        ApplyKeys();
+        Save();
+    }
+
+    /// <summary>
+    /// Escape always leaves menus and releases the mouse. The mouse wheel cannot be held, and the system
+    /// keeps the Command and Windows keys for itself.
+    /// </summary>
+    public static bool CanUse(InputSlot slot, int code) => slot == InputSlot.Keyboard
+        ? code > 0 && (Key)code is not (Key.Escape or Key.Meta or Key.Unknown) && OS.GetKeycodeString((Key)code) != ""
+        : (MouseButton)code is MouseButton.Left or MouseButton.Right or MouseButton.Middle
+            or MouseButton.Xbutton1 or MouseButton.Xbutton2;
+
+    /// <summary>The name of a key as printed on the player's own keyboard, or of a mouse button.</summary>
+    public static string NameOf(InputSlot slot, int code)
+    {
+        if (code == KeyMap.None)
+        {
+            return "-";
+        }
+
+        if (slot == InputSlot.Keyboard)
+        {
+            // Without a window there is no keyboard layout to ask.
+            Key key = DisplayServer.GetName() == "headless"
+                ? (Key)code
+                : DisplayServer.KeyboardGetLabelFromPhysical((Key)code);
+            return OS.GetKeycodeString(key == Key.None ? (Key)code : key);
+        }
+
+        return (MouseButton)code switch
+        {
+            MouseButton.Left => "Left button",
+            MouseButton.Right => "Right button",
+            MouseButton.Middle => "Middle button",
+            MouseButton.Xbutton1 => "Side button 1",
+            _ => "Side button 2",
+        };
+    }
+
+    private static int ClampSpeed(int percent) => Math.Clamp(percent, LeastSpeed, MostSpeed);
+
+    /// <summary>The normal keys are the ones in project.godot.</summary>
+    private static (string Action, int Key, int Button) ReadNormal(string action)
+    {
+        InputEvent[] events = [.. ProjectSettings.GetSetting($"input/{action}").AsGodotDictionary()["events"]
+            .AsGodotArray<InputEvent>()];
+        return (action,
+            (int)(events.OfType<InputEventKey>().FirstOrDefault()?.PhysicalKeycode ?? Key.None),
+            (int)(events.OfType<InputEventMouseButton>().FirstOrDefault()?.ButtonIndex ?? MouseButton.None));
+    }
+
+    private static int ReadNumber(ConfigFile file, string section, string key, int otherwise)
+    {
+        Variant value = file.GetValue(section, key, otherwise);
+        return value.VariantType == Variant.Type.Int ? value.AsInt32() : otherwise;
+    }
+
+    /// <summary>Replaces keys and mouse buttons, and leaves other devices as they are.</summary>
+    private static void ApplyKeys()
+    {
+        foreach (string action in Keys.Actions)
+        {
+            foreach (InputEvent old in InputMap.ActionGetEvents(action))
+            {
+                if (old is InputEventKey or InputEventMouseButton)
+                {
+                    InputMap.ActionEraseEvent(action, old);
+                }
+            }
+
+            int key = Keys.Get(action, InputSlot.Keyboard);
+            if (key != KeyMap.None)
+            {
+                InputMap.ActionAddEvent(action, new InputEventKey { Device = -1, PhysicalKeycode = (Key)key });
+            }
+
+            int button = Keys.Get(action, InputSlot.Mouse);
+            if (button != KeyMap.None)
+            {
+                InputMap.ActionAddEvent(action, new InputEventMouseButton { Device = -1, ButtonIndex = (MouseButton)button });
+            }
+        }
+    }
+
+    /// <summary>Saves only what differs from normal. With nothing to save, there is no file.</summary>
+    private static void Save()
+    {
+        var file = new ConfigFile();
+        foreach ((string action, InputSlot slot, int code) in Keys.Changes)
+        {
+            file.SetValue(slot.ToString(), action, code);
+        }
+
+        foreach ((string key, int speed) in new[] { (MouseSpeedKey, MouseSpeed), (AimKeySpeedKey, AimKeySpeed) })
+        {
+            if (speed != NormalSpeed)
+            {
+                file.SetValue(SpeedSection, key, speed);
+            }
+        }
+
+        Error error = file.GetSections().Length > 0 ? file.Save(SavePath)
+            : FileAccess.FileExists(SavePath) ? DirAccess.RemoveAbsolute(SavePath)
+            : Error.Ok;
+        if (error != Error.Ok)
+        {
+            GD.PushError($"The controls could not be saved: {error}");
+        }
+    }
+}

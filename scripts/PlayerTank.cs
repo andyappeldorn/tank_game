@@ -7,6 +7,9 @@ public partial class PlayerTank : Tank
 {
     [Export] public float MouseDegreesPerPixel { get; set; } = 0.1f;
 
+    /// <summary>How fast the aim keys turn the turret, in degrees per second.</summary>
+    [Export] public float AimKeyDegreesPerSecond { get; set; } = 90f;
+
     /// <summary>Whether the mouse aims and fires. Off while the cursor is released.</summary>
     public bool GunEnabled
     {
@@ -53,6 +56,12 @@ public partial class PlayerTank : Tank
         float throttle = Input.GetAxis("drive_reverse", "drive_forward");
         float turn = Input.GetAxis("turn_right", "turn_left");
         Drive(throttle, turn, delta);
+
+        if (GunEnabled)
+        {
+            float aim = Input.GetAxis("aim_right", "aim_left") * Mathf.DegToRad(AimKeyDegreesPerSecond) * delta;
+            AimYaw = Mathf.Wrap(AimYaw + aim, -Mathf.Pi, Mathf.Pi);
+        }
 
         _triggerHeld &= GunEnabled && Input.IsActionPressed("fire");
         if (_triggerHeld || _clicked)

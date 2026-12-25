@@ -2,17 +2,28 @@
 
 Tank shooter with a chase camera for PC: Godot 4.8 (.NET build), C#, .NET 10. Requirements, design and milestones are in `docs/PROJECT_STATUS.md`. Finish and playtest each milestone before merging work from the next.
 
-## Commands (PowerShell, project root)
+## Commands (project root)
+
+On Windows, in PowerShell:
 
 ```powershell
 dotnet build
 dotnet test tests/TankGame.Tests
 & $env:GODOT4 --headless --path . --import           # after adding scenes, scripts or assets
-& $env:GODOT4 --headless --path . --quit-after 120   # smoke test, check output for errors
+& $env:GODOT4 --headless --path . --quit-after 120   # smoke test of the main menu, check output for errors
+& $env:GODOT4 --headless --path . res://scenes/Main.tscn --quit-after 120   # smoke test of the game itself
 & $env:GODOT4 --path .                               # play
 ```
 
-`GODOT4` is the full path of the Godot `_console.exe`. `GODOT4_GUI` is the main `.exe` beside it, used by F5 in VS Code.
+On a Mac, in zsh, the `dotnet` commands are the same. Write `"$GODOT4"` in place of `& $env:GODOT4`, here and everywhere else in this file:
+
+```zsh
+"$GODOT4" --headless --path . --import
+```
+
+On Windows, `GODOT4` is the full path of the Godot `_console.exe`. `GODOT4_GUI` is the main `.exe` beside it, used by F5 in VS Code. On a Mac, both are the path of `Godot_mono.app/Contents/MacOS/Godot`.
+
+The game is developed on both systems and released for Windows. Keep code, paths and tools working on both, and match upper and lower case in file paths.
 
 ## Structure
 
