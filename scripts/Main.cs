@@ -170,13 +170,13 @@ public partial class Main : Node3D
         menu.CanOpen = () => !_isPointerMode;
         menu.Opened += () =>
         {
-            panel.ProcessMode = ProcessModeEnum.Disabled;
+            SetPanelMode(panel, ProcessModeEnum.Disabled);
             SetMouseCaptured(false);
             GetTree().Paused = true;
         };
         menu.Resumed += () =>
         {
-            panel.ProcessMode = ProcessModeEnum.Always;
+            SetPanelMode(panel, ProcessModeEnum.Always);
             GetTree().Paused = _isFrozen;
             SetMouseCaptured(!_isFrozen);
         };
@@ -188,6 +188,15 @@ public partial class Main : Node3D
         };
         menu.RestartRequested += Restart;
         menu.MainMenuRequested += () => GetTree().ChangeSceneToFile(MainMenuPath);
+    }
+
+    /// <summary>The panel is gone in release builds.</summary>
+    private static void SetPanelMode(AdminPanel panel, ProcessModeEnum mode)
+    {
+        if (IsInstanceValid(panel))
+        {
+            panel.ProcessMode = mode;
+        }
     }
 
     /// <summary>Applies the settings that work on a running round. The map and the number of enemies are read when it starts.</summary>
