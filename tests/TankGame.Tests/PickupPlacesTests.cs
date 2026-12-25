@@ -1,0 +1,161 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Numerics;
+using TankGame.Core;
+using Xunit;
+
+namespace TankGame.Tests;
+
+public class PickupPlacesTests
+{
+    private const float CellSize = 2f;
+    private const float TankRoom = 1.8f;
+
+    [Fact]
+    public void ChoosesEveryFreeCellThePlayerCanReachAndNoOther()
+    {
+        MapData map = MapParser.Parse("P..T.#.\n.....#.\n..####.");
+
+        Assert.Equal(
+            [(0, 1), (0, 2), (1, 0), (1, 1), (1, 2), (2, 0), (2, 1), (3, 1), (4, 0), (4, 1)],
+            ChooseMany(map, (0, 0)));
+    }
+
+    [Fact]
+    public void NeverChoosesTheStartWhenThePlayerHasLeftIt()
+    {
+        MapData map = MapParser.Parse("P...");
+        Assert.Equal([(1, 0), (2, 0)], ChooseMany(map, (3, 0)));
+    }
+
+    [Fact]
+    public void DoesNotChooseACellBehindAPracticeTarget()
+    {
+        MapData map = MapParser.Parse("P..T..");
+        Assert.Equal([(1, 0), (2, 0)], ChooseMany(map, (0, 0)));
+    }
+
+    [Fact]
+    public void DoesNotChooseACellOnOrBehindAnEnemy()
+    {
+        MapData map = MapParser.Parse("P.....");
+        Assert.Equal([(1, 0), (2, 0)], ChooseMany(map, (0, 0), enemies: [(3, 0)]));
+    }
+
+    [Fact]
+    public void AnEnemyBetweenTwoCellsIsOnBoth()
+    {
+        MapData map = MapParser.Parse("P.....");
+        Vector2 between = (Center(map, (3, 0)) + Center(map, (4, 0))) / 2f;
+        Assert.Equal((2, 0), Places(map, 100f).Choose(Center(map, (0, 0)), [between], [], [], new Random(1)));
+    }
+
+    [Fact]
+    public void KeepsItsDistanceFromThePlayerPickupsAndAvoidedCells()
+    {
+        // Cells are 2 m apart, so 4 m leaves out the nearest cell on either side.
+        MapData map = MapParser.Parse("P..............");
+        Assert.Equal(
+            [(2, 0), (6, 0), (10, 0), (14, 0)],
+            ChooseMany(map, (0, 0), pickups: [(4, 0), (12, 0)], avoided: [(8, 0)], leastDistance: 4f));
+    }
+
+    [Fact]
+    public void TakesTheFarthestCellWhenAllAreNear()
+    {
+        MapData map = MapParser.Parse("P....");
+        Assert.Equal([(4, 0)], ChooseMany(map, (0, 0), leastDistance: 100f));
+        Assert.Equal([(2, 0)], ChooseMany(map, (0, 0), avoided: [(4, 0)], leastDistance: 100f));
+    }
+
+    [Fact]
+    public void ReturnsToTheSameCellWhenThereIsNoOther()
+    {
+        MapData map = MapParser.Parse("P..");
+        Assert.Equal([(2, 0)], ChooseMany(map, (0, 0), pickups: [(1, 0)], avoided: [(2, 0)], leastDistance: 100f));
+    }
+
+    [Theory]
+    [InlineData("P")]
+    [InlineData("P#\n#.")]
+    [InlineData("PT")]
+    public void HasNoPlaceOnAMapWithoutFreeCells(string text)
+    {
+        MapData map = MapParser.Parse(text);
+        Assert.Null(Places(map, 8f).Choose(Center(map, (0, 0)), [], [], [], new Random(1)));
+    }
+
+    [Fact]
+    public void HasNoPlaceWhenPickupsFillTheMap()
+    {
+        MapData map = MapParser.Parse("P..");
+        Assert.Null(Places(map, 8f).Choose(Center(map, (0, 0)), [], [(1, 0), (2, 0)], [], new Random(1)));
+    }
+
+    [Fact]
+    public void TheSameSeedRepeatsTheSamePlaces()
+    {
+        MapData map = MapParser.Parse(string.Join('\n', Enumerable.Repeat("..........", 9).Append("P.........")));
+        Assert.Equal(Choices(7), Choices(7));
+        Assert.NotEqual(Choices(7), Choices(8));
+
+        List<(int, int)?> Choices(int seed)
+        {
+            var random = new Random(seed);
+            return [.. Enumerable.Range(0, 20).Select(_ => Places(map, 8f).Choose(Vector2.Zero, [], [], [], random))];
+        }
+    }
+
+    [Theory]
+    [MemberData(nameof(MapFilesTests.MapNames), MemberType = typeof(MapFilesTests))]
+    public void EveryMapHasRoomFarFromThePlayerAndTheOtherPickups(string name)
+    {
+        MapData map = MapParser.Parse(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "maps", name)));
+        Vector2 player = Center(map, (map.PlayerColumn, map.PlayerRow));
+        Vector2[] enemies = [.. map.Enemies.Select(cell => Center(map, cell))];
+
+        for (int seed = 1; seed <= 200; seed++)
+        {
+            var random = new Random(seed);
+            var pickups = new List<(int Column, int Row)>();
+            for (int number = 0; number < 3; number++)
+            {
+                (int Column, int Row) cell = Places(map, 8f).Choose(player, enemies, pickups, [], random)!.Value;
+
+                Assert.True(map.IsPassable(cell.Column, cell.Row));
+                Assert.DoesNotContain(cell, map.Targets);
+                Assert.DoesNotContain(cell, map.Enemies);
+                Assert.All(
+                    pickups.Select(other => Center(map, other)).Append(player),
+                    place => Assert.True(Vector2.Distance(place, Center(map, cell)) >= 8f));
+                pickups.Add(cell);
+            }
+        }
+    }
+
+    private static PickupPlaces Places(MapData map, float leastDistance) => new(map, CellSize, TankRoom, leastDistance);
+
+    private static Vector2 Center(MapData map, (int Column, int Row) cell)
+    {
+        (float x, float z) = map.CenterOf(cell.Column, cell.Row, CellSize);
+        return new Vector2(x, z);
+    }
+
+    private static List<(int Column, int Row)> ChooseMany(
+        MapData map,
+        (int Column, int Row) player,
+        (int Column, int Row)[]? enemies = null,
+        (int Column, int Row)[]? pickups = null,
+        (int Column, int Row)[]? avoided = null,
+        float leastDistance = 0f)
+    {
+        var random = new Random(1);
+        PickupPlaces places = Places(map, leastDistance);
+        Vector2[] tanks = [.. (enemies ?? []).Select(cell => Center(map, cell))];
+        return [.. Enumerable.Range(0, 300)
+            .Select(_ => places.Choose(Center(map, player), tanks, pickups ?? [], avoided ?? [], random)!.Value)
+            .Distinct().Order()];
+    }
+}

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 
 namespace TankGame.Core;
 
@@ -15,12 +16,13 @@ public enum PowerUpKind
 public static class PowerUpPlacement
 {
     /// <summary>
-    /// Different random ground cells that the player can drive to. Never a start or a target. Gives fewer
-    /// than asked for when the map has too little room.
+    /// Different random ground cells that the player can drive to. Never a start, a target or a cell that is
+    /// already used. Gives fewer than asked for when the map has too little room.
     /// </summary>
-    public static IReadOnlyList<(int Column, int Row)> ChooseCells(MapData map, int count, Random random)
+    public static IReadOnlyList<(int Column, int Row)> ChooseCells(
+        MapData map, int count, IEnumerable<(int Column, int Row)> used, Random random)
     {
-        (int Column, int Row)[] cells = [.. FreeCells(map)];
+        (int Column, int Row)[] cells = [.. FreeCells(map).Except(used)];
         random.Shuffle(cells);
         return cells[..Math.Min(count, cells.Length)];
     }

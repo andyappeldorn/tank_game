@@ -1,21 +1,21 @@
 # Tank Game
 
-A 3D tank shooter for Windows PCs, seen from a camera behind your tank. Drive around a walled map, aim the turret with the mouse and destroy the enemy tanks.
+A 3D tank shooter for Windows PCs, seen from a camera behind your tank. Drive around a walled map, aim the turret with the mouse or the keyboard and destroy the enemy tanks.
 
 **The game is in development.** You can play full rounds against enemies that shoot back. There is no ready-made download. You run the game from its source with the steps below.
 
 ## What works now
 
-- A main menu where you choose a map and a tank.
-- Three tanks: Scout (3 hits, fast), Standard (5 hits) and Heavy (8 hits, slow).
-- Play with the mouse, the keyboard or both, and change the keys on the Controls page.
-- Power-up icons on the map, for testing. Driving over one takes it, but it does nothing yet.
-- Three maps, played in order: basic with 3 enemies, town with 4 and lanes with 5. Enemies are picked at random from five types. There is also a practice range without enemies.
-- Enemies take 2 to 7 hits to destroy, depending on their type. A health bar above each one shows what is left.
-- Enemies patrol the map. When one sees you it chases you, and when it loses you it searches where it last saw you.
-- Enemies shoot when they can see you within about 10 m.
+- A main menu where you choose a map and a tank, and a pause menu.
+- Three tanks: Scout (3 hit points, fast), Standard (5) and Heavy (8, slow). All three have the same shells.
+- Play with the mouse, the keyboard or both, and change the keys on the Controls page. For now, only the mouse raises the gun.
+- Three maps, played in order: basic with 3 enemies, town with 4 and lanes with 5. Enemies are picked at random from five types.
+- Three types of shell that fall as they fly: heavy (4 damage, slowest), standard (2) and light (1, fastest). You start each round with 3, 10 and 20 of them, and pickups on the map add more.
+- Enemies have 2 to 7 hit points, depending on their type. A health bar above each one shows what is left.
+- Enemies patrol the map. When one sees you it chases you, and when it loses you for 2 seconds it searches where it last saw you.
+- Enemies see 6 m in every direction. One that stands still for 3 seconds sees up to 16 m ahead, along its turret. They shoot when they can see you within about 10 m.
 - Brick walls to hide behind.
-- Your hit points and the number of enemies left are on screen.
+- Your hit points, your shells and the number of enemies left are on screen.
 - Sounds for engines, tracks, shots, hits and explosions.
 
 ## Install and run
@@ -82,16 +82,18 @@ You can run the game from source on Windows or a Mac. You need the [.NET 10 SDK]
 |---|---|
 | W / S | Drive forward / backward |
 | A / D | Turn the tank left / right |
-| Mouse left / right, or arrow keys left / right | Turn the turret |
+| Mouse left / right, or left / right arrow | Turn the turret |
+| Mouse up / down | Raise / lower the gun |
+| 1 / 2 / 3 | Load heavy / standard / light shells |
 | Left mouse button or Space | Fire. Hold to keep firing |
 | R | Play the same map again, once the result is shown |
 | T | Go to the next map, after a win |
-| Esc | Pause and open the menu: resume, restart, controls, main menu or quit |
+| Esc | Pause menu: go on, restart, change controls, main menu or quit |
 | P | Pause and open the test panel: hover over the tab at the left edge. P again plays on |
 
-These are the normal controls. Change them under **Controls** in the main menu or the pause menu. Your changes are saved on your own computer, and **Reset to defaults** undoes them.
+These are the normal keys. You can change them, except Esc and P, under **Controls** in the main menu or the pause menu. Your changes are saved on your own computer, and **Reset to defaults** undoes them.
 
-There is no crosshair. Shells go where the barrel points, and turning the tank does not move your aim.
+There is no crosshair. Shells leave where the barrel points and then fall, so raise the gun for far targets. Turning the tank does not move your aim.
 
 ## Winning and losing
 
@@ -108,7 +110,7 @@ Run the unit tests from the project folder:
 dotnet test tests/TankGame.Tests
 ```
 
-The test panel (P) changes how the game behaves: how far enemies see, whether they fire, whether you can be destroyed, the map, and the number of enemies (up to 5). It can also bring back all enemies in the middle of a round. Settings are not saved, and exported release builds leave the panel out.
+The test panel (P) changes how the game behaves: how far enemies see, whether they fire, whether you can be destroyed, the map (also a practice range without enemies), and the number of enemies (up to 5). It can also bring back all enemies in the middle of a round. Settings are not saved, and exported release builds leave the panel out.
 
 The feature dashboard is a local web page that shows and edits the feature list in [docs/features.json](docs/features.json). Start it, then open http://127.0.0.1:5080. Press Ctrl+C to stop it.
 
@@ -125,9 +127,8 @@ More information:
 
 None of this is in the game yet, and plans may change.
 
-- **Next:** aiming up and down, with three shell types on keys 1 to 3: heavy (short range, most damage), standard, and light (long range, least damage). Each round starts with a limited number, and pickups on the map add more
-- **After that:** enemies that see farther while standing still, better art and sound, and a Windows version you can run without these setup steps
-- **Later:** power-ups that do something, including a scouting drone, and an overhead map
+- **Next:** raising the gun with the keyboard, sound and display settings, better art and sound, and a Windows version you can run without these setup steps
+- **Later:** power-ups, including a scouting drone, and an overhead map
 
 ## Credits
 

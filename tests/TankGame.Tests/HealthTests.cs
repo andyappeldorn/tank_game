@@ -22,6 +22,32 @@ public class HealthTests
         Assert.True(health.IsDestroyed);
     }
 
+    [Theory]
+    [InlineData(2, 2, 1, 1)]
+    [InlineData(3, 3, 2, 1)]
+    [InlineData(4, 4, 2, 1)]
+    [InlineData(5, 5, 3, 2)]
+    [InlineData(7, 7, 4, 2)]
+    public void StrongerShellsNeedFewerHits(int hitPoints, int light, int standard, int heavy)
+    {
+        Assert.Equal(light, HitsNeeded(hitPoints, 1));
+        Assert.Equal(standard, HitsNeeded(hitPoints, 2));
+        Assert.Equal(heavy, HitsNeeded(hitPoints, 4));
+    }
+
+    private static int HitsNeeded(int hitPoints, int damage)
+    {
+        var health = new Health(hitPoints);
+        int hits = 0;
+        while (!health.IsDestroyed)
+        {
+            health.Damage(damage);
+            hits++;
+        }
+
+        return hits;
+    }
+
     [Fact]
     public void StopsAtZero()
     {

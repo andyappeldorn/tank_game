@@ -1,0 +1,55 @@
+[gd_scene load_steps=8 format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/pickups/Pickup.tscn" id="1"]
+[ext_resource type="Script" path="res://scripts/ShellGift.cs" id="2"]
+
+[sub_resource type="Resource" id="gift"]
+script = ExtResource("2")
+ShellTypeIndex = 2
+Amount = 10
+
+[sub_resource type="StandardMaterial3D" id="case_material"]
+albedo_color = Color(0.3, 0.3, 0.33, 1)
+
+[sub_resource type="CylinderMesh" id="case"]
+material = SubResource("case_material")
+top_radius = 0.12
+bottom_radius = 0.12
+height = 0.4
+
+[sub_resource type="StandardMaterial3D" id="tip_material"]
+shading_mode = 0
+albedo_color = Color(1, 1, 0.85, 1)
+
+[sub_resource type="CylinderMesh" id="tip"]
+material = SubResource("tip_material")
+top_radius = 0.0
+bottom_radius = 0.12
+height = 0.25
+
+[node name="PickupLight" instance=ExtResource("1")]
+Gift = SubResource("gift")
+
+[node name="Case1" type="MeshInstance3D" parent="Visual"]
+position = Vector3(0, 0.28, -0.36)
+mesh = SubResource("case")
+
+[node name="Tip1" type="MeshInstance3D" parent="Visual"]
+position = Vector3(0, 0.605, -0.36)
+mesh = SubResource("tip")
+
+[node name="Case2" type="MeshInstance3D" parent="Visual"]
+position = Vector3(0.31, 0.28, 0.18)
+mesh = SubResource("case")
+
+[node name="Tip2" type="MeshInstance3D" parent="Visual"]
+position = Vector3(0.31, 0.605, 0.18)
+mesh = SubResource("tip")
+
+[node name="Case3" type="MeshInstance3D" parent="Visual"]
+position = Vector3(-0.31, 0.28, 0.18)
+mesh = SubResource("case")
+
+[node name="Tip3" type="MeshInstance3D" parent="Visual"]
+position = Vector3(-0.31, 0.605, 0.18)
+mesh = SubResource("tip")

@@ -4,7 +4,7 @@ Requirements, design decisions, plan and progress. Commands, code structure and 
 
 ## 1. Where things stand
 
-M0, M1, M2 and M6 are done and merged into `main`. Next is the merge of the work from another computer (see Pause below).
+M0, M1, M2 and M6 are done. All other finished work is merged into `main` too, and waits for Andy's playtest: vertical aim, shell types, pickups, the enemy sight cone, menus, changeable keys and three player tanks.
 
 **What works now**
 
@@ -13,36 +13,39 @@ M0, M1, M2 and M6 are done and merged into `main`. Next is the merge of the work
 - **Menus:** the game starts in a main menu with the map, the tank and the controls. `Esc` pauses and opens a menu.
 - **Tanks:** Scout (3 hits, 10 m/s), Standard (5 hits, 8 m/s) and Heavy (8 hits, 5 m/s).
 - **Controls:** mouse and keyboard work at the same time, and the player can change the keys and aiming speeds. They are saved in `user://controls.cfg`.
-- **Aiming:** moving the mouse left and right, or the left and right arrow keys, turns the turret. Turning the hull does not move the aim. The turret and barrel show the aim; there is no crosshair.
-- **Shooting:** left click or Space fires, and holding it keeps firing. Shells stop at walls.
+- **Aiming:** moving the mouse left and right, or the left and right arrow keys, turns the turret. Moving the mouse up and down raises the gun to 12 degrees or lowers it to -10. Turning the hull does not move the aim. The turret and barrel show the aim; there is no crosshair.
+- **Shooting:** left click or Space fires, and holding it keeps firing. Shells fall as they fly and stop at walls and the ground.
+- **Shells:** heavy (4 damage), standard (2) and light (1), chosen with 1, 2 and 3. A round starts with 3, 10 and 20 of them. Three pickups on the map each add more of one type, and one that is taken comes back somewhere else after 15 s.
 - **Mouse:** captured while playing. Switching to another window releases it, and a click takes it back without firing. So does closing the pause menu.
-- **Enemies:** three on `basic.txt`, four on `town.txt` and five on `lanes.txt`, at starts chosen at random from five on each map. Their types are chosen at random from five, and they have health bars. They patrol the map, chase and shoot at the player when they see it, and search when they lose it.
+- **Enemies:** three on `basic.txt`, four on `town.txt` and five on `lanes.txt`, at starts chosen at random from five on each map. Their types are chosen at random from five, and they have health bars. They patrol the map, chase and shoot at the player when they see it, and search when they lose it. They see 6 m all around, and up to 16 m along the turret in a narrow cone after standing still for 3 s. A chase goes on for 2 s without sight.
 - **Round:** the player's hit points are at the bottom left and the enemies left at the top right. About a second after a win or loss the game freezes and shows the result, and R starts a new round on the same map. After a win, T continues to the next map: basic, town, lanes, then basic again.
 - **Sound:** engines and tracks that follow speed, shots, separate tank and wall hits, and explosions. Andy is happy with them for now (2026-12-24).
-- **Admin panel:** P frees the mouse, and a handle at the left edge opens settings for testing, such as the map, 0 to 5 enemies and a button that resets the enemies. Not in a released game.
+- **Admin panel:** P frees the mouse, and a handle at the left edge opens settings for testing, such as the map, 0 to 5 enemies, power-up icons and a button that resets the enemies. Not in a released game.
 - **Practice targets:** three, on `maps/range.txt`. Green until damaged, then red, destroyed by five hits.
 - **Maps:** `maps/basic.txt` (16x16 cells), `maps/town.txt`, `maps/lanes.txt` and the practice range `maps/range.txt`.
 
 **Next**
 
-Merged one at a time, each after Andy has played the one before:
+In `main`, checked by `game-tester`, and waiting for Andy's playtest:
 
 1. Vertical aim with limited shells and ammunition pickups.
 2. The enemy sight cone with the lost-sight timer and the 0.2 s delay before an enemy fires when the player comes back into sight.
+3. The main menu, the pause menu and the Controls page.
+4. The three player tanks. Full rounds with Scout and Heavy are still being checked.
 
 **Direction (Andy, 2026-12-24):** the current balance, including the enemy starts on `basic.txt`, is fine for now. Once the gameplay works, Andy will take the game in a new direction, not yet described. Until then: finish the approved work, fix bugs, do no difficulty tuning, and start neither M7 nor other large features.
 
-**Pause (Andy, 2026-12-24):** the work and tests already running are finished, and nothing new starts. Then changes made on another computer (running on a Mac, key mapping and menus) are merged. After that, the versions with vertical aim, shells and pickups and with the sight cone move to the new base. Finished versions are kept on local branches that are not pushed: `work/shells-and-pickups` and `work/sight-cone`. `work/maps-five-enemies` and `work/next-playtest` are part of `main` now.
+**Pause on new features (Andy, 2026-12-24):** nothing new starts until Andy says so. Only bugs are fixed. Everything finished is merged into `main` for other developers. The power-up icons are in `main` for testing only: a switch in the admin panel, off by default, puts them on the map, and they have no effect. Building the effects waits for Andy's decision.
 
 **Known issue:** the hull's corners can overlap a wall by up to 0.2 m, and a shell can visibly graze a corner without hitting it, because the collision shapes are simpler than the visible ones. Decide after the playtest whether it matters.
 
-**Small bug, to fix after the merge (`sr-software-dev-manager`):** when a shell of the player destroys an enemy just after the player was destroyed, "Enemies left" on the "You lost" screen does not go down, because `Round.EnemyDestroyed` ignores everything after the result.
+**Known bug, to fix after the pause:** with a player who stands still, an enemy can stop behind another one and not fire again (`fix-enemy-queueing`). Another enemy always keeps firing, so a round does not get stuck.
 
 ## 2. Requirements (from Andy)
 
 - The player is a tank that seeks out and fights other tanks.
 - The view is a chase camera behind the tank. It replaced the fixed isometric view.
-- The mouse moves the aim left and right for now, and up and down later.
+- The mouse moves the aim left and right, and up and down. The keyboard can aim sideways and fire too (asked for by Jenny).
 - All driving is relative to the tank, not the map or screen.
 - The tank is a 3D model based on Andy's pixel-art reference image: steel gray with a pixel camouflage pattern.
 - Enemies are green, with a small health bar above each one, and differ in how many hits they take. They use the player's model and four others: scout car, half-track, crawler and heavy tank, sized realistically against the player's tank.
@@ -60,11 +63,11 @@ Confirmed by Andy:
 |---|---|
 | Rendering | 3D world, perspective chase camera. The tank is `TankHull.tscn` and `TankTurret.tscn`, painted by `art/tank_paint.tres`, or `tank_paint_enemy.tres` for enemies. Everything else is placeholder shapes |
 | Enemies (M2) | Five types that differ in looks, speed and hit points, with the same behavior; three on `basic.txt`, chosen at random each round, always visible |
-| Hits to destroy | Player 5, enemies 2 to 7 by type (section 6), no healing in M2 |
+| Hits to destroy | Player 5 with the Standard tank, 3 with the Scout and 8 with the Heavy (Jenny's values); enemies 2 to 7 by type (section 6), no healing in M2 |
 | Friendly fire | Enemy shells stop at other enemies but do no damage |
-| Round end | The result is fixed when the last tank is destroyed. The game runs on for about 1 s so the explosion can be seen, then freezes and shows the result; R replays the same map. After a win T continues to the next map, and after the last map to the first (being built) |
+| Round end | The result is fixed when the last tank is destroyed. The game runs on for about 1 s so the explosion can be seen, then freezes and shows the result; R replays the same map. After a win T continues to the next map, and after the last map to the first |
 | Admin panel | Anything that departs from the standard game flow, such as test switches, cheats, resets and skips, is in the admin panel and nowhere else. Normal play never depends on it, because a released game leaves it out |
-| Shell types (after M2b) | Heavy (short range, most damage), standard, and light (long range, least damage, 1), on keys 1, 2 and 3. A round starts with a fixed amount of each, and pickups around the map add more. Only the player has them at first; enemies keep one type without a limit. Shells drop with gravity; Andy judges how strongly |
+| Shell types (after M2b) | Heavy (short range, most damage), standard, and light (long range, least damage, 1), on keys 1, 2 and 3. A round starts with a fixed amount of each, and pickups around the map add more. Only the player has them at first; enemies keep one type without a limit. Shells drop with gravity; Andy judges how strongly. All three player tanks have the same shells |
 | License | None (2026-12-24) |
 | Practice targets | Move to their own map, `range.txt`, when enemies arrive |
 
@@ -93,7 +96,7 @@ Use the proposals above until these are answered.
 2. Does the game pause while the overhead map is open? (Later)
 3. What style should the maps and effects have, now that the tank is low-poly with a pixel pattern? (M7)
 4. Which power-ups should there be, including an aiming one, and how should each work? (Later) The full list is in `docs/powerups.md`.
-5. How far should enemies see on `basic.txt`? 12 m now, 16 m recommended: every enemy then finds a waiting player within a minute. (M2)
+5. Is the enemy sight right: 6 m all around, and up to 16 m along the turret after 3 s standing still? (M2c)
 
 To revisit later: other options for aiming. For now there is no crosshair and the turret shows the aim (2026-12-24).
 

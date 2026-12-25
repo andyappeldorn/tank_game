@@ -206,7 +206,7 @@
         "admin-reset-enemies",
         "ammo-pickups"
       ],
-      "notes": "Approved by Andy (2026-12-24). Three of five new settings: starting shells of each type, how long until a pickup returns, and shell gravity. Gravity applies equally to the player and enemies, and to where enemies aim. The panel gets longer, so it needs groups or scrolling to stay clear of the hit points, shell row and result. Waits for the version with vertical aim, limited shells and pickups, and must not delay its test or playtest. Not started for now: Andy wants the work from another computer merged first (2026-12-24), which changes the base."
+      "notes": "Approved by Andy (2026-12-24). Three of five new settings: starting shells of each type, how long until a pickup returns, and shell gravity. Gravity applies equally to the player and enemies, and to where enemies aim. The panel gets longer, so it needs groups or scrolling to stay clear of the hit points, shell row and result. Waits for the version with vertical aim, limited shells and pickups, and must not delay its test or playtest. Paused by Andy (2026-12-24)."
     },
     {
       "id": "admin-settings-sight",
@@ -218,7 +218,7 @@
         "admin-settings-shells",
         "idea-sight-cone"
       ],
-      "notes": "Approved by Andy (2026-12-24). Two of five new settings: how long enemies chase after losing sight, and how fast their sight shrinks when they move. Waits for the sight cone, and must not delay its test or playtest. Not started for now: Andy wants the work from another computer merged first (2026-12-24), which changes the base."
+      "notes": "Approved by Andy (2026-12-24). Two of five new settings: how long enemies chase after losing sight, and how fast their sight shrinks when they move. Waits for the sight cone, and must not delay its test or playtest. Paused by Andy (2026-12-24)."
     },
     {
       "id": "wall-textures",
@@ -238,7 +238,7 @@
       "needs": [
         "m2-attack"
       ],
-      "notes": "Falling shells and raising the gun from -10 to 12 degrees both passed their game-tester checks on 2026-12-24. Combined with the current game, limited shells and pickups, and being checked with enemies that move and shoot. Merged after Andy has played the new maps. Gravity 4 m/s2 for Andy to judge. Andy to decide: a gun raised about 6 degrees or more can fire over walls. The combined version with shells and pickups moves to the new base only after the work from another computer is merged (Andy, 2026-12-24). The combined version passed its game-tester check on 2026-12-24 (branch work/shells-and-pickups)."
+      "notes": "Falling shells and raising the gun from -10 to 12 degrees both passed their game-tester checks on 2026-12-24. Combined with the current game, limited shells and pickups, and being checked with enemies that move and shoot. Merged after Andy has played the new maps. Gravity 4 m/s2 for Andy to judge. Andy to decide: a gun raised about 6 degrees or more can fire over walls. The combined version and the merged version passed their game-tester checks on 2026-12-24. In main. Waits for Andy to play it."
     },
     {
       "id": "idea-shell-types",
@@ -249,7 +249,7 @@
       "needs": [
         "m2b-vertical-aim"
       ],
-      "notes": "Decided by Andy (2026-12-24): heavy (short range, most damage), standard, and light (long range, least damage, 1), on keys 1, 2 and 3 from highest to lowest power. A round starts with a fixed amount of each, and pickups on the map add more (ammo-pickups). Player only at first. Shells drop with gravity, so range depends on how high the gun is raised. The three types and the display of the loaded one passed their game-tester checks with the old key order and unlimited shells. The new key order, limited amounts and the amounts left on screen passed their game-tester check on 2026-12-24. To judge: starting amounts of 3 heavy, 10 standard and 20 light, and damage 4, 2 and 1. To be merged with vertical aim and pickups after Andy has played the new maps."
+      "notes": "Decided by Andy (2026-12-24): heavy (short range, most damage), standard, and light (long range, least damage, 1), on keys 1, 2 and 3 from highest to lowest power. A round starts with a fixed amount of each, and pickups on the map add more (ammo-pickups). Player only at first. Shells drop with gravity, so range depends on how high the gun is raised. The three types and the display of the loaded one passed their game-tester checks with the old key order and unlimited shells. The new key order, limited amounts and the amounts left on screen passed their game-tester check on 2026-12-24. To judge: starting amounts of 3 heavy, 10 standard and 20 light, and damage 4, 2 and 1. In main, for all three player tanks. Waits for Andy to play it."
     },
     {
       "id": "ammo-pickups",
@@ -260,7 +260,30 @@
       "needs": [
         "idea-shell-types"
       ],
-      "notes": "Asked for by Andy (2026-12-24). Driving over a pickup adds shells of one type and it disappears. Player only at first. The round must never become impossible to win: when the player runs out, a pickup is there or comes back. To judge: 3 on the map at once, a new one somewhere else 15 s after one is taken, giving 2 heavy, 5 standard or 10 light. Built for every map including the practice range. Combined with the current game and being checked by game-tester. Merged with vertical aim after Andy has played the new maps. The other power-ups stay on hold, but can reuse the pickup later. Passed its game-tester check on 2026-12-24 with one small bug, now fixed: near the middle of the practice range, a pickup could be taken the moment a round started. The fix is the start position of PlayerTank in Main.tscn (100 m below the map), which must survive the merge. To check once combined with work/next-playtest: the longer admin panel must not cover the shell row."
+      "notes": "Asked for by Andy (2026-12-24). Driving over a pickup adds shells of one type and it disappears. Player only at first. The round must never become impossible to win: when the player runs out, a pickup is there or comes back. To judge: 3 on the map at once, a new one somewhere else 15 s after one is taken, giving 2 heavy, 5 standard or 10 light. Built for every map including the practice range. The other power-ups stay on hold, but can reuse the pickup later. Passed its game-tester check on 2026-12-24 with one small bug, now fixed: near the middle of the practice range, a pickup could be taken the moment a round started. The fix is the start position of PlayerTank in Main.tscn (100 m below the map), and a chosen tank takes it over in Main.UseChosenTank. The admin panel ends 55 px above the shell row. In main. Waits for Andy to play it."
+    },
+    {
+      "id": "keyboard-aim-and-fire",
+      "title": "Turn the turret with the arrow keys and fire with Space",
+      "milestone": "M2b Vertical aim",
+      "status": "done",
+      "owner": "movement-developer",
+      "needs": [
+        "m2-attack"
+      ],
+      "notes": "Asked for by Jenny (2026-12-24), to allow play without a mouse. Left and right arrows turn the turret at 90 degrees per second, Space fires, and the mouse works as before, also at the same time. Jenny played it and is happy with it. Passed its game-tester check, also combined with vertical aim and the shell types. In main. The rest is in keyboard-full-control."
+    },
+    {
+      "id": "keyboard-full-control",
+      "title": "Play the whole game with the keyboard, the mouse or both",
+      "milestone": "M2b Vertical aim",
+      "status": "planned",
+      "owner": "movement-developer",
+      "needs": [
+        "keyboard-aim-and-fire",
+        "m2b-vertical-aim"
+      ],
+      "notes": "Agreed by Jenny (2026-12-24): mouse and keyboard must work at the same time, with no mode to switch. Done: playing without a click, through the pause menu. To do: up and down arrows raise and lower the gun; the test panel gives up keyboard focus when it slides away, so arrows and Space cannot change a setting; Space fires again after switching windows without a click first. Paused by Andy (2026-12-24)."
     },
     {
       "id": "idea-shot-accuracy",
@@ -271,7 +294,7 @@
       "needs": [
         "idea-shell-types"
       ],
-      "notes": "Future feature from Andy (2026-12-24): a shot fired while moving is less accurate than one fired sitting still. Decided by Andy: applies to enemies as well as the player; accuracy is a cone projected from the gun, and each shot gets a random error within its range. To decide: cone width standing still and at full speed, whether turning the hull or turret widens it, how fast it narrows after stopping, whether it differs by shell type, and whether the cone is shown on screen. Enemies already have a random aim error of up to 4 degrees: replace it with this rule instead of adding both. One shared rule in scripts/core for both sides; sr-software-dev-manager owns the enemy part."
+      "notes": "Future feature from Andy (2026-12-24): a shot fired while moving is less accurate than one fired sitting still. Decided by Andy: applies to enemies as well as the player; accuracy is a cone projected from the gun, and each shot gets a random error within its range. To decide: cone width standing still and at full speed, whether turning the hull or turret widens it, how fast it narrows after stopping, whether it differs by shell type, and whether the cone is shown on screen. Enemies already have a random aim error of up to 4 degrees: replace it with this rule instead of adding both. One shared rule in scripts/core for both sides; sr-software-dev-manager owns the enemy part. Paused by Andy (2026-12-24)."
     },
     {
       "id": "idea-sight-cone",
@@ -282,7 +305,18 @@
       "needs": [
         "m2-attack"
       ],
-      "notes": "Andy (2026-12-24): sight starts at short range and extends the longer a tank is stationary, only in the direction of the turret, as a narrow vision cone. For both sides by release, enemies first. The cone is built for the enemies in its own worktree. Also asked for by Andy (2026-12-24): a timer, so that an enemy that loses sight of the player keeps chasing toward the last known position for a while before it searches. It starts at 2 s, for Andy to judge. Both are built and reviewed. Decided by Andy (2026-12-24): when such an enemy sees the player again, it may fire only after 0.2 s. The first sighting keeps its 0.5 s reaction. All three are built, reviewed and being checked together by game-tester (branch work/sight-cone). For Andy to judge: with the delay, a player who drives out, stops for 1 s and hides for 1.5 s is hit more often (21.8 instead of 1.8 times a minute), because the instant shot used to miss a moving tank. They are merged after vertical aim, shells and pickups. Values now: 6 m all around, up to 16 m after 3 s standing still, 30 degree cone, shrinks in 1 s, and enemies stop 8 m from the player instead of 5. Values to choose and playtest: shortest and longest range, time to extend, cone width, and whether it shrinks at once when moving. This version moves to the new base only after the work from another computer is merged (Andy, 2026-12-24)."
+      "notes": "Andy (2026-12-24): sight starts at short range and extends the longer a tank is stationary, only in the direction of the turret, as a narrow vision cone. For both sides by release, enemies first. The cone is built for the enemies in its own worktree. Also asked for by Andy (2026-12-24): a timer, so that an enemy that loses sight of the player keeps chasing toward the last known position for a while before it searches. It starts at 2 s, for Andy to judge. Both are built and reviewed. Decided by Andy (2026-12-24): when such an enemy sees the player again, it may fire only after 0.2 s. The first sighting keeps its 0.5 s reaction. All three passed their game-tester check on 2026-12-24, also in the merged version. In main. Waits for Andy to play it. One known bug, to fix after the merge: fix-enemy-queueing. For Andy to judge: with the delay, a player who drives out, stops for 1 s and hides for 1.5 s is hit more often (21.8 instead of 1.8 times a minute), because the instant shot used to miss a moving tank. Values now: 6 m all around, up to 16 m after 3 s standing still, 30 degree cone, shrinks in 1 s, and enemies stop 8 m from the player instead of 5. Values to choose and playtest: shortest and longest range, time to extend, cone width, and whether it shrinks at once when moving."
+    },
+    {
+      "id": "fix-enemy-queueing",
+      "title": "Enemies do not stop for good behind another enemy",
+      "milestone": "M2c Sight",
+      "status": "planned",
+      "owner": "sr-software-dev-manager",
+      "needs": [
+        "idea-sight-cone"
+      ],
+      "notes": "Bug found by game-tester (2026-12-24). With a player who stands still, an enemy that sees the player can stop behind another one and not fire again: in 10 of 20 rounds of 300 s on basic and town, for up to 291 s. Likely cause, from reading the code: an enemy that sees the player waits anywhere within 8 m, even if its line of fire is blocked. It never leaves a round stuck, because another enemy keeps firing at most 2 s apart. Paused by Andy (2026-12-24)."
     },
     {
       "id": "m2c-player-sight",
@@ -293,7 +327,7 @@
       "needs": [
         "idea-sight-cone"
       ],
-      "notes": "Back to planned: it needs the enemy sight cone to work first, and a decision from Andy: enemies out of sight hidden completely, or a faded last known position. Uses the same rule as the enemies, needed by release. Enemies are always visible now."
+      "notes": "Back to planned: it needs the enemy sight cone to work first, and a decision from Andy: enemies out of sight hidden completely, or a faded last known position. Uses the same rule as the enemies, needed by release. Enemies are always visible now. Paused by Andy (2026-12-24)."
     },
     {
       "id": "m6-more-maps",
@@ -362,6 +396,50 @@
       "notes": ""
     },
     {
+      "id": "main-menu-screen",
+      "title": "Main menu and pause menu",
+      "milestone": "M7 Polish",
+      "status": "testing",
+      "owner": "sr-software-dev-manager",
+      "needs": [
+        "m6-progression"
+      ],
+      "notes": "Asked for by Jenny (2026-12-24). First part of m7-menus, in main. The game starts in the main menu: choose a map, choose a tank, Controls, Play and Quit. Escape pauses with Resume, Restart round, Controls, Main menu and Quit, also without a mouse. New files in maps/ appear by themselves if they have enemies. The menu and the T key share BattleChoice.MapPath. Passed its game-tester check in the merged version on 2026-12-24. Left: Andy's playtest. Sound and display settings belong to m7-menus."
+    },
+    {
+      "id": "keymap-menu",
+      "title": "Controls menu for changing keys and mouse buttons",
+      "milestone": "M7 Polish",
+      "status": "testing",
+      "owner": "sr-software-dev-manager",
+      "needs": [
+        "main-menu-screen"
+      ],
+      "notes": "Asked for by Jenny (2026-12-24). In main. The Controls page, opened from the main menu and the pause menu: a keyboard and a mouse box for each action, also for the three shell types and the next map; mouse and keyboard aiming speed; warnings for a key used twice and for an action with nothing set; reset to defaults; saved in user://controls.cfg. The result screen and the shell row name the player's own keys. Passed its game-tester check in the merged version on 2026-12-24. Left: Andy's playtest. Small findings are in controls-small-fixes. Pausing has no action of its own yet, and raising the gun by keyboard is in keyboard-full-control."
+    },
+    {
+      "id": "tank-selection",
+      "title": "Choose a tank to battle with in the main menu",
+      "milestone": "M7 Polish",
+      "status": "testing",
+      "owner": "sr-software-dev-manager",
+      "needs": [
+        "main-menu-screen"
+      ],
+      "notes": "Asked for by Jenny (2026-12-24). In main, with the values Jenny chose: Scout 3 hits and 10 m/s, Standard 5 hits and 8 m/s, Heavy 8 hits and 5 m/s. Turning, reload, damage and shells are the same for all three. The scenes are in scenes/player/, and a new one is added to TankScenes on the main menu. Being checked by game-tester with full rounds as Scout and Heavy. Then for Andy and Jenny to play. A different set of shells for each tank is possible and not decided."
+    },
+    {
+      "id": "dev-page-in-main-menu",
+      "title": "Move the admin panel into the main menu as a Dev page",
+      "milestone": "M7 Polish",
+      "status": "planned",
+      "owner": "sr-software-dev-manager",
+      "needs": [
+        "main-menu-screen"
+      ],
+      "notes": "Agreed by Jenny (2026-12-24). Esc opens one main menu: Resume, Restart round, Settings (Controls, Sound, Display), Dev and Quit. The Dev page holds the admin panel's switches and is its own scene; the main menu adds it only in development builds, so the released game does not contain it. P stays as a shortcut to it, and the slide-out handle stays at first. The main menu takes over pausing and releasing the mouse from the panel and Main.cs. Rename admin to dev in the same change: the AdminPanel scene and script, the admin_panel input action, CLAUDE.md (test switches then belong on the Dev page and nowhere else) and the documents. Existing feature ids stay the same. It changes the panel that Andy asked for, so ask Andy before starting. Paused by Andy (2026-12-24)."
+    },
+    {
       "id": "m7-difficulty",
       "title": "Difficulty",
       "milestone": "M7 Polish",
@@ -371,6 +449,17 @@
         "m6-progression"
       ],
       "notes": ""
+    },
+    {
+      "id": "controls-small-fixes",
+      "title": "Small fixes on the Controls page and the result screen",
+      "milestone": "M7 Polish",
+      "status": "planned",
+      "owner": "sr-software-dev-manager",
+      "needs": [
+        "m6-progression"
+      ],
+      "notes": "Found by game-tester in the merged version (2026-12-24), none of them blocking: (1) a click elsewhere, the mouse wheel or lost focus drops a waiting key change without a message, and the wheel should probably not; (2) P can be chosen for an action without a warning, but opens the admin panel in development builds; (3) with the same key for Play again and Next map, it always replays, although both hints show; (4) a failed save of the controls is only logged; (5) a far too large key number edited into the saved file by hand is accepted. Paused by Andy (2026-12-24)."
     },
     {
       "id": "m7-windows-export",
@@ -384,7 +473,7 @@
         "m7-menus",
         "m7-difficulty"
       ],
-      "notes": ""
+      "notes": "From game-tester (2026-12-24): the project has no export_presets.cfg yet, and the map files in maps/ may be left out of a first export, because .txt files must be listed there. Check that every map is in the released game."
     },
     {
       "id": "add-power-up-dots-to-test-hitting-a-power-up",
@@ -473,7 +562,7 @@
       "status": "idea",
       "owner": "",
       "needs": [],
-      "notes": "Idea from Andy (2026-12-24). To decide: how many mines a pickup gives, how they are placed, damage and blast size, arming time, whether the player's own mines can hurt the player, whether enemies see and avoid them, and whether it is found on the map or earned."
+      "notes": "Idea from Andy (2026-12-24). To decide: how many mines a pickup gives, how they are placed, damage and blast size, arming time, whether the player's own mines can hurt the player, whether enemies see and avoid them, and whether it is found on the map or earned. Paused by Andy (2026-12-24)."
     },
     {
       "id": "m3-drone-flight",
@@ -584,7 +673,7 @@
       "needs": [
         "idea-shell-types"
       ],
-      "notes": "Idea from Andy (2026-12-24). Needs a larger damage scale first, so that weapons weaker than a light shell are possible: hit points and damage of all tanks and shells go up together. Also needs a limited magazine, and a reload with a delay when it is empty. To decide: range, damage per bullet, rate of fire, magazine size, reload time, whether spare ammunition is unlimited, how it is selected and fired, whether a manual reload is allowed, whether enemies get one, and whether the main gun gets a magazine too. Health bars show one segment per hit point today, so they need a new layout. Shot accuracy (idea-shot-accuracy) would apply to it."
+      "notes": "Idea from Andy (2026-12-24). Needs a larger damage scale first, so that weapons weaker than a light shell are possible: hit points and damage of all tanks and shells go up together. Also needs a limited magazine, and a reload with a delay when it is empty. To decide: range, damage per bullet, rate of fire, magazine size, reload time, whether spare ammunition is unlimited, how it is selected and fired, whether a manual reload is allowed, whether enemies get one, and whether the main gun gets a magazine too. Health bars show one segment per hit point today, so they need a new layout. Shot accuracy (idea-shot-accuracy) would apply to it. Paused by Andy (2026-12-24)."
     }
   ]
 }

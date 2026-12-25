@@ -58,7 +58,8 @@ public partial class MainMenu : Control
         GetTree().ChangeSceneToFile(GamePath);
     }
 
-    /// <summary>One button for each map that can be read, in the order they are played. Maps outside that order come last.</summary>
+    /// <summary>One button for each map with enemies that can be read, in the order they are played. Maps outside that order come last.
+    /// Maps without enemies are for practice and are chosen in the admin panel.</summary>
     private void ListMaps()
     {
         var list = GetNode<Container>("%Maps");
@@ -80,8 +81,13 @@ public partial class MainMenu : Control
                 continue;
             }
 
+            if (map.NormalEnemies == 0)
+            {
+                continue;
+            }
+
             string name = path.GetFile().GetBaseName();
-            AddChoice(list, group, name, $"{name.Capitalize()}  ({Describe(map)})", path == chosen,
+            AddChoice(list, group, name, $"{name.Capitalize()}  ({map.NormalEnemies} {(map.NormalEnemies == 1 ? "enemy" : "enemies")})", path == chosen,
                 () => BattleChoice.MapPath = path);
         }
     }
@@ -99,12 +105,14 @@ public partial class MainMenu : Control
             string name = tank.DisplayName;
             int hitPoints = tank.HitPoints;
             float speed = tank.Speed;
+            string ammunition = string.Join("\n", tank.ShellTypes.Select(type => $"{type.StartAmount} {type.DisplayName}"));
             tank.Free();
 
             void ShowValues()
             {
                 GetNode<Label>("%Health").Text = $"{hitPoints} hits";
                 GetNode<Label>("%Speed").Text = $"{speed} m/s";
+                GetNode<Label>("%Ammunition").Text = ammunition;
             }
 
             AddChoice(list, group, name, name, path == chosen, () =>
@@ -139,11 +147,4 @@ public partial class MainMenu : Control
         button.Pressed += choose;
         list.AddChild(button);
     }
-
-    private static string Describe(MapData map) => map.NormalEnemies switch
-    {
-        0 => "practice, no enemies",
-        1 => "1 enemy",
-        int count => $"{count} enemies",
-    };
 }

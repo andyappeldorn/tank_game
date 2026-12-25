@@ -18,7 +18,7 @@ public class PowerUpPlacementTests
 
         for (int seed = 0; seed < 1000; seed++)
         {
-            IReadOnlyList<(int Column, int Row)> cells = PowerUpPlacement.ChooseCells(map, kinds, new Random(seed));
+            IReadOnlyList<(int Column, int Row)> cells = PowerUpPlacement.ChooseCells(map, kinds, [], new Random(seed));
 
             Assert.Equal(kinds, cells.Distinct().Count());
             Assert.All(cells, cell => Assert.True(map.IsPassable(cell.Column, cell.Row)));
@@ -37,7 +37,7 @@ public class PowerUpPlacementTests
     {
         MapData map = MapParser.Parse(text);
 
-        IReadOnlyList<(int Column, int Row)> cells = PowerUpPlacement.ChooseCells(map, 10, new Random(1));
+        IReadOnlyList<(int Column, int Row)> cells = PowerUpPlacement.ChooseCells(map, 10, [], new Random(1));
 
         Assert.Equal([(1, 0), (3, 0)], cells.Order());
     }
@@ -45,7 +45,15 @@ public class PowerUpPlacementTests
     [Fact]
     public void DoesNotReachACellPastACorner()
     {
-        Assert.Empty(PowerUpPlacement.ChooseCells(MapParser.Parse("P#\n#."), 1, new Random(1)));
+        Assert.Empty(PowerUpPlacement.ChooseCells(MapParser.Parse("P#\n#."), 1, [], new Random(1)));
+    }
+
+    [Fact]
+    public void DoesNotUseACellThatIsAlreadyUsed()
+    {
+        MapData map = MapParser.Parse("P...");
+
+        Assert.Equal([(1, 0), (3, 0)], PowerUpPlacement.ChooseCells(map, 10, [(2, 0)], new Random(1)).Order());
     }
 
     [Fact]
@@ -54,7 +62,7 @@ public class PowerUpPlacementTests
         MapData map = MapParser.Parse("P..\n.E.\n..T");
 
         IEnumerable<(int, int)> chosen = Enumerable.Range(0, 200)
-            .SelectMany(seed => PowerUpPlacement.ChooseCells(map, 1, new Random(seed)));
+            .SelectMany(seed => PowerUpPlacement.ChooseCells(map, 1, [], new Random(seed)));
 
         Assert.Equal(6, chosen.Distinct().Count());
     }

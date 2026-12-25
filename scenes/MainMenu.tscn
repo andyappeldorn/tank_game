@@ -133,8 +133,9 @@ layout_mode = 2
 text = "Ammunition"
 
 [node name="Ammunition" type="Label" parent="Window/Lines/Choices/TankChoice/Lines/Values"]
+unique_name_in_owner = true
 layout_mode = 2
-text = "Unlimited"
+text = ""
 
 [node name="Buttons" type="VBoxContainer" parent="Window/Lines"]
 custom_minimum_size = Vector2(340, 0)
