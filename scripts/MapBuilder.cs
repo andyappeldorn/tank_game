@@ -19,6 +19,12 @@ public partial class MapBuilder : Node3D
     [Export] public float WallHeight { get; set; } = 1.5f;
     [Export] public Color GroundColor { get; set; } = new(0.42f, 0.5f, 0.32f);
 
+    /// <summary>Hills change from the color of the ground to this one, so that they can be seen from far away.</summary>
+    [Export] public Color HillColor { get; set; } = new(0.66f, 0.58f, 0.38f);
+
+    /// <summary>The height at which a hill has its full color, in meters.</summary>
+    [Export] public float HillColorHeight { get; set; } = 1.8f;
+
     /// <summary>Shared by all walls.</summary>
     [Export] public Material WallMaterial { get; set; } = null!;
 
@@ -30,14 +36,13 @@ public partial class MapBuilder : Node3D
 
     public void Build(MapData map)
     {
-        var groundMaterial = new StandardMaterial3D { AlbedoColor = GroundColor };
         AddChild(new MeshInstance3D
         {
             Name = "Ground",
             Mesh = new PlaneMesh { Size = new Vector2(map.Width, map.Height) * CellSize },
-            MaterialOverride = groundMaterial,
+            MaterialOverride = new StandardMaterial3D { AlbedoColor = GroundColor },
         });
-        BuildHills(map, groundMaterial);
+        BuildHills(map);
 
         var size = new Vector3(CellSize, WallHeight, CellSize);
         var mesh = new BoxMesh { Size = size };
@@ -67,7 +72,7 @@ public partial class MapBuilder : Node3D
         BuildObjects(map);
     }
 
-    private void BuildHills(MapData map, Material groundMaterial)
+    private void BuildHills(MapData map)
     {
         if (map.Hills.Count == 0)
         {
@@ -76,13 +81,14 @@ public partial class MapBuilder : Node3D
 
         // The flat ground goes on below the hills, so there can be no gap at their edges.
         Terrain terrain = map.TerrainFor(CellSize);
+        var material = new StandardMaterial3D { VertexColorUseAsAlbedo = true, VertexColorIsSrgb = true };
         foreach (Hill hill in map.Hills)
         {
             AddChild(new MeshInstance3D
             {
                 Name = $"Hill{hill.Column}_{hill.Row}",
                 Mesh = HillMesh(terrain, CellCenter(map, hill.Column, hill.Row), hill.Radius * CellSize),
-                MaterialOverride = groundMaterial,
+                MaterialOverride = material,
             });
         }
 
@@ -109,13 +115,14 @@ public partial class MapBuilder : Node3D
     }
 
     /// <summary>A round piece of ground in rings around the middle, fine enough to lie within a centimeter of the terrain.</summary>
-    private static ArrayMesh HillMesh(Terrain terrain, Vector3 middle, float radius)
+    private ArrayMesh HillMesh(Terrain terrain, Vector3 middle, float radius)
     {
         const float detail = 0.5f; // meters
         int rings = Mathf.CeilToInt(radius / detail);
         int spokes = Mathf.CeilToInt(Mathf.Tau * radius / detail);
         var points = new List<Vector3>();
         var normals = new List<Vector3>();
+        var colors = new List<Color>();
         var corners = new List<int>();
 
         AddPoint(middle);
@@ -141,6 +148,7 @@ public partial class MapBuilder : Node3D
         arrays.Resize((int)Mesh.ArrayType.Max);
         arrays[(int)Mesh.ArrayType.Vertex] = points.ToArray();
         arrays[(int)Mesh.ArrayType.Normal] = normals.ToArray();
+        arrays[(int)Mesh.ArrayType.Color] = colors.ToArray();
         arrays[(int)Mesh.ArrayType.Index] = corners.ToArray();
         var mesh = new ArrayMesh();
         mesh.AddSurfaceFromArrays(Mesh.PrimitiveType.Triangles, arrays);
@@ -151,7 +159,9 @@ public partial class MapBuilder : Node3D
         void AddPoint(Vector3 point)
         {
             System.Numerics.Vector3 normal = terrain.NormalAt(point.X, point.Z);
-            points.Add(point with { Y = terrain.HeightAt(point.X, point.Z) });
+            float height = terrain.HeightAt(point.X, point.Z);
+            points.Add(point with { Y = height });
+            colors.Add(GroundColor.Lerp(HillColor, Mathf.Min(height / HillColorHeight, 1f)));
             normals.Add(new Vector3(normal.X, normal.Y, normal.Z));
         }
     }

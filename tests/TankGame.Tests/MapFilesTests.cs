@@ -178,12 +178,25 @@ public class MapFilesTests
     public void ProvingHasNoNarrowPassages() => Assert.Empty(NarrowCells(Load(Proving)));
 
     [Fact]
-    public void ProvingHasRocksTreesFencesAndAHill()
+    public void ProvingHasRocksTreesFencesAndHills()
     {
         MapData map = Load(Proving);
         Cell[] cells = [.. map.Cells.Cast<Cell>()];
 
         Assert.All([Cell.Rock, Cell.Tree, Cell.Fence, Cell.Hill], cell => Assert.Contains(cell, cells));
+    }
+
+    /// <summary>The player and the enemies can drive between the hills, which differ in size.</summary>
+    [Fact]
+    public void ProvingHasTwoHillsWithFlatGroundBetweenThem()
+    {
+        MapData map = Load(Proving);
+
+        Assert.Equal([3f, 1.5f], map.Hills.Select(hill => hill.Height));
+        Assert.InRange(LastColumn(map.Hills[0]) + 1, 0, FirstColumn(map.Hills[1]) - 6);
+
+        static int FirstColumn(Hill hill) => (int)MathF.Floor(hill.Column + 0.5f - hill.Radius);
+        static int LastColumn(Hill hill) => (int)MathF.Ceiling(hill.Column + 0.5f + hill.Radius) - 1;
     }
 
     /// <summary>The fence has no corner piece, so a corner would look rough.</summary>
