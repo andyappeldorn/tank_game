@@ -15,6 +15,9 @@ public sealed record GameSettings
 
     public bool EnemiesHoldFire { get; set; }
     public bool PlayerInvulnerable { get; set; }
+    /// <summary>Puts the power-up icons on the map. They have no effects yet.</summary>
+    public bool PowerUpIcons { get; set; }
+
     public string? MapPath { get; set; }
 
     /// <summary>How many enemies to place. It may be more than a map has room for.</summary>

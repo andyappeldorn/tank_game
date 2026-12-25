@@ -1,0 +1,27 @@
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/powerups/PowerUp.tscn" id="1"]
+
+[sub_resource type="StandardMaterial3D" id="material"]
+shading_mode = 0
+albedo_color = Color(0.15, 0.5, 1, 1)
+
+[sub_resource type="BoxMesh" id="top"]
+material = SubResource("material")
+size = Vector3(0.8, 0.45, 0.2)
+
+[sub_resource type="PrismMesh" id="point"]
+material = SubResource("material")
+size = Vector3(0.8, 0.5, 0.2)
+
+[node name="PowerUpShield" instance=ExtResource("1")]
+Kind = 1
+
+[node name="Top" type="MeshInstance3D" parent="Model"]
+position = Vector3(0, 0.25, 0)
+mesh = SubResource("top")
+
+[node name="Point" type="MeshInstance3D" parent="Model"]
+position = Vector3(0, -0.225, 0)
+rotation_degrees = Vector3(0, 0, 180)
+mesh = SubResource("point")

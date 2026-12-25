@@ -1,0 +1,21 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/powerups/PowerUp.tscn" id="1"]
+
+[sub_resource type="StandardMaterial3D" id="material"]
+shading_mode = 0
+albedo_color = Color(1, 0.85, 0.1, 1)
+
+[sub_resource type="PrismMesh" id="arrow"]
+material = SubResource("material")
+size = Vector3(1, 0.45, 0.2)
+
+[node name="PowerUpSpeed" instance=ExtResource("1")]
+
+[node name="Upper" type="MeshInstance3D" parent="Model"]
+position = Vector3(0, 0.27, 0)
+mesh = SubResource("arrow")
+
+[node name="Lower" type="MeshInstance3D" parent="Model"]
+position = Vector3(0, -0.27, 0)
+mesh = SubResource("arrow")

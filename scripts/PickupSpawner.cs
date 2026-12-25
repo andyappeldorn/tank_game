@@ -34,6 +34,12 @@ public partial class PickupSpawner : Node
     /// <summary>Repeats the same choice of places every time. Zero chooses at random.</summary>
     [Export] public int Seed { get; set; }
 
+    /// <summary>Cells with items that are not pickups, such as power-ups. No pickup appears there.</summary>
+    public HashSet<(int Column, int Row)> OtherItems { get; } = [];
+
+    /// <summary>The cells that have a pickup now.</summary>
+    public IReadOnlyCollection<(int Column, int Row)> Cells => _onMap.Values;
+
     private MapBuilder _builder = null!;
     private MapData _map = null!;
     private PlayerTank _player = null!;
@@ -92,7 +98,7 @@ public partial class PickupSpawner : Node
         IEnumerable<(int Column, int Row)> avoided = _takenAt
             .Where(taken => taken.Key == number || taken.Key == _lastTaken)
             .Select(taken => taken.Value);
-        return _places.Choose(MapPositionOf(_player), enemies, _onMap.Values, avoided, _random);
+        return _places.Choose(MapPositionOf(_player), enemies, [.. _onMap.Values, .. OtherItems], avoided, _random);
     }
 
     private void Place(int number, (int Column, int Row) cell)
