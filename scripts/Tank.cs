@@ -124,6 +124,15 @@ public abstract partial class Tank : CharacterBody3D, IDamageable
         return true;
     }
 
+    /// <summary>
+    /// The start of the barrel's line and the barrel tip as they are drawn in this frame, between two physics ticks.
+    /// </summary>
+    public (Vector3 Pivot, Vector3 Muzzle) VisibleBarrel() => (
+        _gun is null
+            ? _turret.GetGlobalTransformInterpolated().Origin
+            : _gun.GetGlobalTransformInterpolated() * (Vector3.Back * -_gun.Position.Z),
+        _muzzle.GetGlobalTransformInterpolated().Origin);
+
     /// <summary>Hides the tank and takes it out of play. It is not freed, because the camera and others refer to it.</summary>
     private void Disable()
     {

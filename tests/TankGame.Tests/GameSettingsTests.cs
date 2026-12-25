@@ -12,6 +12,7 @@ public class GameSettingsTests
         Assert.False(new GameSettings { SightRange = 12f }.IsNormal);
         Assert.False(new GameSettings { EnemiesHoldFire = true }.IsNormal);
         Assert.False(new GameSettings { PlayerInvulnerable = true }.IsNormal);
+        Assert.False(new GameSettings { PowerUpIcons = true }.IsNormal);
         Assert.False(new GameSettings { MapPath = "res://maps/range.txt" }.IsNormal);
         Assert.False(new GameSettings { Enemies = 0 }.IsNormal);
     }

@@ -289,7 +289,7 @@
       "id": "idea-shot-accuracy",
       "title": "Shots spread within a cone that is wider while moving, for player and enemies",
       "milestone": "M2b Vertical aim",
-      "status": "idea",
+      "status": "blocked",
       "owner": "movement-developer",
       "needs": [
         "idea-shell-types"
@@ -493,7 +493,7 @@
       "needs": [
         "m7-windows-export"
       ],
-      "notes": "On hold by Andy (2026-12-24). Andy to decide the final set of power-ups first. Jenny is still working on the branch origin/power-ups (2026-12-24): do not merge it or plan its merge until Andy says it is ready. main already has a pickup system (Pickup, PickupGift, PickupSpawner), so the two should be joined then."
+      "notes": "On hold by Andy (2026-12-24). Andy to decide the final set of power-ups first. Jenny merged test icons for speed, shield, power and fire rate into main (2026-12-24), behind an admin panel switch that is off by default. They have no effect yet. main also has a pickup system (Pickup, PickupGift, PickupSpawner), so join the two when effects are built."
     },
     {
       "id": "m5-power-up-effects",

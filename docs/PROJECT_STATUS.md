@@ -13,14 +13,14 @@ M0, M1, M2 and M6 are done. All other finished work is merged into `main` too, a
 - **Menus:** the game starts in a main menu with the map, the tank and the controls. `Esc` pauses and opens a menu.
 - **Tanks:** Scout (3 hits, 10 m/s), Standard (5 hits, 8 m/s) and Heavy (8 hits, 5 m/s).
 - **Controls:** mouse and keyboard work at the same time, and the player can change the keys and aiming speeds. They are saved in `user://controls.cfg`.
-- **Aiming:** moving the mouse left and right, or the left and right arrow keys, turns the turret. Moving the mouse up and down raises the gun to 12 degrees or lowers it to -10. Turning the hull does not move the aim. The turret and barrel show the aim; there is no crosshair.
+- **Aiming:** moving the mouse left and right, or the left and right arrow keys, turns the turret. Moving the mouse up and down raises the gun to 12 degrees or lowers it to -10. Turning the hull does not move the aim. A dim line shows the path of the loaded shell, with a dot where it would strike. It is hidden while that shell type is empty.
 - **Shooting:** left click or Space fires, and holding it keeps firing. Shells fall as they fly and stop at walls and the ground.
 - **Shells:** heavy (4 damage), standard (2) and light (1), chosen with 1, 2 and 3. A round starts with 3, 10 and 20 of them. Three pickups on the map each add more of one type, and one that is taken comes back somewhere else after 15 s.
 - **Mouse:** captured while playing. Switching to another window releases it, and a click takes it back without firing. So does closing the pause menu.
 - **Enemies:** three on `basic.txt`, four on `town.txt` and five on `lanes.txt`, at starts chosen at random from five on each map. Their types are chosen at random from five, and they have health bars. They patrol the map, chase and shoot at the player when they see it, and search when they lose it. They see 6 m all around, and up to 16 m along the turret in a narrow cone after standing still for 3 s. A chase goes on for 2 s without sight.
 - **Round:** the player's hit points are at the bottom left and the enemies left at the top right. About a second after a win or loss the game freezes and shows the result, and R starts a new round on the same map. After a win, T continues to the next map: basic, town, lanes, then basic again.
 - **Sound:** engines and tracks that follow speed, shots, separate tank and wall hits, and explosions. Andy is happy with them for now (2026-12-24).
-- **Admin panel:** P frees the mouse, and a handle at the left edge opens settings for testing, such as the map, 0 to 5 enemies and a button that resets the enemies. Not in a released game.
+- **Admin panel:** P frees the mouse, and a handle at the left edge opens settings for testing, such as the map, 0 to 5 enemies, power-up icons and a button that resets the enemies. Not in a released game.
 - **Practice targets:** three, on `maps/range.txt`. Green until damaged, then red, destroyed by five hits.
 - **Maps:** `maps/basic.txt` (16x16 cells), `maps/town.txt`, `maps/lanes.txt` and the practice range `maps/range.txt`.
 
@@ -35,7 +35,7 @@ In `main`, checked by `game-tester`, and waiting for Andy's playtest:
 
 **Direction (Andy, 2026-12-24):** the current balance, including the enemy starts on `basic.txt`, is fine for now. Once the gameplay works, Andy will take the game in a new direction, not yet described. Until then: finish the approved work, fix bugs, do no difficulty tuning, and start neither M7 nor other large features.
 
-**Pause on new features (Andy, 2026-12-24):** nothing new starts until Andy says so. Only bugs are fixed. Everything finished is merged into `main` for other developers. Jenny is still working on the branch `origin/power-ups`; it is merged only after Andy says it is ready.
+**Pause on new features (Andy, 2026-12-24):** nothing new starts until Andy says so. Only bugs are fixed. Everything finished is merged into `main` for other developers. The power-up icons are in `main` for testing only: a switch in the admin panel, off by default, puts them on the map, and they have no effect. Building the effects waits for Andy's decision.
 
 **Known issue:** the hull's corners can overlap a wall by up to 0.22 m (Heavy 0.34 m, Scout 0.09 m), and a shell can visibly graze a corner without hitting it, because the collision shapes are simpler than the visible ones. Decide after the playtest whether it matters.
 
@@ -98,7 +98,7 @@ Use the proposals above until these are answered.
 4. Which power-ups should there be, including an aiming one, and how should each work? (Later) The full list is in `docs/powerups.md`.
 5. Is the enemy sight right: 6 m all around, and up to 16 m along the turret after 3 s standing still? (M2c)
 
-To revisit later: other options for aiming. For now there is no crosshair and the turret shows the aim (2026-12-24).
+To revisit later: other options for aiming. For now a dim line shows the exact path of the loaded shell (2026-12-24). Decided on 2026-12-24: the line is always on, and for now the accuracy cone changes shots only to the left and right, not up and down. `AimLine` can already draw this as a flat fan: the accuracy feature sets its `SpreadDegrees` to the largest error either way. Until then it is zero and only the line shows.
 
 ## 5. Milestones
 

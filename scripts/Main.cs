@@ -97,9 +97,16 @@ public partial class Main : Node3D
 
         StartRound(SpawnEnemies(map));
         ApplySettings();
-        GetNode<PickupSpawner>("Pickups").Begin(_builder, map, _player);
+        var pickups = GetNode<PickupSpawner>("Pickups");
+        pickups.Begin(_builder, map, _player);
+        if (AdminPanel.Settings.PowerUpIcons)
+        {
+            GetNode<PowerUpPlacer>("PowerUpPlacer").Place(_builder, map, pickups);
+        }
+
         _player.Fired += (pivot, muzzle) => SpawnShell(_player.LoadedShell.Scene, _player, pivot, muzzle);
         _player.Destroyed += () => _sounds.PlayExplosion(_player.GlobalPosition);
+        GetNode<AimLine>("AimLine").Follow(_player);
         SetMouseCaptured(true);
     }
 
