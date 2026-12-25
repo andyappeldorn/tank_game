@@ -4,7 +4,7 @@ Requirements, design decisions, plan and progress. Commands, code structure and 
 
 ## 1. Where things stand
 
-M0, M1 and M2 are done. Enemy attack, the admin panel and the wall textures are committed.
+M0, M1, M2 and M6 are done and merged into `main`. Next is the merge of the work from another computer (see Pause below).
 
 **What works now**
 
@@ -13,24 +13,27 @@ M0, M1 and M2 are done. Enemy attack, the admin panel and the wall textures are 
 - **Aiming:** moving the mouse left and right turns the turret. Turning the hull does not move the aim. The turret and barrel show the aim; there is no crosshair.
 - **Shooting:** left click fires, and holding it keeps firing. Shells stop at walls.
 - **Mouse:** captured while playing. `Esc` or switching to another window releases it, and a click takes it back without firing.
-- **Enemies:** three at a time, chosen at random from five types, with health bars. They patrol the map, chase and shoot at the player when they see it, and search when they lose it.
-- **Round:** the player's hit points are at the bottom left and the enemies left at the top right. About a second after a win or loss the game freezes and shows the result, and R starts a new round on the same map.
+- **Enemies:** three on `basic.txt`, four on `town.txt` and five on `lanes.txt`, at starts chosen at random from five on each map. Their types are chosen at random from five, and they have health bars. They patrol the map, chase and shoot at the player when they see it, and search when they lose it.
+- **Round:** the player's hit points are at the bottom left and the enemies left at the top right. About a second after a win or loss the game freezes and shows the result, and R starts a new round on the same map. After a win, T continues to the next map: basic, town, lanes, then basic again.
 - **Sound:** engines and tracks that follow speed, shots, separate tank and wall hits, and explosions. Andy is happy with them for now (2026-12-24).
-- **Admin panel:** P frees the mouse, and a handle at the left edge opens switches for testing. Not in a released game.
+- **Admin panel:** P frees the mouse, and a handle at the left edge opens settings for testing, such as the map, 0 to 5 enemies and a button that resets the enemies. Not in a released game.
 - **Practice targets:** three, on `maps/range.txt`. Green until damaged, then red, destroyed by five hits.
-- **Maps:** `maps/basic.txt` (16x16 cells) and the practice range `maps/range.txt`.
+- **Maps:** `maps/basic.txt` (16x16 cells), `maps/town.txt`, `maps/lanes.txt` and the practice range `maps/range.txt`.
 
 **Next**
 
 Merged one at a time, each after Andy has played the one before:
 
-1. The new maps, `town.txt` and `lanes.txt`.
-2. Vertical aim with limited shells and ammunition pickups.
-3. The enemy sight cone with the lost-sight timer.
+1. Vertical aim with limited shells and ammunition pickups.
+2. The enemy sight cone with the lost-sight timer and the 0.2 s delay before an enemy fires when the player comes back into sight.
 
-Also being built: T to continue to the next map, then a button in the admin panel that resets the enemies.
+**Direction (Andy, 2026-12-24):** the current balance, including the enemy starts on `basic.txt`, is fine for now. Once the gameplay works, Andy will take the game in a new direction, not yet described. Until then: finish the approved work, fix bugs, do no difficulty tuning, and start neither M7 nor other large features.
+
+**Pause (Andy, 2026-12-24):** the work and tests already running are finished, and nothing new starts. Then changes made on another computer (running on a Mac, key mapping and menus) are merged. After that, the versions with vertical aim, shells and pickups and with the sight cone move to the new base. Finished versions are kept on local branches that are not pushed: `work/shells-and-pickups` and `work/sight-cone`. `work/maps-five-enemies` and `work/next-playtest` are part of `main` now.
 
 **Known issue:** the hull's corners can overlap a wall by up to 0.2 m, and a shell can visibly graze a corner without hitting it, because the collision shapes are simpler than the visible ones. Decide after the playtest whether it matters.
+
+**Small bug, to fix after the merge (`sr-software-dev-manager`):** when a shell of the player destroys an enemy just after the player was destroyed, "Enemies left" on the "You lost" screen does not go down, because `Round.EnemyDestroyed` ignores everything after the result.
 
 ## 2. Requirements (from Andy)
 
@@ -74,7 +77,6 @@ Proposals, free to change:
 | Enemy AI | Patrol, chase, attack, then search the last-known position | Simple states that are easy to test |
 | Extra power-up | Repair | One of the power-ups still to be decided |
 | Aiming power-up | A longer barrel, or an aiming line projected a short distance (Andy's idea) | Makes aiming help something to find. Discuss before starting power-ups |
-| Progression | Destroying all enemies leads to the next map (M6) | Clear goal |
 
 **Values in use, all exported on the scenes:** speed 8 m/s, hull turn 150°/s, mouse 0.1° per pixel, reload 0.5 s, shell 22 m/s. The camera is 7 m back, 4 m up and tilted down 18°. Andy playtested the mouse sensitivity and camera and is happy with them for now (2026-12-24).
 
@@ -101,8 +103,8 @@ Finish and playtest each one before starting the next.
 - [x] **M2 Enemies:** health, damage, patrol/chase/attack, health bars, win and lose, restart. *Done when a full round can be won and lost.* `game-tester` checks passed and Andy confirmed the playtest (2026-12-24).
 - [ ] **M2b Vertical aim:** mouse up and down raises and lowers the gun, and shells can hit the ground. *Done when shots land where the barrel points at any height.* The three shell types with limited shells follow, then the ammunition pickups.
 - [ ] **M2c Sight:** sight starts short and reaches farther the longer a tank stands still, only where the turret points, in a narrow cone. Enemies first, then the player; both by release. *Done when standing still and pointing the turret decide what a tank can see.*
-- [ ] **M6 More maps:** at least three with different layouts, and progression between them. *Done when every enemy and open area is reachable on each map.*
-- [ ] **M7 Polish:** art, sound, menus, difficulty, Windows export.
+- [x] **M6 More maps:** at least three with different layouts, and progression between them. *Done when every enemy and open area is reachable on each map.* A unit test checks this for every map, `game-tester` checks passed, and Andy confirmed the playtest (2026-12-24).
+- [ ] **M7 Polish:** art, sound, menus, difficulty, Windows export. On hold until Andy explains the new direction (see section 1).
 
 **Later, after M7.** Andy put power-ups on hold and made the drone one of them (2026-12-24), so M3 to M5 are no longer used. Ammunition pickups are the exception and come with M2b. In this order:
 
