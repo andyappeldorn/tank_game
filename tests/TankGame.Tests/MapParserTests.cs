@@ -168,6 +168,21 @@ public class MapParserTests
     }
 
     [Theory]
+    [InlineData(0, 0, false)] // ground
+    [InlineData(1, 0, false)] // tree
+    [InlineData(2, 0, false)] // fence
+    [InlineData(3, 0, true)] // rock
+    [InlineData(4, 0, true)] // wall
+    [InlineData(-1, 0, true)]
+    [InlineData(5, 0, true)]
+    [InlineData(0, -1, true)]
+    [InlineData(0, 1, true)]
+    public void WallsRocksAndTheEdgeOfTheMapStopShells(int column, int row, bool expected)
+    {
+        Assert.Equal(expected, MapParser.Parse("PY=O#").StopsShells(column, row));
+    }
+
+    [Theory]
     [InlineData("P..\n...", 2f)] // odd width, even height
     [InlineData("P...\n....\n....", 1.3f)]
     public void CellAtReversesCenterOf(string text, float cellSize)

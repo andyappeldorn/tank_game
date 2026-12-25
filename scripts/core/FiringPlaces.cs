@@ -13,6 +13,7 @@ public static class FiringPlaces
 
     /// <summary>
     /// The nearest cell by driving distance with a clear line to the target, or null when there is none.
+    /// Shells get past fences and trees, but the way there leads around them.
     /// It is never in the line of another enemy, so that the problem does not move on to that one.
     /// </summary>
     /// <param name="occupied">Cells that a tank cannot drive over because of others.</param>
@@ -42,7 +43,7 @@ public static class FiringPlaces
             var place = new Vector2(x, z);
             if (!occupied.Contains(cell)
                 && Vector2.Distance(place, target) <= range
-                && Clearance.IsClear(map, cellSize, place, target, room)
+                && Clearance.IsClearForShells(map, cellSize, place, target, room)
                 && !IsBlocked(place, target, wideTanks)
                 && !shooters.Any(shooter => IsBlocked(shooter, target, [new Circle(place, radius + room)])))
             {

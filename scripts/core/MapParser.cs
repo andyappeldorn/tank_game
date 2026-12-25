@@ -38,6 +38,10 @@ public sealed record MapData(
     public bool IsPassable(int column, int row) =>
         column >= 0 && column < Width && row >= 0 && row < Height && Cells[column, row] == Cell.Ground;
 
+    /// <summary>Whether shells cannot get past the cell. True outside the map. Fences are too low, and trees fall.</summary>
+    public bool StopsShells(int column, int row) =>
+        column < 0 || column >= Width || row < 0 || row >= Height || Cells[column, row] is Cell.Wall or Cell.Rock;
+
     /// <summary>
     /// Turns the cell of a felled tree into ground, for everyone who shares this map. Returns false, and changes
     /// nothing, when there is no tree. Every round reads its map anew, so the tree is back in the next one.

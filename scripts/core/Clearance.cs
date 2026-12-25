@@ -24,7 +24,17 @@ public static class Clearance
     /// Whether the middle of a tank may drive from one point to another while keeping its distance from
     /// walls. Half a cell is the most a one-cell passage allows.
     /// </summary>
-    public static bool IsClear(MapData map, float cellSize, Vector2 from, Vector2 to, float room)
+    public static bool IsClear(MapData map, float cellSize, Vector2 from, Vector2 to, float room) =>
+        IsClear(map, cellSize, from, to, room, forShells: false);
+
+    /// <summary>
+    /// Whether shells can fly from one point to another with room to spare beside everything that stops them.
+    /// They get past fences and trees, which a tank cannot drive over.
+    /// </summary>
+    public static bool IsClearForShells(MapData map, float cellSize, Vector2 from, Vector2 to, float room) =>
+        IsClear(map, cellSize, from, to, room, forShells: true);
+
+    private static bool IsClear(MapData map, float cellSize, Vector2 from, Vector2 to, float room, bool forShells)
     {
         float half = cellSize / 2f;
         (int fromColumn, int fromRow) = map.CellAt(from.X, from.Y, cellSize);
@@ -33,7 +43,7 @@ public static class Clearance
         {
             for (int column = Math.Min(fromColumn, toColumn) - 1; column <= Math.Max(fromColumn, toColumn) + 1; column++)
             {
-                if (map.IsPassable(column, row))
+                if (forShells ? !map.StopsShells(column, row) : map.IsPassable(column, row))
                 {
                     continue;
                 }
