@@ -153,6 +153,7 @@ public partial class AdminPanel : CanvasLayer
             value => $"{value} of {EnemyCounts.Starts}");
 
         AddPowerUps();
+        AddMines();
 
         // The open list is a window of its own, which keeps the keys to itself.
         _maps.GetPopup().WindowInput += @event => TogglePointerMode(@event);
@@ -428,6 +429,24 @@ public partial class AdminPanel : CanvasLayer
             value => $"{value}");
         AddSlider(nextTaken, "New one after", 1f, () => 60f,
             () => Settings.PowerUps.ReturnSeconds, value => Settings.PowerUps.ReturnSeconds = (int)value,
+            value => $"{value} s");
+    }
+
+    /// <summary>Adds the values of the mines, which are the same in both modes.</summary>
+    private void AddMines()
+    {
+        var rows = GetNode<Container>("%MineSettings");
+        AddSlider(rows, "Kills for a mine", 1f, () => 5f,
+            () => Settings.Mines.KillsPerMine, value => Settings.Mines.KillsPerMine = (int)value,
+            value => $"{value}");
+        AddSlider(rows, "Most mines held", 1f, () => 9f,
+            () => Settings.Mines.MostHeld, value => Settings.Mines.MostHeld = (int)value,
+            value => $"{value}");
+        AddSlider(rows, "Damage", 0f, () => 10f,
+            () => Settings.Mines.Damage, value => Settings.Mines.Damage = (int)value,
+            value => $"{value}");
+        AddSlider(rows, "Freeze time", 0f, () => 15f,
+            () => Settings.Mines.FreezeSeconds, value => Settings.Mines.FreezeSeconds = (int)value,
             value => $"{value} s");
     }
 
