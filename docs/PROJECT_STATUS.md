@@ -98,7 +98,7 @@ Use the proposals above until these are answered.
 4. Which power-ups should there be, including an aiming one, and how should each work? (Later) The full list is in `docs/powerups.md`.
 5. Is the enemy sight right: 6 m all around, and up to 16 m along the turret after 3 s standing still? (M2c)
 
-To revisit later: other options for aiming. For now a dim line shows the exact path of the loaded shell (2026-12-24). It does not show any spread of the shots, so it needs an update if shots become less accurate.
+To revisit later: other options for aiming. For now a dim line shows the exact path of the loaded shell (2026-12-24). Decided on 2026-12-24: the line is always on, and for now the accuracy cone changes shots only to the left and right, not up and down. `AimLine` can already draw this as a flat fan: the accuracy feature sets its `SpreadDegrees` to the largest error either way. Until then it is zero and only the line shows.
 
 ## 5. Milestones
 
