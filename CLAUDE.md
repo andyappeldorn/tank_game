@@ -35,6 +35,7 @@ dotnet test tests/TankGame.Tests
 - Physics interpolation is on. After placing or teleporting a node, call `ResetPhysicsInterpolation()`. Anything that follows a moving node in `_Process` uses `GetGlobalTransformInterpolated()`.
 - Commit `.uid` files. Ignore `.godot/`, `bin/` and `obj/`.
 - Use simple placeholder shapes until the game is fun.
+- Anything that departs from the standard game flow, such as test switches, cheats, resets and skips, goes in the admin panel and nowhere else. The panel is left out of the released game.
 - After every change: build with no warnings, run the unit tests and the smoke test.
 
 ## Checking changes
@@ -42,13 +43,14 @@ dotnet test tests/TankGame.Tests
 - After the build finishes, run independent checks in parallel (unit tests, smoke test, engine checks), but never two builds of the same project at once.
 - Check behavior in the engine with a temporary GDScript outside the repo: `& $env:GODOT4 --headless --path . --script <file>`. This is the only exception to the no-GDScript rule. Keep each run under a minute and always end it with `quit()`.
 - Simulate input with `Input.parse_input_event`. Run aiming checks headless, because in a window the real mouse adds its own movement. Screenshots need a window.
+- A windowed run locks Andy's mouse inside its window. Right after adding `Main` to the tree, and again after every restart, set `Input.mouse_mode = Input.MOUSE_MODE_VISIBLE`; `GunEnabled` stays on. Only a check of the mouse capture itself may hold the mouse, for a few seconds. Close every test window with `quit()`.
 - Headless runs cannot capture the mouse. `PlayerTank.GunEnabled` shows whether the game is taking aim and fire input.
 - Place test tanks on open ground. Contact with a wall changes the result.
 - Python is not installed.
 
 ## Agents
 
-Agents in `.claude/agents/` own separate areas; each file lists what it owns. `project-manager` is the only one that acts on the feature list and starts the other agents. The one exception is `sr-software-dev-manager`, which reports to it and starts `gameplay-developer` agents for gameplay features. After a developer agent changes behavior, it has `game-tester` check the result. Keep edits to the shared files `Main.cs`, `Main.tscn` and `project.godot` small. Agents do not commit. The main session does that when Andy asks.
+Agents in `.claude/agents/` own separate areas; each file lists what it owns. `project-manager` is the only one that acts on the feature list and starts the other agents. The one exception is `sr-software-dev-manager`, which reports to it and starts `gameplay-developer` agents for gameplay features. After a developer agent changes behavior, it has one or more `game-tester` agents check the result. Keep edits to the shared files `Main.cs`, `Main.tscn` and `project.godot` small. Agents do not commit. The main session does that when Andy asks.
 
 ## Feature list
 

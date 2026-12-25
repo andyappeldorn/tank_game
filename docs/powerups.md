@@ -24,6 +24,7 @@ Status is one of: **Wanted** (Andy asked for it), **Idea** (Andy's idea, to be d
 | Drone | ? | Hovers near the player, reveals the map and finds enemies | ? | Wanted | See below |
 | Longer barrel | ? | Makes aiming easier | ? | Idea | |
 | Aiming line | ? | Projects a line a short distance from the gun | ? | Idea | |
+| Land mines | ? | Player leaves mines that explode when an enemy drives over them | A set number? | Idea | Can the player hit their own mines? Do enemies avoid them? |
 | Repair | ? | Restores hit points | Instant | Proposed | The player has 5 hit points |
 
 A "?" means it is not decided. The 10 s is a starting value to try, not a decision.

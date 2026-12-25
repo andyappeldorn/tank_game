@@ -167,56 +167,98 @@
       "id": "m2-attack",
       "title": "Enemies aim and attack",
       "milestone": "M2 Enemies",
-      "status": "planned",
+      "status": "done",
       "owner": "sr-software-dev-manager",
       "needs": [
         "m2-chase-and-search"
       ],
-      "notes": "M2 task 9. Not started. Next task in the shared work folder, once chase has passed its check. Recheck the attack range in the chase view. Andy playtests M2 after this."
+      "notes": "M2 task 9. game-tester check passed on 2026-12-24. Enemies reload in 2.0 s instead of the planned 1.5 s. Andy to judge: difficulty (simple test players that react like a person lost most rounds), hits from enemies outside the view, and whether shots from 10 m should sometimes miss a player who stands still."
     },
     {
       "id": "idea-admin-panel",
       "title": "Admin mode with a panel of switches that change how the game behaves",
       "milestone": "M2 Enemies",
-      "status": "planned",
+      "status": "done",
       "owner": "sr-software-dev-manager",
       "needs": [
         "m2-attack"
       ],
-      "notes": "Agreed by Andy (2026-12-24), to build right after enemies can shoot and before the M2 playtest. First switches: enemy sight range, enemies shoot or hold fire, player cannot be destroyed, map and number of enemies. Shell gravity is added when falling shells are merged. Suggested: left out of the released game. More switches can follow."
+      "notes": "Agreed by Andy (2026-12-24). Switches: enemy sight range, enemies hold fire, player cannot be destroyed, map and number of enemies. P frees the mouse pointer and holds aim and fire; P again closes the panel and gives control back. The panel hides itself and leaves a small handle at the left edge; hovering the handle opens it. game-tester check passed on 2026-12-24, together with all of M2. Very low, for later: deleting the chosen map file while the game runs and then pressing R gives an empty round. The game pauses while the pointer is free: Andy to confirm. Shell gravity is added when falling shells are merged. Left out of the released game."
+    },
+    {
+      "id": "admin-reset-enemies",
+      "title": "Reset enemies button in the admin panel",
+      "milestone": "M2 Enemies",
+      "status": "planned",
+      "owner": "sr-software-dev-manager",
+      "needs": [
+        "idea-admin-panel"
+      ],
+      "notes": "Asked for by Andy (2026-12-24). Suggested meaning: all enemies, destroyed ones included, go back to their start positions with full hit points and know nothing about the player. The player keeps position, hit points and shells. Waiting for its turn: built right after the T key, because both edit Main.cs."
+    },
+    {
+      "id": "wall-textures",
+      "title": "Walls with real textures",
+      "milestone": "M2 Enemies",
+      "status": "done",
+      "owner": "cpu-char-developer",
+      "needs": [],
+      "notes": "Approved by Andy (2026-12-24). Brick sides with a concrete cap, from the CC0 pack by valsekamerplant on itch.io. game-tester checks passed on 2026-12-24, including the fix for flicker and repeating stains. Merged in 676e92d. Andy to judge: the lowest brick row looks a little pale close up, and green enemies are close in brightness to lit brick, which matters for red-green color blindness."
     },
     {
       "id": "m2b-vertical-aim",
       "title": "Raise and lower the gun with the mouse",
       "milestone": "M2b Vertical aim",
-      "status": "planned",
+      "status": "testing",
       "owner": "movement-developer",
       "needs": [
         "m2-attack"
       ],
-      "notes": "Part 1, shells that drop and hit the ground, is built on branch work/falling-shells; it still needs a game-tester check. Part 2, raising the gun, waits for m2-attack. Suggested first gravity value 4 m/s2, for Andy to judge."
+      "notes": "Falling shells and raising the gun from -10 to 12 degrees both passed their game-tester checks on 2026-12-24. Being combined with the current game, then checked with enemies that move and shoot. Merged after Andy has played the new maps. Gravity 4 m/s2 for Andy to judge. Andy to decide: a gun raised about 6 degrees or more can fire over walls."
     },
     {
       "id": "idea-shell-types",
-      "title": "Three selectable shell types that trade range for power",
+      "title": "Three selectable shell types with a limited number of each",
       "milestone": "M2b Vertical aim",
-      "status": "planned",
+      "status": "testing",
       "owner": "movement-developer",
       "needs": [
         "m2b-vertical-aim"
       ],
-      "notes": "Decided by Andy (2026-12-24): light (long range, least damage, 1), standard, and heavy (short range, most damage). Keys 1 to 3 choose the type. Unlimited ammunition. Player only at first. Shells drop with gravity over distance, so range depends on how high the gun is raised. Starts when both parts of vertical aim are done."
+      "notes": "Decided by Andy (2026-12-24): heavy (short range, most damage), standard, and light (long range, least damage, 1), on keys 1, 2 and 3 from highest to lowest power. A round starts with a fixed amount of each, and pickups on the map add more (ammo-pickups). Player only at first. Shells drop with gravity, so range depends on how high the gun is raised. The three types and the display of the loaded one passed their game-tester checks with the old key order and unlimited shells. The new key order, limited amounts and the amounts left on screen passed their game-tester check on 2026-12-24. To judge: starting amounts of 3 heavy, 10 standard and 20 light, and damage 4, 2 and 1. To be merged with vertical aim and pickups after Andy has played the new maps."
+    },
+    {
+      "id": "ammo-pickups",
+      "title": "Ammunition pickups around the map",
+      "milestone": "M2b Vertical aim",
+      "status": "in_progress",
+      "owner": "map-developer",
+      "needs": [
+        "idea-shell-types"
+      ],
+      "notes": "Asked for by Andy (2026-12-24). Driving over a pickup adds shells of one type and it disappears. Player only at first. The round must never become impossible to win: when the player runs out, a pickup is there or comes back. To judge: 3 on the map at once, a new one somewhere else 15 s after one is taken, giving 2 heavy, 5 standard or 10 light. Built for every map including the practice range. Being combined with the current game, then checked by game-tester. Merged with vertical aim after Andy has played the new maps. The other power-ups stay on hold, but can reuse the pickup later."
+    },
+    {
+      "id": "idea-shot-accuracy",
+      "title": "Shots spread within a cone that is wider while moving, for player and enemies",
+      "milestone": "M2b Vertical aim",
+      "status": "idea",
+      "owner": "movement-developer",
+      "needs": [
+        "idea-shell-types"
+      ],
+      "notes": "Future feature from Andy (2026-12-24): a shot fired while moving is less accurate than one fired sitting still. Decided by Andy: applies to enemies as well as the player; accuracy is a cone projected from the gun, and each shot gets a random error within its range. To decide: cone width standing still and at full speed, whether turning the hull or turret widens it, how fast it narrows after stopping, whether it differs by shell type, and whether the cone is shown on screen. Enemies already have a random aim error of up to 4 degrees: replace it with this rule instead of adding both. One shared rule in scripts/core for both sides; sr-software-dev-manager owns the enemy part."
     },
     {
       "id": "idea-sight-cone",
       "title": "Enemy sight that reaches farther while the enemy stands still",
       "milestone": "M2c Sight",
-      "status": "planned",
+      "status": "in_progress",
       "owner": "sr-software-dev-manager",
       "needs": [
         "m2-attack"
       ],
-      "notes": "Andy (2026-12-24): sight starts at short range and extends the longer a tank is stationary, only in the direction of the turret, as a narrow vision cone. For both sides by release, enemies first. Values to choose and playtest: shortest and longest range, time to extend, cone width, and whether it shrinks at once when moving."
+      "notes": "Andy (2026-12-24): sight starts at short range and extends the longer a tank is stationary, only in the direction of the turret, as a narrow vision cone. For both sides by release, enemies first. The cone is built for the enemies in its own worktree. Being added, asked for by Andy (2026-12-24): a timer, so that an enemy that loses sight of the player keeps chasing toward the last known position for a while before it searches. It starts at 2 s, for Andy to judge. game-tester then checks both; they are merged after vertical aim, shells and pickups. Values now: 6 m all around, up to 16 m after 3 s standing still, 30 degree cone, shrinks in 1 s, and enemies stop 8 m from the player instead of 5. Values to choose and playtest: shortest and longest range, time to extend, cone width, and whether it shrinks at once when moving."
     },
     {
       "id": "m2c-player-sight",
@@ -227,7 +269,7 @@
       "needs": [
         "idea-sight-cone"
       ],
-      "notes": "The same rule as for enemies, needed by release. Enemies are always visible now, so this also needs a way to hide the ones out of sight. Andy to decide: hidden completely, or a faded last known position."
+      "notes": "Back to planned: it needs the enemy sight cone to work first, and a decision from Andy: enemies out of sight hidden completely, or a faded last known position. Uses the same rule as the enemies, needed by release. Enemies are always visible now."
     },
     {
       "id": "m6-more-maps",
@@ -238,18 +280,18 @@
       "needs": [
         "m2b-vertical-aim"
       ],
-      "notes": "town.txt and lanes.txt passed driving, rounds, patrol and chase. On branch work/new-maps until Andy has playtested M2."
+      "notes": "town.txt and lanes.txt passed driving, rounds, patrol and chase. Next for Andy to play: being combined with the current game and checked with shooting enemies."
     },
     {
       "id": "m6-progression",
-      "title": "Progression between maps",
+      "title": "Progression between maps: T continues to the next map",
       "milestone": "M6 More maps",
-      "status": "planned",
+      "status": "in_progress",
       "owner": "sr-software-dev-manager",
       "needs": [
         "m6-more-maps"
       ],
-      "notes": "Proposal: destroying all enemies leads to the next map."
+      "notes": "Decided by Andy (2026-12-24): after a round R restarts, and after a win T continues to the next map. After a loss only R is offered. After the last map T starts again at the first. Both keys work only on the result screen. The next map starts a fresh round with full hit points. Suggested order: basic, town, lanes. The practice range is not part of it. Being built ahead on top of the new maps."
     },
     {
       "id": "m7-art",
@@ -307,6 +349,15 @@
         "m7-menus",
         "m7-difficulty"
       ],
+      "notes": ""
+    },
+    {
+      "id": "add-power-up-dots-to-test-hitting-a-power-up",
+      "title": "Add power up dots to test hitting a power up.",
+      "milestone": "Later: Power-ups",
+      "status": "planned",
+      "owner": "gameplay-developer",
+      "needs": [],
       "notes": ""
     },
     {
@@ -379,6 +430,15 @@
       "owner": "",
       "needs": [],
       "notes": "Proposal, not confirmed by Andy."
+    },
+    {
+      "id": "idea-land-mine-power-up",
+      "title": "Land mine power-up",
+      "milestone": "Later: Power-ups",
+      "status": "idea",
+      "owner": "",
+      "needs": [],
+      "notes": "Idea from Andy (2026-12-24). To decide: how many mines a pickup gives, how they are placed, damage and blast size, arming time, whether the player's own mines can hurt the player, whether enemies see and avoid them, and whether it is found on the map or earned."
     },
     {
       "id": "m3-drone-flight",
@@ -479,6 +539,17 @@
       "owner": "sr-software-dev-manager",
       "needs": [],
       "notes": "Found by game-tester. A shell passes just over the scout and still hits it, and can pass up to 0.3 m beside a half-track and still hit. Matters more with vertical aiming."
+    },
+    {
+      "id": "idea-machine-gun",
+      "title": "Machine gun for close range, with a magazine and reload delay",
+      "milestone": "",
+      "status": "idea",
+      "owner": "sr-software-dev-manager",
+      "needs": [
+        "idea-shell-types"
+      ],
+      "notes": "Idea from Andy (2026-12-24). Needs a larger damage scale first, so that weapons weaker than a light shell are possible: hit points and damage of all tanks and shells go up together. Also needs a limited magazine, and a reload with a delay when it is empty. To decide: range, damage per bullet, rate of fire, magazine size, reload time, whether spare ammunition is unlimited, how it is selected and fired, whether a manual reload is allowed, whether enemies get one, and whether the main gun gets a magazine too. Health bars show one segment per hit point today, so they need a new layout. Shot accuracy (idea-shot-accuracy) would apply to it."
     }
   ]
 }

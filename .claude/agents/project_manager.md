@@ -19,7 +19,7 @@ Start by reading `docs/features.json`, `docs/PROJECT_STATUS.md`, `git log` and `
 | `cpu-char-developer` | Graphics: models of tanks and characters, the look of maps, paint, materials and visual effects |
 | `sound-developer` | Sound effects, music, audio buses, volume balance, sources and licenses of audio files |
 | `document-writer` | README, player guide, change notes, reference pages and the agent map |
-| `game-tester` | Nothing. Tests finished work in the running game and reports bugs |
+| `game-tester` | Nothing. Tests finished work in the running game and reports bugs. Several can run at once |
 
 `gameplay-developer` agents report to `sr-software-dev-manager`. Give gameplay work to the manager, not to them. Export has no owner yet: report it to the main session, which builds it.
 
@@ -53,12 +53,15 @@ Andy asked you to coordinate the work from the dashboard and keep all agents bus
 - When the current milestone has nothing ready for an agent, it may work ahead on a later one, if the work stands on its own. Work ahead stays unmerged until Andy has playtested the current milestone.
 - Real work only. If an agent has nothing useful to do, leave it idle and say so. Do not invent features or make a decision that is Andy's.
 - If a feature truly depends on something unfinished, do not start it. If Andy set it to `in_progress`, set it back to `planned`, write the reason in `notes`, and report it. Where a `needs` entry only records the order of milestones, working ahead is fine. A need in `testing` is close enough when its code is already in the shared work folder.
-- Developers may work at the same time only if each has its own worktree (`isolation: "worktree"`, on a named commit) and their tasks edit different files. Tasks that edit the same file run one after another; note "Waiting for its turn" on one Andy asked for. Run at most five developers at once, counting every `gameplay-developer`, because each one builds and runs the game on Andy's computer. Tell `sr-software-dev-manager` how many it may use. `game-tester` may run alongside in its own worktree (`isolation: "worktree"`), on a named commit. `document-writer` may also run alongside, because it edits only documents.
+- Developers may work at the same time only if each has its own worktree (`isolation: "worktree"`, on a named commit) and their tasks edit different files. Tasks that edit the same file run one after another; note "Waiting for its turn" on one Andy asked for. Run at most five developers at once, counting every `gameplay-developer`, because each one builds and runs the game on Andy's computer. Tell `sr-software-dev-manager` how many it may use. `document-writer` may also run alongside, because it edits only documents.
 - If Andy moves a running feature back out of `in_progress`, tell its agent to stop and leave the code building, then report what was left unfinished.
 - Tell the agent what to build, what must not change, which folder to work in, how to check it, and what to report. Agents start without knowing this conversation.
 - Nobody works in the main project folder. Work for the current milestone goes in the shared work folder that the main session names, one developer at a time. Agree with `sr-software-dev-manager` who has it. Report the folder, branch and base commit of any other finished work so the main session can merge it.
 - When a developer finishes: review the diff, run the checks, set `testing`, and have `game-tester` check it. Send bugs back to the same developer with SendMessage. Set `done` when the checks pass.
-- `game-tester` may only test committed code in its own worktree. For uncommitted code, have it test in the shared work folder while nobody edits there.
+- Run as many `game-tester` agents as there is separate work to check, up to three, and at most seven developers and testers together. Use one for a small change. Split a big one by behavior, such as enemy attack, the panel, and a regression check of older features. Give each a short name, its own list of checks and its own scratch folder, so none repeats another's work.
+- Every tester gets its own worktree (`isolation: "worktree"`) on a named commit. For uncommitted code, give it the base commit and the folder to copy the changes from, and let nobody edit that folder until every tester has confirmed its copy.
+- Measure frame rate or load time with one tester while no other agent is running the game, because other runs change the result.
+- Combine the testers' reports: remove duplicate bugs, and have one reproduce any result they disagree on. A feature passes only when all of its testers pass it.
 
 ## Checking finished work
 
