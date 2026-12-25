@@ -25,16 +25,33 @@ public static class Clearance
     /// walls. Half a cell is the most a one-cell passage allows.
     /// </summary>
     public static bool IsClear(MapData map, float cellSize, Vector2 from, Vector2 to, float room) =>
-        IsClear(map, cellSize, from, to, room, forShells: false);
+        IsClear(map, cellSize, from, to, room, Obstacles.ForTanks);
 
     /// <summary>
     /// Whether shells can fly from one point to another with room to spare beside everything that stops them.
     /// They get past fences and trees, which a tank cannot drive over.
     /// </summary>
     public static bool IsClearForShells(MapData map, float cellSize, Vector2 from, Vector2 to, float room) =>
-        IsClear(map, cellSize, from, to, room, forShells: true);
+        IsClear(map, cellSize, from, to, room, Obstacles.ForShells);
 
-    private static bool IsClear(MapData map, float cellSize, Vector2 from, Vector2 to, float room, bool forShells)
+    /// <summary>
+    /// Whether a drive keeps its distance from walls and rocks. It may lead over other cells that a tank should not be on.
+    /// </summary>
+    public static bool IsClearOfWalls(MapData map, float cellSize, Vector2 from, Vector2 to, float room) =>
+        IsClear(map, cellSize, from, to, room, Obstacles.WallsAndRocks);
+
+    /// <summary>Whether the cell is filled up, so that no part of a tank fits in. True outside the map.</summary>
+    internal static bool IsWallOrRock(MapData map, int column, int row) =>
+        column < 0 || column >= map.Width || row < 0 || row >= map.Height || map.Cells[column, row] is Cell.Wall or Cell.Rock;
+
+    private enum Obstacles
+    {
+        ForTanks,
+        ForShells,
+        WallsAndRocks,
+    }
+
+    private static bool IsClear(MapData map, float cellSize, Vector2 from, Vector2 to, float room, Obstacles obstacles)
     {
         float half = cellSize / 2f;
         (int fromColumn, int fromRow) = map.CellAt(from.X, from.Y, cellSize);
@@ -43,7 +60,13 @@ public static class Clearance
         {
             for (int column = Math.Min(fromColumn, toColumn) - 1; column <= Math.Max(fromColumn, toColumn) + 1; column++)
             {
-                if (forShells ? !map.StopsShells(column, row) : map.IsPassable(column, row))
+                bool isOpen = obstacles switch
+                {
+                    Obstacles.ForTanks => map.IsPassable(column, row),
+                    Obstacles.ForShells => !map.StopsShells(column, row),
+                    _ => !IsWallOrRock(map, column, row),
+                };
+                if (isOpen)
                 {
                     continue;
                 }

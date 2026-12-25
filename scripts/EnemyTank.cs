@@ -397,7 +397,7 @@ public partial class EnemyTank : Tank
         // Within this distance it sees the player wherever its turret points, so it does not arrive blind.
         float range = Mathf.Min(ChaseDistance, Mathf.Min(ShortSightRange, SightRange));
         (int Column, int Row)? place = _paths.FindFiringPlace(
-            MapPosition, _mind.LastKnown, room, FiringPlaceCells, range, Radius, FiringLineRoom,
+            StartCell(room, _paths.CellAt(_mind.LastKnown)), _mind.LastKnown, room, FiringPlaceCells, range, Radius, FiringLineRoom,
             [.. OtherEnemies().Select(enemy => new Circle(enemy._firingPlace ?? enemy.MapPosition, enemy.Radius))],
             [.. OtherEnemies().Where(enemy => enemy.State == EnemyState.Chase)
                 .Select(enemy => enemy._firingPlace ?? enemy.MapPosition)]);
@@ -460,11 +460,21 @@ public partial class EnemyTank : Tank
 
         if (_route is null)
         {
+            if (_pause > 0f)
+            {
+                _pause -= delta;
+                Drive(0f, 0f, delta);
+                return;
+            }
+
             (int Column, int Row)? nearby = SearchRules.ChooseNearby(
                 _paths.Map, _paths.CellAt(_mind.LastKnown), _paths.CellAt(MapPosition),
                 _paths.CellsWithin(NearbyTanks(teamOnly: true)), SearchCells, _random);
             if (nearby is not { } cell || !SetDestination(cell, teamOnly: true))
             {
+                // Finding a way off a blocked cell takes long, so do not try it on every tick.
+                (int column, int row) = _paths.CellAt(MapPosition);
+                _pause = _paths.Map.IsPassable(column, row) ? 0f : ReplanSeconds;
                 Drive(0f, 0f, delta);
                 return;
             }
@@ -488,8 +498,9 @@ public partial class EnemyTank : Tank
             (int Column, int Row) own = _paths.CellAt(MapPosition);
 
             // The player is left out: where it is now must not steer an enemy that does not see it.
+            List<Circle> others = NearbyTanks(teamOnly: true);
             (int Column, int Row) nearest = SearchRules.NearestReachable(
-                _paths.Map, own, target, _paths.CellsWithin(NearbyTanks(teamOnly: true)));
+                _paths.Map, StartCell(others, target), target, _paths.CellsWithin(others));
             if (nearest == own || !SetDestination(nearest, teamOnly: true))
             {
                 _route = null;
@@ -535,8 +546,9 @@ public partial class EnemyTank : Tank
 
     private void PickDestination()
     {
+        List<Circle> others = NearbyTanks();
         (int Column, int Row)? destination = PatrolRules.ChooseDestination(
-            _paths.Map, _paths.CellAt(MapPosition), _paths.CellsWithin(NearbyTanks()), PatrolLeastCells, _random);
+            _paths.Map, StartCell(others), _paths.CellsWithin(others), PatrolLeastCells, _random);
         if (destination is not { } cell || !SetDestination(cell))
         {
             // Boxed in. Look again after a while.
@@ -551,12 +563,24 @@ public partial class EnemyTank : Tank
     /// <param name="teamOnly">Leaves the player out, and keeps the tank moving when it changes its route on the way.</param>
     private bool SetDestination((int Column, int Row) cell, bool teamOnly = false)
     {
-        List<Point>? points = _paths.FindRoute(MapPosition, cell, Radius, NearbyTanks(teamOnly), isMoving: teamOnly);
+        List<Point>? points = _paths.FindRoute(
+            MapPosition, cell, Radius, NearbyTanks(teamOnly), CanDriveTo, isMoving: teamOnly);
         _route = points is null ? null : new RouteFollower(points, new Handling(
             Speed, Mathf.DegToRad(TurnRateDegrees), LookAhead, Mathf.DegToRad(DriveWithinDegrees)));
         _progress = new ProgressWatch(RandomBetween(LeastPatienceSeconds, MostPatienceSeconds));
         return _route is not null;
     }
+
+    /// <summary>
+    /// The cell to plan from: its own, or an open one from which it can go on when its middle is on the cell of a
+    /// fence, tree or anything else that is not passable.
+    /// </summary>
+    private (int Column, int Row) StartCell(IReadOnlyList<Circle> others, (int Column, int Row)? destination = null) =>
+        _paths.StartOf(MapPosition, destination, Radius, others, CanDriveTo);
+
+    /// <summary>Whether the tank can drive straight there without touching anything on the way.</summary>
+    private bool CanDriveTo(Point point) =>
+        !TestMove(GlobalTransform, new Vector3(point.X, GlobalPosition.Y, point.Y) - GlobalPosition);
 
     private enum Progress
     {
