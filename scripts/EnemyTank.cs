@@ -91,6 +91,18 @@ public partial class EnemyTank : Tank
     /// <summary>How often a chase may plan a new route.</summary>
     [Export] public float ReplanSeconds { get; set; } = 0.5f;
 
+    /// <summary>
+    /// How long another enemy must block the line of fire of a standing tank before it goes to a place with a clear one.
+    /// Longer than the reload, so a tank that still gets to fire stays.
+    /// </summary>
+    [Export] public float BlockedLineSeconds { get; set; } = 2.5f;
+
+    /// <summary>How far away such a place may be, in cells driven.</summary>
+    [Export] public int FiringPlaceCells { get; set; } = 12;
+
+    /// <summary>Room to leave beside a line of fire when choosing such a place, in meters, because aim is not exact.</summary>
+    [Export] public float FiringLineRoom { get; set; } = 0.5f;
+
     /// <summary>How long the tank looks around once it is at the last known position.</summary>
     [Export] public float LookAroundSeconds { get; set; } = 6f;
 
@@ -125,6 +137,13 @@ public partial class EnemyTank : Tank
     private bool _isWaiting;
     private (int Column, int Row) _target;
     private float _routeYaw;
+    private BlockedLineWatch _blockedLine = null!;
+
+    /// <summary>Where the tank is going to get a clear line of fire. Null when it is not on such a drive.</summary>
+    private Point? _firingPlace;
+
+    /// <summary>The cell the player was on when the firing place was chosen.</summary>
+    private (int Column, int Row) _firingTarget;
 
     private PathGrid _paths = null!;
     private IReadOnlyList<Tank> _tanks = [];
@@ -158,6 +177,7 @@ public partial class EnemyTank : Tank
             ConeDegrees = SightConeDegrees,
             StillSpeed = StillSpeed,
         });
+        _blockedLine = new BlockedLineWatch(BlockedLineSeconds);
         _turret = GetNode<Node3D>("Turret");
         var bar = GetNode<HealthBar>("HealthBar");
         bar.Display(CurrentHitPoints, HitPoints);
@@ -175,9 +195,15 @@ public partial class EnemyTank : Tank
         _mind.Update(seesPlayer ? MapPositionOf(_player) : null, delta);
         if (State != _lastState)
         {
-            // The old route leads to the wrong place.
             _lastState = State;
-            _route = null;
+            if (State == EnemyState.Patrol || _firingPlace is null)
+            {
+                // The old route leads to the wrong place. The way to a firing place may lead out of sight, so that one stays.
+                _firingPlace = null;
+                _route = null;
+            }
+
+            _blockedLine.Restart();
             _replan = 0f;
             _pause = 0f;
             _isWaiting = false;
@@ -220,6 +246,7 @@ public partial class EnemyTank : Tank
         if (_mind.IsBlind || (State == EnemyState.Search && !_mind.IsLookingAround))
         {
             _route = null;
+            _firingPlace = null;
             _replan = 0f;
         }
     }
@@ -250,6 +277,7 @@ public partial class EnemyTank : Tank
             && _mind.IsReadyToFire && TryFire())
         {
             _gunner.ChooseError();
+            _blockedLine.Restart();
         }
     }
 
@@ -291,6 +319,17 @@ public partial class EnemyTank : Tank
 
     private void Chase(float delta)
     {
+        if (ContinueToFiringPlace(delta))
+        {
+            return;
+        }
+
+        if (_blockedLine.Update(StandsBehindAnother(), delta) && GoToFiringPlace())
+        {
+            FollowRoute(delta);
+            return;
+        }
+
         if (_mind.IsBlind)
         {
             _isWaiting = false;
@@ -310,10 +349,82 @@ public partial class EnemyTank : Tank
         DriveToLastKnown(delta);
     }
 
+    /// <summary>Whether the tank stands still and sees the player, but another enemy is in the line between them.</summary>
+    private bool StandsBehindAnother() =>
+        !_mind.IsBlind && GetRealVelocity().Length() <= StillSpeed
+        && FiringPlaces.IsBlocked(MapPosition, _mind.LastKnown, OtherEnemies()
+            .Select(enemy => new Circle(enemy.MapPosition, enemy.Radius)));
+
+    /// <summary>Plans a drive to a place with a clear line of fire. Returns false when there is none.</summary>
+    private bool GoToFiringPlace()
+    {
+        List<Circle> room = [];
+        foreach (Tank tank in _tanks.Where(IsInPlay))
+        {
+            float radius = Radius + tank.Radius + PassingGap;
+            room.Add(new Circle(MapPositionOf(tank), radius));
+            if (tank is EnemyTank { _firingPlace: { } taken })
+            {
+                room.Add(new Circle(taken, radius));
+            }
+        }
+
+        // Within this distance it sees the player wherever its turret points, so it does not arrive blind.
+        float range = Mathf.Min(ChaseDistance, Mathf.Min(ShortSightRange, SightRange));
+        (int Column, int Row)? place = _paths.FindFiringPlace(
+            MapPosition, _mind.LastKnown, room, FiringPlaceCells, range, Radius, FiringLineRoom,
+            [.. OtherEnemies().Select(enemy => new Circle(enemy._firingPlace ?? enemy.MapPosition, enemy.Radius))],
+            [.. OtherEnemies().Where(enemy => enemy.State == EnemyState.Chase)
+                .Select(enemy => enemy._firingPlace ?? enemy.MapPosition)]);
+        if (place is not { } cell || !SetDestination(cell))
+        {
+            return false;
+        }
+
+        _firingPlace = _paths.CenterOf(cell.Column, cell.Row);
+        _firingTarget = _paths.CellAt(_mind.LastKnown);
+        _isWaiting = false;
+        return true;
+    }
+
+    /// <summary>
+    /// Drives on to the firing place, also out of sight of the player. Gives it up when the player turns out to have
+    /// left its cell. Returns false when there is no such drive.
+    /// </summary>
+    private bool ContinueToFiringPlace(float delta)
+    {
+        if (_firingPlace is null)
+        {
+            return false;
+        }
+
+        if (_paths.CellAt(_mind.LastKnown) != _firingTarget)
+        {
+            _firingPlace = null;
+            _route = null;
+            _replan = 0f;
+            return false;
+        }
+
+        if (FollowRoute(delta) != Progress.Driving)
+        {
+            _firingPlace = null;
+        }
+
+        return true;
+    }
+
+    private IEnumerable<EnemyTank> OtherEnemies() => _tanks.OfType<EnemyTank>().Where(IsInPlay);
+
     private void Search(float delta)
     {
         if (!_mind.IsLookingAround)
         {
+            if (ContinueToFiringPlace(delta))
+            {
+                return;
+            }
+
             if (DriveToLastKnown(delta))
             {
                 _mind.ArriveAtLastKnown();
