@@ -6,7 +6,7 @@ using TankGame.Core;
 namespace TankGame;
 
 /// <summary>
-/// Shows the player's hit points and shells, the enemies left and the result. It keeps running while the
+/// Shows the player's hit points, shells and power-ups, the enemies left and the result. It keeps running while the
 /// finished round is frozen, so it also listens for the keys that go on from there.
 /// </summary>
 public partial class Hud : CanvasLayer
@@ -28,8 +28,20 @@ public partial class Hud : CanvasLayer
     [Export] public Color LoadedShellText { get; set; } = new(0.05f, 0.06f, 0.07f);
     [Export] public Color OtherShellText { get; set; } = new(1f, 1f, 1f, 0.6f);
 
+    /// <summary>The bars have the colors of the icons in scenes/powerups.</summary>
+    [Export] public Color SpeedColor { get; set; } = new(1f, 0.85f, 0.1f);
+    [Export] public Color ShieldColor { get; set; } = new(0.15f, 0.5f, 1f);
+    [Export] public Color PowerColor { get; set; } = new(1f, 0.15f, 0.1f);
+    [Export] public Color FireRateColor { get; set; } = new(1f, 1f, 1f);
+    [Export] public Vector2 PowerUpBarSize { get; set; } = new(160f, 12f);
+
+    /// <summary>Wide enough for every name, so that the bars stay in line and in place.</summary>
+    [Export] public float PowerUpNameWidth { get; set; } = 84f;
+
     private HBoxContainer _segments = null!;
     private HBoxContainer _shells = null!;
+    private Control _powerUpPanel = null!;
+    private VBoxContainer _powerUpRows = null!;
     private Label _enemies = null!;
     private Control _result = null!;
     private Label _resultTitle = null!;
@@ -37,16 +49,53 @@ public partial class Hud : CanvasLayer
     private Label _restartHint = null!;
     private bool _isLastMap;
 
+    private readonly List<PowerUpRow> _rows = [];
+    private ActivePowerUps? _powerUps;
+
     public override void _Ready()
     {
         _segments = GetNode<HBoxContainer>("%Segments");
         _shells = GetNode<HBoxContainer>("%Shells");
+        _powerUpPanel = GetNode<Control>("%PowerUps");
+        _powerUpRows = GetNode<VBoxContainer>("%PowerUpRows");
         _enemies = GetNode<Label>("%Enemies");
         _result = GetNode<Control>("%Result");
         _resultTitle = GetNode<Label>("%ResultTitle");
         _nextMapHint = GetNode<Label>("%NextMapHint");
         _restartHint = GetNode<Label>("%RestartHint");
         _result.Hide();
+
+        AddPowerUpRow(PowerUpKind.Speed, "Speed", SpeedColor);
+        AddPowerUpRow(PowerUpKind.Shield, "Shield", ShieldColor);
+        AddPowerUpRow(PowerUpKind.Power, "Power", PowerColor);
+        AddPowerUpRow(PowerUpKind.FireRate, "Fire rate", FireRateColor);
+        _powerUpPanel.Hide();
+    }
+
+    /// <summary>Only reads the player's values, so the bars stand still while the game is paused.</summary>
+    public override void _Process(double delta)
+    {
+        if (_powerUps is null)
+        {
+            return;
+        }
+
+        bool anyActive = false;
+        foreach (PowerUpRow row in _rows)
+        {
+            bool isActive = _powerUps.IsActive(row.Kind);
+            row.Line.Visible = isActive;
+            anyActive |= isActive;
+
+            // Scaling is not rounded to whole pixels as the size is, so the bar shrinks smoothly.
+            row.Bar.Scale = new Vector2(_powerUps.ShareLeft(row.Kind), 1f);
+            if (isActive && row.Kind == PowerUpKind.Shield)
+            {
+                row.Label.Text = $"{row.Name} {_powerUps.ShieldHitsLeft}";
+            }
+        }
+
+        _powerUpPanel.Visible = anyActive;
     }
 
     public override void _UnhandledInput(InputEvent @event)
@@ -107,6 +156,9 @@ public partial class Hud : CanvasLayer
         }
     }
 
+    /// <summary>From now on shows the time left of each of these that is active.</summary>
+    public void FollowPowerUps(ActivePowerUps powerUps) => _powerUps = powerUps;
+
     public void ShowEnemiesLeft(int count) => _enemies.Text = $"Enemies left: {count}";
 
     /// <summary>For maps without enemies, such as the practice range.</summary>
@@ -133,4 +185,25 @@ public partial class Hud : CanvasLayer
 
     private static string Hint(string action, string result) =>
         PlayerControls.Describe(action) is { Length: > 0 } keys ? $"Press {keys} {result}" : "Press Esc for the menu";
+
+    private void AddPowerUpRow(PowerUpKind kind, string name, Color color)
+    {
+        var line = new HBoxContainer { MouseFilter = Control.MouseFilterEnum.Ignore, Visible = false };
+        var label = new Label { Text = name, CustomMinimumSize = new Vector2(PowerUpNameWidth, 0f) };
+        var track = new ColorRect
+        {
+            Color = LostColor,
+            CustomMinimumSize = PowerUpBarSize,
+            SizeFlagsVertical = Control.SizeFlags.ShrinkCenter,
+            MouseFilter = Control.MouseFilterEnum.Ignore,
+        };
+        var bar = new ColorRect { Color = color, Size = PowerUpBarSize, MouseFilter = Control.MouseFilterEnum.Ignore };
+        track.AddChild(bar);
+        line.AddChild(label);
+        line.AddChild(track);
+        _powerUpRows.AddChild(line);
+        _rows.Add(new PowerUpRow(kind, name, line, label, bar));
+    }
+
+    private sealed record PowerUpRow(PowerUpKind Kind, string Name, Control Line, Label Label, ColorRect Bar);
 }

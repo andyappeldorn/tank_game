@@ -151,8 +151,8 @@ public partial class AdminPanel : CanvasLayer
             () => EnemiesToPlace,
             value => Settings.Enemies = value == EnemyCounts.Normal ? null : (int)value,
             value => $"{value} of {EnemyCounts.Starts}");
-        AddToggle(nextRound, "Power-up icons (no effect yet)",
-            () => Settings.PowerUpIcons, on => Settings.PowerUpIcons = on);
+
+        AddPowerUps();
 
         // The open list is a window of its own, which keeps the keys to itself.
         _maps.GetPopup().WindowInput += @event => TogglePointerMode(@event);
@@ -368,14 +368,15 @@ public partial class AdminPanel : CanvasLayer
         });
     }
 
-    /// <summary>A slider in whole steps. The highest value is read again on every refresh, because it can change.</summary>
+    /// <summary>A slider that counts in steps from its least value. The highest value is read again on every refresh, because it can change.</summary>
     private void AddSlider(
         Container rows, string text, float least, Func<float> most,
-        Func<float> read, Action<float> write, Func<float, string> format)
+        Func<float> read, Action<float> write, Func<float, string> format, float step = 1f)
     {
         var slider = new HSlider
         {
             MinValue = least,
+            Step = step,
             CustomMinimumSize = new Vector2(100f, 0f),
             Scrollable = false, // the wheel scrolls the panel
             SizeFlagsVertical = Control.SizeFlags.Fill,
@@ -394,6 +395,40 @@ public partial class AdminPanel : CanvasLayer
             slider.Value = read();
             value.Text = format(read());
         });
+    }
+
+    /// <summary>Adds the power-ups, which are read when a round starts, and their values, which are read when a tank takes one.</summary>
+    private void AddPowerUps()
+    {
+        var nextRound = GetNode<Container>("%PowerUpsNextRound");
+        AddToggle(nextRound, "Power-ups on the map",
+            () => Settings.PowerUpsOn, on => Settings.PowerUpsOn = on);
+        AddSlider(nextRound, "Number on the map", 0f, () => 5f,
+            () => Settings.PowerUps.OnMap, value => Settings.PowerUps.OnMap = (int)value,
+            value => $"{value}");
+
+        var nextTaken = GetNode<Container>("%PowerUpsNextTaken");
+        AddSlider(nextTaken, "Time they last", 1f, () => 60f,
+            () => Settings.PowerUps.DurationSeconds, value => Settings.PowerUps.DurationSeconds = (int)value,
+            value => $"{value} s");
+        AddSlider(nextTaken, "Speed", 100f, () => 300f,
+            () => Settings.PowerUps.SpeedPercent, value => Settings.PowerUps.SpeedPercent = (int)value,
+            value => $"{value} %", step: 10f);
+        AddSlider(nextTaken, "Power (damage)", 100f, () => 400f,
+            () => Settings.PowerUps.PowerPercent, value => Settings.PowerUps.PowerPercent = (int)value,
+            value => $"{value} %", step: 10f);
+        AddSlider(nextTaken, "Fire rate", 100f, () => 400f,
+            () => Settings.PowerUps.FireRatePercent, value => Settings.PowerUps.FireRatePercent = (int)value,
+            value => $"{value} %", step: 10f);
+        AddSlider(nextTaken, "Shield", 1f, () => 10f,
+            () => Settings.PowerUps.ShieldHits, value => Settings.PowerUps.ShieldHits = (int)value,
+            value => value == 1f ? "1 hit" : $"{value} hits");
+        AddSlider(nextTaken, "Repair (hit points)", 1f, () => 8f,
+            () => Settings.PowerUps.RepairHitPoints, value => Settings.PowerUps.RepairHitPoints = (int)value,
+            value => $"{value}");
+        AddSlider(nextTaken, "New one after", 1f, () => 60f,
+            () => Settings.PowerUps.ReturnSeconds, value => Settings.PowerUps.ReturnSeconds = (int)value,
+            value => $"{value} s");
     }
 
     private static void AddRow(Container rows, string text, params Control[] controls)

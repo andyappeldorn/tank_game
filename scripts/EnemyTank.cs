@@ -182,6 +182,9 @@ public partial class EnemyTank : Tank
         var bar = GetNode<HealthBar>("HealthBar");
         bar.Display(CurrentHitPoints, HitPoints);
         Damaged += () => bar.Display(CurrentHitPoints, HitPoints);
+        Repaired += () => bar.Display(CurrentHitPoints, HitPoints);
+        var icons = bar.GetNode<EffectIcons>("EffectIcons");
+        PowerUpsChanged += () => icons.Display(PowerUps.Kinds);
         _pause = RandomBetween(PatrolLeastPauseSeconds, PatrolMostPauseSeconds);
     }
 
@@ -546,7 +549,7 @@ public partial class EnemyTank : Tank
     /// </summary>
     private Progress FollowRoute(float delta)
     {
-        DriveCommand command = _route!.Steer(MapPosition, GlobalRotation.Y, delta);
+        DriveCommand command = _route!.Steer(MapPosition, GlobalRotation.Y, delta, PowerUps.SpeedFactor);
         _routeYaw = command.Yaw;
         bool wait = command.Throttle > 0f && IsTankAhead(Mathf.Min(StopGap, command.Left));
         Drive(wait ? 0f : command.Throttle, command.Turn, delta);
