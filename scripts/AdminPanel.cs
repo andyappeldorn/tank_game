@@ -49,6 +49,9 @@ public partial class AdminPanel : CanvasLayer
     [Export] public float LeastSightRange { get; set; } = 4f;
     [Export] public float MostSightRange { get; set; } = 30f;
 
+    /// <summary>With more pull than this, a waiting enemy could stand farther away than its level shots reach.</summary>
+    [Export] public int MostShellGravityPercent { get; set; } = 200;
+
     /// <summary>The settings in use. Static, because a new round reloads the scene. Never saved.</summary>
     public static GameSettings Settings { get; private set; } = new();
 
@@ -66,6 +69,12 @@ public partial class AdminPanel : CanvasLayer
             }
         }
     } = "";
+
+    /// <summary>The player's shells, which have the normal amounts.</summary>
+    public IReadOnlyList<ShellType> ShellTypes { get; set; } = [];
+
+    /// <summary>How long an ammunition pickup normally takes to come back.</summary>
+    public float NormalPickupSeconds { get; set; }
 
     /// <summary>Whether the pointer can be on the handle. A captured mouse has a position too, but must not count.</summary>
     public Func<bool> IsPointerFree { get; set; } = () => false;
@@ -152,6 +161,7 @@ public partial class AdminPanel : CanvasLayer
             value => Settings.Enemies = value == EnemyCounts.Normal ? null : (int)value,
             value => $"{value} of {EnemyCounts.Starts}");
 
+        AddShells();
         AddPowerUps();
         AddMines();
         AddSurvival();
@@ -397,6 +407,33 @@ public partial class AdminPanel : CanvasLayer
             slider.Value = read();
             value.Text = format(read());
         });
+    }
+
+    /// <summary>Adds the player's shells and the values that count for the next shot or pickup.</summary>
+    private void AddShells()
+    {
+        AddStartShells("Heavy at the start", 0, value => Settings.StartShells.Heavy = value);
+        AddStartShells("Standard at the start", 1, value => Settings.StartShells.Standard = value);
+        AddStartShells("Light at the start", 2, value => Settings.StartShells.Light = value);
+
+        var next = GetNode<Container>("%ShellsNext");
+        AddSlider(next, "Gravity (all shells)", 0f, () => MostShellGravityPercent,
+            () => Settings.ShellGravityPercent ?? 100,
+            value => Settings.ShellGravityPercent = value == 100f ? null : (int)value,
+            value => $"{value} %", step: 10f);
+        AddSlider(next, "New pickup after", 1f, () => 60f,
+            () => Settings.PickupReturnSeconds ?? NormalPickupSeconds,
+            value => Settings.PickupReturnSeconds = value == NormalPickupSeconds ? null : value,
+            value => $"{value} s");
+    }
+
+    private void AddStartShells(string text, int type, Action<int?> write)
+    {
+        int Normal() => ShellTypes[type].StartAmount;
+        AddSlider(GetNode<Container>("%ShellsNextRound"), text, 0f, () => 3 * Normal(),
+            () => Settings.StartShells.AmountOf(type, Normal()),
+            value => write(value == Normal() ? null : (int)value),
+            value => $"{value}");
     }
 
     /// <summary>Adds the power-ups, which are read when a round starts, and their values, which are read when a tank takes one.</summary>

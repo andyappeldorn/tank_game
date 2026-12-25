@@ -18,6 +18,14 @@ public sealed record GameSettings
     /// <summary>Puts power-ups on the map. Normal play has none for now.</summary>
     public bool PowerUpsOn { get; set; }
 
+    public StartShells StartShells { get; } = new();
+
+    /// <summary>How long after an ammunition pickup is taken the next one appears.</summary>
+    public float? PickupReturnSeconds { get; set; }
+
+    /// <summary>The pull on all shells, in percent of each one's own gravity.</summary>
+    public int? ShellGravityPercent { get; set; }
+
     public PowerUpValues PowerUps { get; } = new();
     public MineValues Mines { get; } = new();
     public SurvivalValues Survival { get; } = new();
@@ -26,6 +34,9 @@ public sealed record GameSettings
 
     /// <summary>How many enemies to place. It may be more than a map has room for.</summary>
     public int? Enemies { get; set; }
+
+    /// <summary>What the gravity of every shell is multiplied by.</summary>
+    public float ShellGravityFactor => (ShellGravityPercent ?? 100) / 100f;
 
     public bool IsNormal => this == Normal;
 

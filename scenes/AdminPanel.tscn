@@ -33,7 +33,7 @@ unique_name_in_owner = true
 anchors_preset = 9
 anchor_bottom = 1.0
 offset_top = 20.0
-offset_bottom = -120.0
+offset_bottom = -165.0
 grow_vertical = 2
 mouse_filter = 2
 theme = SubResource("theme")
@@ -110,6 +110,30 @@ text = "Map"
 [node name="Maps" type="OptionButton" parent="Drawer/Window/Lines/Scroll/Margin/Settings/NextRound/Map"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(164, 0)
+
+[node name="ShellsLine" type="HSeparator" parent="Drawer/Window/Lines/Scroll/Margin/Settings"]
+
+[node name="ShellsTitle" type="Label" parent="Drawer/Window/Lines/Scroll/Margin/Settings"]
+theme_override_colors/font_color = Color(1, 0.8, 0.3, 1)
+text = "Shells"
+
+[node name="ShellsNextRoundTitle" type="Label" parent="Drawer/Window/Lines/Scroll/Margin/Settings"]
+theme_override_colors/font_color = Color(1, 1, 1, 0.65)
+theme_override_font_sizes/font_size = 14
+text = "Change with the next round or survival map"
+
+[node name="ShellsNextRound" type="VBoxContainer" parent="Drawer/Window/Lines/Scroll/Margin/Settings"]
+unique_name_in_owner = true
+theme_override_constants/separation = 8
+
+[node name="ShellsNextTitle" type="Label" parent="Drawer/Window/Lines/Scroll/Margin/Settings"]
+theme_override_colors/font_color = Color(1, 1, 1, 0.65)
+theme_override_font_sizes/font_size = 14
+text = "Change with the next shot or pickup"
+
+[node name="ShellsNext" type="VBoxContainer" parent="Drawer/Window/Lines/Scroll/Margin/Settings"]
+unique_name_in_owner = true
+theme_override_constants/separation = 8
 
 [node name="PowerUpsLine" type="HSeparator" parent="Drawer/Window/Lines/Scroll/Margin/Settings"]
 

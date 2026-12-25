@@ -32,6 +32,18 @@ public class GunnerTests
         Assert.False(Update(distance: Range + 0.01f));
     }
 
+    [Fact]
+    public void FiresNoFartherThanAShotReaches()
+    {
+        _gunner.Reach = Range - 2f;
+        Assert.True(Update(distance: Range - 2f));
+        Assert.False(Update(distance: Range - 1.99f));
+
+        _gunner.Reach = Range + 2f;
+        Assert.True(Update(distance: Range));
+        Assert.False(Update(distance: Range + 0.01f));
+    }
+
     [Theory]
     [InlineData(1f)]
     [InlineData(-1f)]

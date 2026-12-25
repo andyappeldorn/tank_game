@@ -13,6 +13,11 @@ public class GameSettingsTests
         Assert.False(new GameSettings { EnemiesHoldFire = true }.IsNormal);
         Assert.False(new GameSettings { PlayerInvulnerable = true }.IsNormal);
         Assert.False(new GameSettings { PowerUpsOn = true }.IsNormal);
+        Assert.False(new GameSettings { StartShells = { Heavy = 0 } }.IsNormal);
+        Assert.False(new GameSettings { StartShells = { Standard = 0 } }.IsNormal);
+        Assert.False(new GameSettings { StartShells = { Light = 0 } }.IsNormal);
+        Assert.False(new GameSettings { PickupReturnSeconds = 5f }.IsNormal);
+        Assert.False(new GameSettings { ShellGravityPercent = 0 }.IsNormal);
         Assert.False(new GameSettings { PowerUps = { ShieldHits = 4 } }.IsNormal);
         Assert.False(new GameSettings { Mines = { MostHeld = 4 } }.IsNormal);
         Assert.False(new GameSettings { Survival = { KeepsCondition = true } }.IsNormal);
@@ -31,6 +36,13 @@ public class GameSettingsTests
         settings.Enemies = null;
         Assert.True(settings.IsNormal);
     }
+
+    [Theory]
+    [InlineData(null, 1f)]
+    [InlineData(0, 0f)]
+    [InlineData(150, 1.5f)]
+    public void ScaleTheGravityOfShells(int? percent, float factor) =>
+        Assert.Equal(factor, new GameSettings { ShellGravityPercent = percent }.ShellGravityFactor);
 
     [Theory]
     [InlineData(null, 3, 5, 3)]

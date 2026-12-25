@@ -193,18 +193,4 @@ public partial class AimLine : MeshInstance3D
     }
 
     private Color Faded(float way) => Color with { A = Color.A * Mathf.Lerp(1f, FarFade, way) };
-
-    /// <summary>What decides the flight of a shell, read from its scene.</summary>
-    private readonly record struct ShellValues(
-        float Speed, float Gravity, float LifetimeSeconds, uint HitMask, float GroundHeight)
-    {
-        public static ShellValues Read(PackedScene scene)
-        {
-            var shell = scene.Instantiate<Shell>();
-            var values = new ShellValues(
-                shell.Speed, shell.Gravity, shell.LifetimeSeconds, shell.HitMask, shell.GroundHeight);
-            shell.Free();
-            return values;
-        }
-    }
 }

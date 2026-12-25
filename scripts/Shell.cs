@@ -40,7 +40,7 @@ public partial class Shell : Node3D
         ResetPhysicsInterpolation();
         _sweepStart = pivot;
         _velocity = pivot.DirectionTo(muzzle) * Speed;
-        _gravity = Gravity;
+        _gravity = Gravity * AdminPanel.Settings.ShellGravityFactor;
         _ignored = [shooter.GetRid()];
         _hit = new Hit(shooter.PowerUps.Strengthen(Damage), shooter.Team, pivot);
     }

@@ -141,6 +141,7 @@ public partial class EnemyTank : Tank
     private const uint TankLayer = 1 << 2;
 
     private Tank _player = null!;
+    private ShellValues _shell;
     private EnemyMind _mind = null!;
     private Gunner _gunner = null!;
     private Sight _sight = null!;
@@ -171,8 +172,10 @@ public partial class EnemyTank : Tank
     private Point MapPosition => MapPositionOf(this);
 
     /// <summary>Call before adding the enemy to the scene. The list has the player, may still grow, and may include this tank.</summary>
-    public void Prepare(PathGrid paths, IReadOnlyList<Tank> tanks, int seed)
+    /// <param name="shell">The shell it fires, which decides how far it can shoot.</param>
+    public void Prepare(PathGrid paths, IReadOnlyList<Tank> tanks, ShellValues shell, int seed)
     {
+        _shell = shell;
         _paths = paths;
         _tanks = tanks;
         _player = tanks.First(tank => tank.Team != Team);
@@ -300,12 +303,21 @@ public partial class EnemyTank : Tank
     {
         float distance = Point.Distance(MapPositionOf(_player), MapPosition);
         bool isClear = seesPlayer && HasClearShot(distance);
+        _gunner.Reach = ShotReach();
         if (_gunner.Update(State, seesPlayer, distance, Mathf.AngleDifference(AimYaw, yaw), isClear, HoldFire, delta)
             && _mind.IsReadyToFire && TryFire())
         {
             _gunner.ChooseError();
             _blockedLine.Restart();
         }
+    }
+
+    /// <summary>How far from the middle of the tank a shell fired now would land on open ground. The gun is level.</summary>
+    private float ShotReach()
+    {
+        Vector3 muzzle = MuzzlePosition;
+        double flight = ShellFlight.Range(muzzle.Y - _shell.GroundHeight, 0d, _shell.Speed, _shell.Gravity);
+        return Point.Distance(new Point(muzzle.X, muzzle.Z), MapPosition) + (float)flight;
     }
 
     /// <summary>Whether a shell fired now would meet no wall or other enemy before it is as far away as the player.</summary>

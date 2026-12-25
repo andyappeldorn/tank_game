@@ -87,7 +87,8 @@ public partial class PlayerTank : Tank
     {
         base._Ready();
         _shell = new Selection(ShellTypes.Count, StartShellIndex);
-        _ammunition = new Ammunition(ShellTypes.Select(type => type.StartAmount));
+        _ammunition = new Ammunition(ShellTypes.Select((type, index) =>
+            AdminPanel.Settings.StartShells.AmountOf(index, type.StartAmount)));
         ReloadSeconds = LoadedShell.ReloadSeconds;
     }
 

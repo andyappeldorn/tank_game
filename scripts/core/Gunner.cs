@@ -21,6 +21,12 @@ public sealed class Gunner(float range, float mostError, Random random)
 
     private float _blocked;
 
+    /// <summary>
+    /// How far away a shot fired now would land, in meters. The enemy does not fire at a player beyond that, even
+    /// within its range.
+    /// </summary>
+    public float Reach { get; set; } = float.PositiveInfinity;
+
     /// <summary>How far beside the player to aim, in radians.</summary>
     public float AimError { get; private set; }
 
@@ -38,7 +44,8 @@ public sealed class Gunner(float range, float mostError, Random random)
     /// <param name="isClear">Whether a shot along the turret would reach as far as the player.</param>
     public bool Update(EnemyState state, bool seesPlayer, float distance, float offAim, bool isClear, bool holdFire, float delta)
     {
-        bool isAimed = state == EnemyState.Chase && seesPlayer && distance <= range && MathF.Abs(offAim) <= AimTolerance;
+        bool isAimed = state == EnemyState.Chase && seesPlayer && distance <= MathF.Min(range, Reach)
+            && MathF.Abs(offAim) <= AimTolerance;
         if (!isAimed || isClear)
         {
             _blocked = 0f;

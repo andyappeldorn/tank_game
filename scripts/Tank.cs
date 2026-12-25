@@ -48,6 +48,7 @@ public abstract partial class Tank : CharacterBody3D, IDamageable
     /// <summary>Radius of the round collision shape, in meters.</summary>
     public float Radius { get; private set; }
     public int CurrentHitPoints => _health.Current;
+    protected Vector3 MuzzlePosition => _muzzle.GlobalPosition;
     public bool IsDestroyed => _health.IsDestroyed;
 
     /// <summary>Hits do no damage. Shells still stop at the tank.</summary>

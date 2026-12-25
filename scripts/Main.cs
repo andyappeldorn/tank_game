@@ -54,6 +54,7 @@ public partial class Main : Node3D
 
     private MapBuilder _builder = null!;
     private PathGrid _paths = null!;
+    private ShellValues _enemyShell;
 
     /// <summary>The result is shown and the game stays paused until the next round.</summary>
     private bool _isFrozen;
@@ -186,6 +187,8 @@ public partial class Main : Node3D
     {
         var panel = GetNode<AdminPanel>("AdminPanel");
         panel.NormalMap = _survival is null ? BattleChoice.MapPath ?? MapPath : MapOrder.First;
+        panel.ShellTypes = _player.ShellTypes;
+        panel.NormalPickupSeconds = GetNode<PickupSpawner>("Pickups").ReturnSeconds;
         panel.IsPointerFree = () => !_player.GunEnabled;
         panel.PointerModeStarted += () =>
         {
@@ -419,6 +422,7 @@ public partial class Main : Node3D
         var random = EnemySeed == 0 ? new Random() : new Random(EnemySeed);
         random.Shuffle(types);
         _paths = new PathGrid(map, _builder.CellSize);
+        _enemyShell = ShellValues.Read(ShellScene);
         Vector3 start = _builder.CellCenter(map, map.PlayerColumn, map.PlayerRow);
         int count = _survival?.EnemiesAtOnce ?? AdminPanel.Settings.EnemiesToPlace(map.NormalEnemies, map.Enemies.Count);
         foreach ((int index, (int column, int row)) in SpawnRules.ChooseStarts(map.Enemies, count, random).Index())
@@ -455,7 +459,7 @@ public partial class Main : Node3D
         enemy.Destroyed += () => _sounds.PlayExplosion(enemy.GlobalPosition);
         enemy.Destroyed += () => _survival?.Run.EnemyDestroyed(enemy.DisplayName, enemy.Points);
         enemy.Destroyed += OnEnemyDestroyed;
-        enemy.Prepare(_paths, _tanks, start.Seed);
+        enemy.Prepare(_paths, _tanks, _enemyShell, start.Seed);
         _enemies.Add((enemy, enemy.SightRange, enemy.HoldFire));
         _builder.AddChild(enemy);
         MoveToFreeCell(enemy);

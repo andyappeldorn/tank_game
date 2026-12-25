@@ -17,7 +17,7 @@ public partial class PickupSpawner : ItemSpawner
     [Export] public float ReturnSeconds { get; set; } = 15f;
 
     protected override PickupSchedule CreateSchedule() =>
-        new(PickupScenes.Count == 0 ? 0 : Count, ReturnSeconds);
+        new(PickupScenes.Count == 0 ? 0 : Count, () => AdminPanel.Settings.PickupReturnSeconds ?? ReturnSeconds);
 
     protected override Node3D CreateItem(int number, Action taken)
     {
