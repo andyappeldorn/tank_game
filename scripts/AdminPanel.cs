@@ -154,6 +154,7 @@ public partial class AdminPanel : CanvasLayer
 
         AddPowerUps();
         AddMines();
+        AddSurvival();
 
         // The open list is a window of its own, which keeps the keys to itself.
         _maps.GetPopup().WindowInput += @event => TogglePointerMode(@event);
@@ -448,6 +449,26 @@ public partial class AdminPanel : CanvasLayer
         AddSlider(rows, "Freeze time", 0f, () => 15f,
             () => Settings.Mines.FreezeSeconds, value => Settings.Mines.FreezeSeconds = (int)value,
             value => $"{value} s");
+    }
+
+    /// <summary>Adds the values of survival. A run keeps the ones it started with.</summary>
+    private void AddSurvival()
+    {
+        var rows = GetNode<Container>("%SurvivalSettings");
+        AddSlider(rows, "First level", 1f, () => 9f,
+            () => Settings.Survival.FirstLevel, value => Settings.Survival.FirstLevel = (int)value,
+            value => $"{value}");
+        AddSlider(rows, "Enemies at level 1", 1f, () => SurvivalRun.MostEnemies,
+            () => Settings.Survival.Enemies, value => Settings.Survival.Enemies = (int)value,
+            value => $"{value}");
+        AddSlider(rows, "Kills per map", 1f, () => 30f,
+            () => Settings.Survival.Kills, value => Settings.Survival.Kills = (int)value,
+            value => $"{value}");
+        AddSlider(rows, "More kills per level", 0f, () => 20f,
+            () => Settings.Survival.MoreKills, value => Settings.Survival.MoreKills = (int)value,
+            value => $"{value}");
+        AddToggle(rows, "Keep damage and shells between maps",
+            () => Settings.Survival.KeepsCondition, on => Settings.Survival.KeepsCondition = on);
     }
 
     private static void AddRow(Container rows, string text, params Control[] controls)
