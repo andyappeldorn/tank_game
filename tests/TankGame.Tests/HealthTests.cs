@@ -82,4 +82,19 @@ public class HealthTests
         Assert.Equal(0, health.Current);
         Assert.True(health.IsDestroyed);
     }
+
+    [Theory]
+    [InlineData(5, 3, 3)]
+    [InlineData(5, 5, 5)]
+    [InlineData(5, 9, 5)]
+    [InlineData(5, 0, 1)]
+    [InlineData(1, -2, 1)]
+    public void CanStartDamagedButNeverDestroyed(int maximum, int left, int expected)
+    {
+        var health = new Health(maximum, left);
+
+        Assert.Equal((maximum, expected), (health.Maximum, health.Current));
+        Assert.False(health.IsDestroyed);
+        Assert.Equal(expected < maximum, health.IsDamaged);
+    }
 }

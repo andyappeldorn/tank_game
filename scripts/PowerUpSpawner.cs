@@ -11,6 +11,15 @@ public partial class PowerUpSpawner : ItemSpawner
     /// <summary>One scene for each kind, in any order.</summary>
     [Export] public Godot.Collections.Array<PackedScene> PowerUpScenes { get; set; } = [];
 
+    /// <summary>The one of <see cref="PowerUpScenes"/> that <see cref="AlwaysHasRepair"/> keeps on the map.</summary>
+    [Export] public PackedScene RepairScene { get; set; } = null!;
+
+    /// <summary>Keeps one repair on the map besides the random power-ups, also when those are off. Set it before the round begins.</summary>
+    public bool AlwaysHasRepair { get; set; }
+
+    /// <summary>The random ones on the map, which come after the repair.</summary>
+    private static int RandomCount => AdminPanel.Settings.PowerUpsOn ? AdminPanel.Settings.PowerUps.OnMap : 0;
+
     /// <summary>Which scene each power-up on the map was made from, by number.</summary>
     private readonly Dictionary<int, int> _kinds = [];
 
@@ -23,12 +32,14 @@ public partial class PowerUpSpawner : ItemSpawner
     }
 
     protected override PickupSchedule CreateSchedule() => new(
-        PowerUpScenes.Count == 0 ? 0 : AdminPanel.Settings.PowerUps.OnMap,
+        PowerUpScenes.Count == 0 ? 0 : RandomCount + (AlwaysHasRepair ? 1 : 0),
         () => AdminPanel.Settings.PowerUps.ReturnSeconds);
 
     protected override Node3D CreateItem(int number, Action taken)
     {
-        int kind = PowerUpChoice.Choose(PowerUpScenes.Count, _kinds.Values, Random);
+        int kind = AlwaysHasRepair && number == 0
+            ? PowerUpScenes.IndexOf(RepairScene)
+            : PowerUpChoice.Choose(PowerUpScenes.Count, _kinds.Values, Random);
         _kinds[number] = kind;
         var powerUp = PowerUpScenes[kind].Instantiate<PowerUp>();
         powerUp.Collected += _ =>
