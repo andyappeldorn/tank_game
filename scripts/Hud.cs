@@ -5,12 +5,15 @@ namespace TankGame;
 
 /// <summary>
 /// Shows the player's hit points, the enemies left and the result. It keeps running while the
-/// finished round is frozen, so it also listens for the restart key.
+/// finished round is frozen, so it also listens for the keys that go on from there.
 /// </summary>
 public partial class Hud : CanvasLayer
 {
     /// <summary>Emitted once, when the player asks for a new round after the result is shown.</summary>
     [Signal] public delegate void RestartRequestedEventHandler();
+
+    /// <summary>Emitted once, when the player asks for the next map after a win is shown.</summary>
+    [Signal] public delegate void NextMapRequestedEventHandler();
 
     [Export] public Vector2 SegmentSize { get; set; } = new(34f, 16f);
     [Export] public Color FullColor { get; set; } = new(0.35f, 0.95f, 0.3f);
@@ -21,6 +24,7 @@ public partial class Hud : CanvasLayer
     private Label _enemies = null!;
     private Control _result = null!;
     private Label _resultTitle = null!;
+    private Label _nextMapHint = null!;
 
     public override void _Ready()
     {
@@ -28,15 +32,27 @@ public partial class Hud : CanvasLayer
         _enemies = GetNode<Label>("%Enemies");
         _result = GetNode<Control>("%Result");
         _resultTitle = GetNode<Label>("%ResultTitle");
+        _nextMapHint = GetNode<Label>("%NextMapHint");
         _result.Hide();
     }
 
     public override void _UnhandledInput(InputEvent @event)
     {
-        if (_result.Visible && @event.IsActionPressed("restart"))
+        // Hiding the result ends this, so that only the first key counts.
+        if (!_result.Visible)
+        {
+            return;
+        }
+
+        if (@event.IsActionPressed("restart"))
         {
             _result.Hide();
             EmitSignal(SignalName.RestartRequested);
+        }
+        else if (_nextMapHint.Visible && @event.IsActionPressed("next_map"))
+        {
+            _result.Hide();
+            EmitSignal(SignalName.NextMapRequested);
         }
     }
 
@@ -64,9 +80,13 @@ public partial class Hud : CanvasLayer
     /// <summary>For maps without enemies, such as the practice range.</summary>
     public void HideEnemies() => _enemies.GetParent<Control>().Hide();
 
-    public void ShowResult(RoundState state)
+    /// <summary>Names the keys that work. The next map is only offered after a win.</summary>
+    /// <param name="isLastMap">The next map is the first one again.</param>
+    public void ShowResult(RoundState state, bool isLastMap)
     {
         _resultTitle.Text = state == RoundState.Won ? "You won" : "You lost";
+        _nextMapHint.Text = isLastMap ? "Press T to start over" : "Press T for the next map";
+        _nextMapHint.Visible = state == RoundState.Won;
         _result.Show();
     }
 }

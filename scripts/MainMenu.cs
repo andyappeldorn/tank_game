@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using Godot;
 using TankGame.Core;
@@ -11,7 +12,6 @@ public partial class MainMenu : Control
     private const string MapFolder = "res://maps";
 
     [Export(PropertyHint.File, "*.tscn")] public string GamePath { get; set; } = "res://scenes/Main.tscn";
-    [Export(PropertyHint.File, "*.txt")] public string NormalMap { get; set; } = "res://maps/basic.txt";
 
     /// <summary>The tanks to choose from. The first is the normal one.</summary>
     [Export] public Godot.Collections.Array<PackedScene> TankScenes { get; set; } = [];
@@ -58,18 +58,17 @@ public partial class MainMenu : Control
         GetTree().ChangeSceneToFile(GamePath);
     }
 
-    /// <summary>One button for each map that can be read, with the normal map first.</summary>
+    /// <summary>One button for each map that can be read, in the order they are played. Maps outside that order come last.</summary>
     private void ListMaps()
     {
         var list = GetNode<Container>("%Maps");
         var group = new ButtonGroup();
-        string chosen = BattleChoice.MapPath ?? NormalMap;
-        string[] paths = [.. DirAccess.GetFilesAt(MapFolder)
+        string chosen = BattleChoice.MapPath ?? MapOrder.First;
+        IEnumerable<string> others = DirAccess.GetFilesAt(MapFolder)
             .Where(file => file.EndsWith(".txt"))
             .Select(file => $"{MapFolder}/{file}")
-            .OrderBy(path => path != NormalMap)
-            .ThenBy(path => path, StringComparer.Ordinal)];
-        foreach (string path in paths)
+            .Order(StringComparer.Ordinal);
+        foreach (string path in MapOrder.All.Union(others))
         {
             MapData map;
             try
@@ -141,7 +140,7 @@ public partial class MainMenu : Control
         list.AddChild(button);
     }
 
-    private static string Describe(MapData map) => map.Enemies.Count switch
+    private static string Describe(MapData map) => map.NormalEnemies switch
     {
         0 => "practice, no enemies",
         1 => "1 enemy",

@@ -27,7 +27,7 @@ The game is developed on both systems and released for Windows. Keep code, paths
 
 ## Structure
 
-- `maps/`: text maps, 2 m per cell. `#` wall, `.` ground, `P` player start (exactly one), `E` enemy start, `T` practice target
+- `maps/`: text maps, 2 m per cell. `#` wall, `.` ground, `P` player start (exactly one), `E` enemy start, `T` practice target. An optional first line `enemies: N` sets the normal number of enemies; without it, every start is used
 - `scenes/`: Godot scenes
 - `scripts/core/`: plain C# game rules with no Godot types, covered by unit tests
 - `scripts/`: Godot node classes

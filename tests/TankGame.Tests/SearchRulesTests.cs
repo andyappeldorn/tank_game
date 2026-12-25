@@ -55,6 +55,35 @@ public class SearchRulesTests
         Assert.Null(SearchRules.ChooseNearby(map, (0, 0), (0, 0), Nobody, 3, new Random(1)));
     }
 
+    [Fact]
+    public void StartsOnItsOwnCellWhenThatIsFree()
+    {
+        MapData map = MapParser.Parse("P....");
+        Assert.Equal((2, 0), SearchRules.NearestFree(map, (2, 0), Cells((1, 0), (3, 0))));
+    }
+
+    [Fact]
+    public void StartsOnTheNearestFreeCellByDrivingDistance()
+    {
+        // The cell behind the wall is nearer in a straight line but farther to drive.
+        MapData map = MapParser.Parse("P.#..\n..#..\n.....");
+        Assert.Equal((1, 2), SearchRules.NearestFree(map, (1, 0), Cells((1, 0), (0, 0), (1, 1), (0, 1))));
+    }
+
+    [Fact]
+    public void LooksForAFreeCellPastTakenOnes()
+    {
+        MapData map = MapParser.Parse("P.....");
+        Assert.Equal((4, 0), SearchRules.NearestFree(map, (0, 0), Cells((0, 0), (1, 0), (2, 0), (3, 0))));
+    }
+
+    [Fact]
+    public void KeepsItsCellWhenNoneIsFree()
+    {
+        MapData map = MapParser.Parse("P.#.");
+        Assert.Equal((1, 0), SearchRules.NearestFree(map, (1, 0), Cells((0, 0), (1, 0))));
+    }
+
     private static HashSet<(int Column, int Row)> Cells(params (int, int)[] cells) => [.. cells];
 
     private static List<(int Column, int Row)> Nearby(

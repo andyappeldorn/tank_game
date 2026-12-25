@@ -32,13 +32,17 @@ Merge only `power-ups`. The branches build on each other, so it contains all of 
    ```
 
 4. Run both smoke tests in `CLAUDE.md`, and play a round.
-5. Merge `main` into each unfinished branch, one at a time.
+5. Merge `main` into each unfinished branch, one at a time: `work/shells-and-pickups`, then `work/sight-cone`. Both exist only on the Windows PC.
 
 ## Tested on the Mac
 
 - Every branch builds without warnings and passes its unit tests.
-- `main` at `3b8a44e` with `power-ups`, `work/new-maps` and `work/falling-shells` merges without conflicts, builds without warnings and passes all 163 unit tests. The new maps appear in the main menu by themselves.
+- `power-ups` already contains `main` at `37e8687`, with the conflicts in `README.md` and `Main.cs` resolved. Together they build without warnings and pass all 180 unit tests and the engine checks of the menus, controls, tanks, icons, T key and Reset enemies. If `main` is still at that commit, the merge has no conflicts.
 - Not tested: Windows, and the work that is not on GitHub.
+
+## One change to how the maps work
+
+`main` kept the reached map in `Main._reachedMap`, and the menu kept the chosen one in `BattleChoice.MapPath`. They are now one value, `BattleChoice.MapPath`, so a map chosen in the menu counts, T goes on from it, and the menu shows the map reached. `_reachedMap` is gone. T is on the Controls page.
 
 ## Where unfinished work may conflict
 
@@ -54,9 +58,9 @@ Merge only `power-ups`. The branches build on each other, so it contains all of 
 
 - **Vertical aim:** add up and down actions on the arrow keys, and list them in `PlayerControls.Names`.
 - **Shell types:** list keys 1 to 3 in `PlayerControls.Names`. Give each tank its own ammunition; the main menu says "Unlimited" for all.
-- **Map progression:** the menu sets `BattleChoice.MapPath`, which `Main` uses for every round. Moving to the next map must change it.
 - **Ammunition pickups:** on the first physics tick the player's body is still at the middle of the map, so a pickup there is taken from afar. `PowerUp.cs` waits until the second tick.
-- **Result screen:** it always says "Press R", even if the player changed that key.
+- **Result screen:** it always says "Press R" and "Press T", even if the player changed those keys.
+- **For Andy to know:** the status document says no large features start before the new direction. The three tanks and the power-up icons were asked for by Jenny and go further than the key mapping and menus it expects.
 - **`docs/PROJECT_STATUS.md`:** its "What works now" list does not cover this work yet. In `docs/powerups.md`, power-ups are no longer fully on hold.
 - **Feature list:** copy the entries from `docs/feature-entries.json` into `docs/features.json`. Set `add-power-up-dots-to-test-hitting-a-power-up` to `testing`.
 

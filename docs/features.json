@@ -189,12 +189,36 @@
       "id": "admin-reset-enemies",
       "title": "Reset enemies button in the admin panel",
       "milestone": "M2 Enemies",
-      "status": "planned",
+      "status": "done",
       "owner": "sr-software-dev-manager",
       "needs": [
         "idea-admin-panel"
       ],
-      "notes": "Asked for by Andy (2026-12-24). Suggested meaning: all enemies, destroyed ones included, go back to their start positions with full hit points and know nothing about the player. The player keeps position, hit points and shells. Waiting for its turn: built right after the T key, because both edit Main.cs."
+      "notes": "Asked for by Andy (2026-12-24). Suggested meaning: all enemies, destroyed ones included, go back to their start positions with full hit points and know nothing about the player. The player keeps position, hit points and shells. Built and reviewed. Combined with the T key and up to five enemies, and passed the game-tester check as one version on 2026-12-24. Andy played it and approved it (2026-12-24): \"plays well, merge it into main\"."
+    },
+    {
+      "id": "admin-settings-shells",
+      "title": "Admin panel settings for starting shells, pickup return time and shell gravity",
+      "milestone": "M2b Vertical aim",
+      "status": "planned",
+      "owner": "sr-software-dev-manager",
+      "needs": [
+        "admin-reset-enemies",
+        "ammo-pickups"
+      ],
+      "notes": "Approved by Andy (2026-12-24). Three of five new settings: starting shells of each type, how long until a pickup returns, and shell gravity. Gravity applies equally to the player and enemies, and to where enemies aim. The panel gets longer, so it needs groups or scrolling to stay clear of the hit points, shell row and result. Waits for the version with vertical aim, limited shells and pickups, and must not delay its test or playtest. Not started for now: Andy wants the work from another computer merged first (2026-12-24), which changes the base."
+    },
+    {
+      "id": "admin-settings-sight",
+      "title": "Admin panel settings for enemy sight and chase time",
+      "milestone": "M2c Sight",
+      "status": "planned",
+      "owner": "sr-software-dev-manager",
+      "needs": [
+        "admin-settings-shells",
+        "idea-sight-cone"
+      ],
+      "notes": "Approved by Andy (2026-12-24). Two of five new settings: how long enemies chase after losing sight, and how fast their sight shrinks when they move. Waits for the sight cone, and must not delay its test or playtest. Not started for now: Andy wants the work from another computer merged first (2026-12-24), which changes the base."
     },
     {
       "id": "wall-textures",
@@ -214,7 +238,7 @@
       "needs": [
         "m2-attack"
       ],
-      "notes": "Falling shells and raising the gun from -10 to 12 degrees both passed their game-tester checks on 2026-12-24. Being combined with the current game, then checked with enemies that move and shoot. Merged after Andy has played the new maps. Gravity 4 m/s2 for Andy to judge. Andy to decide: a gun raised about 6 degrees or more can fire over walls."
+      "notes": "Falling shells and raising the gun from -10 to 12 degrees both passed their game-tester checks on 2026-12-24. Combined with the current game, limited shells and pickups, and being checked with enemies that move and shoot. Merged after Andy has played the new maps. Gravity 4 m/s2 for Andy to judge. Andy to decide: a gun raised about 6 degrees or more can fire over walls. The combined version with shells and pickups moves to the new base only after the work from another computer is merged (Andy, 2026-12-24). The combined version passed its game-tester check on 2026-12-24 (branch work/shells-and-pickups)."
     },
     {
       "id": "idea-shell-types",
@@ -231,12 +255,12 @@
       "id": "ammo-pickups",
       "title": "Ammunition pickups around the map",
       "milestone": "M2b Vertical aim",
-      "status": "in_progress",
+      "status": "testing",
       "owner": "map-developer",
       "needs": [
         "idea-shell-types"
       ],
-      "notes": "Asked for by Andy (2026-12-24). Driving over a pickup adds shells of one type and it disappears. Player only at first. The round must never become impossible to win: when the player runs out, a pickup is there or comes back. To judge: 3 on the map at once, a new one somewhere else 15 s after one is taken, giving 2 heavy, 5 standard or 10 light. Built for every map including the practice range. Being combined with the current game, then checked by game-tester. Merged with vertical aim after Andy has played the new maps. The other power-ups stay on hold, but can reuse the pickup later."
+      "notes": "Asked for by Andy (2026-12-24). Driving over a pickup adds shells of one type and it disappears. Player only at first. The round must never become impossible to win: when the player runs out, a pickup is there or comes back. To judge: 3 on the map at once, a new one somewhere else 15 s after one is taken, giving 2 heavy, 5 standard or 10 light. Built for every map including the practice range. Combined with the current game and being checked by game-tester. Merged with vertical aim after Andy has played the new maps. The other power-ups stay on hold, but can reuse the pickup later. Passed its game-tester check on 2026-12-24 with one small bug, now fixed: near the middle of the practice range, a pickup could be taken the moment a round started. The fix is the start position of PlayerTank in Main.tscn (100 m below the map), which must survive the merge. To check once combined with work/next-playtest: the longer admin panel must not cover the shell row."
     },
     {
       "id": "idea-shot-accuracy",
@@ -253,12 +277,12 @@
       "id": "idea-sight-cone",
       "title": "Enemy sight that reaches farther while the enemy stands still",
       "milestone": "M2c Sight",
-      "status": "in_progress",
+      "status": "testing",
       "owner": "sr-software-dev-manager",
       "needs": [
         "m2-attack"
       ],
-      "notes": "Andy (2026-12-24): sight starts at short range and extends the longer a tank is stationary, only in the direction of the turret, as a narrow vision cone. For both sides by release, enemies first. The cone is built for the enemies in its own worktree. Being added, asked for by Andy (2026-12-24): a timer, so that an enemy that loses sight of the player keeps chasing toward the last known position for a while before it searches. It starts at 2 s, for Andy to judge. game-tester then checks both; they are merged after vertical aim, shells and pickups. Values now: 6 m all around, up to 16 m after 3 s standing still, 30 degree cone, shrinks in 1 s, and enemies stop 8 m from the player instead of 5. Values to choose and playtest: shortest and longest range, time to extend, cone width, and whether it shrinks at once when moving."
+      "notes": "Andy (2026-12-24): sight starts at short range and extends the longer a tank is stationary, only in the direction of the turret, as a narrow vision cone. For both sides by release, enemies first. The cone is built for the enemies in its own worktree. Also asked for by Andy (2026-12-24): a timer, so that an enemy that loses sight of the player keeps chasing toward the last known position for a while before it searches. It starts at 2 s, for Andy to judge. Both are built and reviewed. Decided by Andy (2026-12-24): when such an enemy sees the player again, it may fire only after 0.2 s. The first sighting keeps its 0.5 s reaction. All three are built, reviewed and being checked together by game-tester (branch work/sight-cone). For Andy to judge: with the delay, a player who drives out, stops for 1 s and hides for 1.5 s is hit more often (21.8 instead of 1.8 times a minute), because the instant shot used to miss a moving tank. They are merged after vertical aim, shells and pickups. Values now: 6 m all around, up to 16 m after 3 s standing still, 30 degree cone, shrinks in 1 s, and enemies stop 8 m from the player instead of 5. Values to choose and playtest: shortest and longest range, time to extend, cone width, and whether it shrinks at once when moving. This version moves to the new base only after the work from another computer is merged (Andy, 2026-12-24)."
     },
     {
       "id": "m2c-player-sight",
@@ -275,23 +299,34 @@
       "id": "m6-more-maps",
       "title": "At least three maps with different layouts",
       "milestone": "M6 More maps",
-      "status": "testing",
+      "status": "done",
       "owner": "map-developer",
       "needs": [
         "m2b-vertical-aim"
       ],
-      "notes": "town.txt and lanes.txt passed driving, rounds, patrol and chase. Next for Andy to play: being combined with the current game and checked with shooting enemies."
+      "notes": "town.txt and lanes.txt passed their game-tester check with shooting enemies and brick walls on 2026-12-24, with no bugs. Played together with up to five enemies. Andy played it and approved it (2026-12-24): \"plays well, merge it into main\"."
+    },
+    {
+      "id": "m6-five-enemies",
+      "title": "Up to five enemies on each map",
+      "milestone": "M6 More maps",
+      "status": "done",
+      "owner": "map-developer",
+      "needs": [
+        "m6-more-maps"
+      ],
+      "notes": "Asked for by Andy (2026-12-24). Five enemy starts on basic, town and lanes. The normal numbers stay 3, 4 and 5, and the admin panel goes up to 5 on all three. With fewer enemies than starts, the starts are chosen at random each round. The practice range stays without enemies. Passed its game-tester check on 2026-12-24 with no bug that holds up the playtest. The combination with T and Reset enemies passed too. Andy played it and approved it (2026-12-24): \"plays well, merge it into main\". The message \"Handle is not initialized\" never appeared in 360 rounds with R and 250 with New round, only when a test script replaced the whole game, so it is not a fault of the game. Two small observations to look at after the merge: an enemy sometimes fires in the moment it drives behind a corner (11 shots in 72 minutes), and a shell can graze another enemy first."
     },
     {
       "id": "m6-progression",
       "title": "Progression between maps: T continues to the next map",
       "milestone": "M6 More maps",
-      "status": "in_progress",
+      "status": "done",
       "owner": "sr-software-dev-manager",
       "needs": [
         "m6-more-maps"
       ],
-      "notes": "Decided by Andy (2026-12-24): after a round R restarts, and after a win T continues to the next map. After a loss only R is offered. After the last map T starts again at the first. Both keys work only on the result screen. The next map starts a fresh round with full hit points. Suggested order: basic, town, lanes. The practice range is not part of it. Being built ahead on top of the new maps."
+      "notes": "Decided by Andy (2026-12-24): after a round R restarts, and after a win T continues to the next map. After a loss only R is offered. After the last map T starts again at the first, and the win screen there says \"Press T to start over\" instead of \"Press T for the next map\" (Andy, 2026-12-24; in the combination). Both keys work only on the result screen. The next map starts a fresh round with full hit points. Suggested order: basic, town, lanes. The practice range is not part of it. Passed its game-tester check on 2026-12-24 with no bugs. The combination with up to five enemies and Reset enemies passed too. Andy played it and approved it (2026-12-24): \"plays well, merge it into main\". Known behavior: a map chosen in the admin panel on the win screen without pressing New round is ignored by T, while R uses it. A number of enemies chosen in the panel that equals the map's normal one is saved as normal, so 5 chosen on lanes gives 3 on basic after T. Both are left as they are, because they only affect the test panel."
     },
     {
       "id": "m7-art",
