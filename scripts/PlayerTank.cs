@@ -112,6 +112,13 @@ public partial class PlayerTank : Tank
             return;
         }
 
+        // Apart from the others, so that a key the player also uses for something else does both.
+        if (@event.IsActionPressed("drop_mine"))
+        {
+            // Dropped on the next tick, where the tank then is. A held key does not repeat this.
+            _dropsMine = true;
+        }
+
         if (@event is InputEventMouseMotion motion)
         {
             float turn = Mathf.DegToRad(motion.ScreenRelative.X * MouseDegreesPerPixel);
@@ -127,11 +134,6 @@ public partial class PlayerTank : Tank
             // empty type is not, because the player may load another type before the tick.
             _clicked = ShellsLeft(LoadedShellIndex) > 0;
             _triggerHeld = true;
-        }
-        else if (@event.IsActionPressed("drop_mine"))
-        {
-            // Dropped on the next tick, where the tank then is. A held key does not repeat this.
-            _dropsMine = true;
         }
         else
         {
