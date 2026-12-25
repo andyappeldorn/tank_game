@@ -48,6 +48,31 @@ public class HealthTests
         return hits;
     }
 
+    [Theory]
+    [InlineData(5, 3, 2, 4)]
+    [InlineData(5, 1, 2, 5)]
+    [InlineData(3, 2, 9, 3)]
+    public void RepairStopsAtTheMaximum(int maximum, int damage, int repair, int expected)
+    {
+        var health = new Health(maximum);
+        health.Damage(damage);
+
+        Assert.True(health.Repair(repair));
+        Assert.Equal(expected, health.Current);
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(5)]
+    public void RepairNeedsDamageButNotAWreck(int damage)
+    {
+        var health = new Health(5);
+        health.Damage(damage);
+
+        Assert.False(health.Repair(2));
+        Assert.Equal(5 - damage, health.Current);
+    }
+
     [Fact]
     public void StopsAtZero()
     {

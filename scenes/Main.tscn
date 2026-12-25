@@ -20,7 +20,7 @@
 [ext_resource type="PackedScene" path="res://scenes/objects/Rock.tscn" id="rock"]
 [ext_resource type="PackedScene" path="res://scenes/objects/Tree.tscn" id="tree"]
 [ext_resource type="PackedScene" path="res://scenes/objects/Fence.tscn" id="fence"]
-[ext_resource type="PackedScene" path="res://scenes/powerups/PowerUpPlacer.tscn" id="powerups"]
+[ext_resource type="PackedScene" path="res://scenes/powerups/PowerUpSpawner.tscn" id="powerups"]
 [ext_resource type="Script" path="res://scripts/PickupSpawner.cs" id="pickups"]
 [ext_resource type="PackedScene" path="res://scenes/pickups/PickupHeavy.tscn" id="pickup_heavy"]
 [ext_resource type="PackedScene" path="res://scenes/pickups/PickupStandard.tscn" id="pickup_standard"]
@@ -53,7 +53,7 @@ RockScene = ExtResource("rock")
 TreeScene = ExtResource("tree")
 FenceScene = ExtResource("fence")
 
-[node name="PowerUpPlacer" parent="." instance=ExtResource("powerups")]
+[node name="PowerUpSpawner" parent="." instance=ExtResource("powerups")]
 
 [node name="Pickups" type="Node" parent="."]
 script = ExtResource("pickups")

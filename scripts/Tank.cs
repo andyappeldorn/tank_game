@@ -20,6 +20,12 @@ public abstract partial class Tank : CharacterBody3D, IDamageable
     /// <summary>Emitted once, when no hit points are left.</summary>
     [Signal] public delegate void DestroyedEventHandler();
 
+    /// <summary>Emitted when hit points were given back.</summary>
+    [Signal] public delegate void RepairedEventHandler();
+
+    /// <summary>Emitted when a power-up starts, starts anew or ends, and when the shield blocks a hit. See <see cref="PowerUps"/>.</summary>
+    [Signal] public delegate void PowerUpsChangedEventHandler();
+
     [Export] public int HitPoints { get; set; } = 5;
     [Export] public float Speed { get; set; } = 8f;
     [Export] public float TurnRateDegrees { get; set; } = 150f;
@@ -44,6 +50,9 @@ public abstract partial class Tank : CharacterBody3D, IDamageable
     /// <summary>Hits do no damage. Shells still stop at the tank.</summary>
     public bool IsInvulnerable { get; set; }
 
+    /// <summary>What works on this tank now. The exported values stay as they are.</summary>
+    public ActivePowerUps PowerUps { get; } = new();
+
     private readonly ReloadTimer _reload = new();
     private Health _health = null!;
     private Node3D _turret = null!;
@@ -66,6 +75,11 @@ public abstract partial class Tank : CharacterBody3D, IDamageable
     public sealed override void _PhysicsProcess(double delta)
     {
         _reload.Advance(delta);
+        if (PowerUps.Advance(delta))
+        {
+            EmitSignal(SignalName.PowerUpsChanged);
+        }
+
         Act((float)delta);
         PointTurret();
     }
@@ -78,11 +92,20 @@ public abstract partial class Tank : CharacterBody3D, IDamageable
             return;
         }
 
+        if (PowerUps.TryBlock())
+        {
+            EmitSignal(SignalName.PowerUpsChanged);
+            OnHit(hit);
+            return;
+        }
+
         _health.Damage(hit.Damage);
         EmitSignal(SignalName.Damaged);
         if (IsDestroyed)
         {
             Disable();
+            PowerUps.Clear();
+            EmitSignal(SignalName.PowerUpsChanged);
             EmitSignal(SignalName.Destroyed);
         }
         else
@@ -91,7 +114,31 @@ public abstract partial class Tank : CharacterBody3D, IDamageable
         }
     }
 
-    /// <summary>Called after a hit that did damage, unless it destroyed the tank.</summary>
+    /// <summary>Gives the tank a power-up. Returns false, changing nothing, when the tank has no use for it.</summary>
+    public bool TakePowerUp(PowerUpKind kind, PowerUpValues values)
+    {
+        if (IsDestroyed)
+        {
+            return false;
+        }
+
+        if (kind == PowerUpKind.Repair)
+        {
+            if (!_health.Repair(values.RepairHitPoints))
+            {
+                return false;
+            }
+
+            EmitSignal(SignalName.Repaired);
+            return true;
+        }
+
+        PowerUps.Take(kind, values);
+        EmitSignal(SignalName.PowerUpsChanged);
+        return true;
+    }
+
+    /// <summary>Called after a hit that did damage or was blocked by a shield, unless it destroyed the tank.</summary>
     protected virtual void OnHit(Hit hit)
     {
     }
@@ -106,7 +153,7 @@ public abstract partial class Tank : CharacterBody3D, IDamageable
     protected void Drive(float throttle, float turn, float delta)
     {
         RotateY(turn * Mathf.DegToRad(TurnRateDegrees) * delta);
-        Velocity = -GlobalBasis.Z * throttle * Speed;
+        Velocity = -GlobalBasis.Z * throttle * Speed * PowerUps.SpeedFactor;
 
         // Where shapes overlap, the physics can push a tank out over the top or through the ground, and nothing would
         // bring it back. An axis lock does not do here: it also keeps the physics body from following a height set in code.
@@ -121,7 +168,7 @@ public abstract partial class Tank : CharacterBody3D, IDamageable
     /// <summary>Fires along the barrel if the gun is loaded. Returns whether it fired.</summary>
     protected bool TryFire()
     {
-        if (!_reload.TryFire(ReloadSeconds))
+        if (!_reload.TryFire(ReloadSeconds / PowerUps.FireRateFactor))
         {
             return false;
         }

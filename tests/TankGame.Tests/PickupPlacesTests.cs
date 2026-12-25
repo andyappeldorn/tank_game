@@ -174,6 +174,41 @@ public class PickupPlacesTests
         }
     }
 
+    [Theory]
+    [MemberData(nameof(MapFilesTests.MapNames), MemberType = typeof(MapFilesTests))]
+    public void EveryMapHasRoomForThePickupsAndOnePowerUpOfEachKind(string name)
+    {
+        MapData map = MapParser.Parse(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "maps", name)));
+        Vector2 player = Center(map, (map.PlayerColumn, map.PlayerRow));
+        Vector2[] enemies = [.. map.Enemies.Select(cell => Center(map, cell))];
+        int count = 3 + Enum.GetValues<PowerUpKind>().Length;
+
+        for (int seed = 1; seed <= 200; seed++)
+        {
+            var random = new Random(seed);
+            var items = new List<(int Column, int Row)>();
+            for (int number = 0; number < count; number++)
+            {
+                (int Column, int Row) cell = Places(map, 8f).Choose(player, enemies, items, [], random)!.Value;
+
+                Assert.True(map.IsPassable(cell.Column, cell.Row));
+                Assert.DoesNotContain(cell, map.Targets);
+                Assert.DoesNotContain(cell, items);
+                Assert.All(
+                    enemies.Append(player),
+                    tank => Assert.True(Vector2.Distance(tank, Center(map, cell)) >= TankRoom));
+                items.Add(cell);
+            }
+        }
+    }
+
+    [Fact]
+    public void AnEnemyStartIsFreeOnceTheEnemyHasLeftIt()
+    {
+        MapData map = MapParser.Parse("P.E.T");
+        Assert.Equal([(1, 0), (2, 0), (3, 0)], ChooseMany(map, (0, 0)));
+    }
+
     private static PickupPlaces Places(MapData map, float leastDistance) => new(map, CellSize, TankRoom, leastDistance);
 
     private static Vector2 Center(MapData map, (int Column, int Row) cell)

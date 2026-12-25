@@ -35,7 +35,11 @@ public sealed class RouteFollower(IReadOnlyList<Vector2> route, Handling handlin
     /// </summary>
     public float SecondsToNextPoint { get; private set; }
 
-    public DriveCommand Steer(Vector2 position, float yaw, float delta)
+    /// <param name="speedFactor">
+    /// How much faster than its normal speed the tank drives now. The time to the next point leaves it out, so that
+    /// it does not jump up when the tank slows down again.
+    /// </param>
+    public DriveCommand Steer(Vector2 position, float yaw, float delta, float speedFactor = 1f)
     {
         while (!HasArrived)
         {
@@ -58,7 +62,7 @@ public sealed class RouteFollower(IReadOnlyList<Vector2> route, Handling handlin
             float throttle = Math.Clamp(1f - remaining / handling.DriveWithin, 0f, 1f);
 
             SecondsToNextPoint = left / handling.Speed + MathF.Abs(error) / handling.TurnRate;
-            return new DriveCommand(Math.Min(throttle, left / (handling.Speed * delta)), turn, wanted, left);
+            return new DriveCommand(Math.Min(throttle, left / (handling.Speed * speedFactor * delta)), turn, wanted, left);
         }
 
         SecondsToNextPoint = 0f;
