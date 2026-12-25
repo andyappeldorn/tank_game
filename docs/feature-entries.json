@@ -8,7 +8,7 @@
     "needs": [
       "m2-attack"
     ],
-    "notes": "Asked for by Jenny (2026-12-24), to allow play without a mouse. Built on branch keyboard-aim: left and right arrows turn the turret at 90 degrees per second, Space fires, and the mouse works as before, also at the same time. Passed its game-tester check, and Jenny played it and is happy with it. Left: combine it with the vertical aim and shell type work. The rest is in keyboard-full-control."
+    "notes": "Asked for by Jenny (2026-12-24), to allow play without a mouse. Left and right arrows turn the turret at 90 degrees per second, Space fires, and the mouse works as before, also at the same time. Passed its game-tester check, and Jenny played it and is happy with it. Left: combine it with the vertical aim and shell type work. The rest is in keyboard-full-control."
   },
   {
     "id": "keyboard-full-control",
@@ -20,19 +20,19 @@
       "keyboard-aim-and-fire",
       "m2b-vertical-aim"
     ],
-    "notes": "Agreed by Jenny (2026-12-24): mouse and keyboard must work at the same time, with no mode to switch. To do: separate 'the mouse is captured' from 'the player can aim and fire' (both are GunEnabled now), so the keyboard works without a click at the start, after Esc and after switching windows; up and down arrows raise and lower the gun; the test panel gives up keyboard focus when it slides away, so arrows and Space cannot change a setting; list the keys in the README. Pausing with Esc belongs to m7-menus."
+    "notes": "Agreed by Jenny (2026-12-24): mouse and keyboard must work at the same time, with no mode to switch. Done: playing without a click, through the pause menu. To do: up and down arrows raise and lower the gun; the test panel gives up keyboard focus when it slides away, so arrows and Space cannot change a setting."
   },
   {
     "id": "keymap-menu",
     "title": "Controls menu for changing keys and mouse buttons",
     "milestone": "M7 Polish",
-    "status": "in_progress",
+    "status": "testing",
     "owner": "sr-software-dev-manager",
     "needs": [
       "keyboard-full-control",
       "m7-menus"
     ],
-    "notes": "Asked for by Jenny (2026-12-24). The Controls page under Settings in the main menu, in the released game, not on the Dev page. Built ahead of the menu on branch keymap-menu as scenes/ControlsPage.tscn: a keyboard and a mouse box for each action, both working at the same time; mouse and keyboard aiming speed; warnings for a key used twice and for an action with nothing set; reset to defaults; saved in user://controls.cfg and loaded when a round starts. It opens from the main menu and the pause menu (branch main-menu). Left: add new actions to PlayerControls.Names (up and down aim, shell types); the result screen always says 'Press R' and must show the chosen key; give pausing its own action."
+    "notes": "Asked for by Jenny (2026-12-24). The Controls page, opened from the main menu and the pause menu: a keyboard and a mouse box for each action, both working at the same time; mouse and keyboard aiming speed; warnings for a key used twice and for an action with nothing set; reset to defaults; saved in user://controls.cfg. The result screen names the player's own keys. Left: add new actions to PlayerControls.Names (up and down aim, shell types); give pausing its own action."
   },
   {
     "id": "dev-page-in-main-menu",
@@ -54,7 +54,7 @@
     "needs": [
       "keyboard-full-control"
     ],
-    "notes": "Asked for by Jenny (2026-12-24). First part of m7-menus, built on branch main-menu. The game starts in the main menu: choose a map, see the tank's values, Controls, Play and Quit. Escape pauses with Resume, Restart round, Controls, Main menu and Quit, also without a mouse. New files in maps/ appear by themselves. Left: playtest; combine with m6-progression, which decides the map after a win; the Dev page (dev-page-in-main-menu); sound and display settings; the README."
+    "notes": "Asked for by Jenny (2026-12-24). First part of m7-menus. The game starts in the main menu: choose a map, see the tank's values, Controls, Play and Quit. Escape pauses with Resume, Restart round, Controls, Main menu and Quit, also without a mouse. New files in maps/ appear by themselves. Left: playtest; the Dev page (dev-page-in-main-menu); sound and display settings. The menu and the T key share BattleChoice.MapPath."
   },
   {
     "id": "tank-selection",
@@ -65,6 +65,6 @@
     "needs": [
       "main-menu-screen"
     ],
-    "notes": "Asked for by Jenny (2026-12-24). Built on branch tank-selection, with the values Jenny chose: Scout 3 hits and 10 m/s, Standard 5 hits and 8 m/s, Heavy 8 hits and 5 m/s. Turning, reload and damage are the same for all three. The scenes are in scenes/player/, and a new one is added to TankScenes on the main menu. Left: an ammunition loadout for each tank once idea-shell-types is merged, because the menu text is fixed at Unlimited; playtest the balance."
+    "notes": "Asked for by Jenny (2026-12-24). Built with the values Jenny chose: Scout 3 hits and 10 m/s, Standard 5 hits and 8 m/s, Heavy 8 hits and 5 m/s. Turning, reload and damage are the same for all three. The scenes are in scenes/player/, and a new one is added to TankScenes on the main menu. Left: an ammunition loadout for each tank once idea-shell-types is merged, because the menu text is fixed at Unlimited; playtest the balance."
   }
 ]

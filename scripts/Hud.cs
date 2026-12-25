@@ -25,6 +25,8 @@ public partial class Hud : CanvasLayer
     private Control _result = null!;
     private Label _resultTitle = null!;
     private Label _nextMapHint = null!;
+    private Label _restartHint = null!;
+    private bool _isLastMap;
 
     public override void _Ready()
     {
@@ -33,6 +35,7 @@ public partial class Hud : CanvasLayer
         _result = GetNode<Control>("%Result");
         _resultTitle = GetNode<Label>("%ResultTitle");
         _nextMapHint = GetNode<Label>("%NextMapHint");
+        _restartHint = GetNode<Label>("%RestartHint");
         _result.Hide();
     }
 
@@ -85,8 +88,19 @@ public partial class Hud : CanvasLayer
     public void ShowResult(RoundState state, bool isLastMap)
     {
         _resultTitle.Text = state == RoundState.Won ? "You won" : "You lost";
-        _nextMapHint.Text = isLastMap ? "Press T to start over" : "Press T for the next map";
+        _isLastMap = isLastMap;
         _nextMapHint.Visible = state == RoundState.Won;
+        ShowKeys();
         _result.Show();
     }
+
+    /// <summary>Names the player's own keys on the result. Call it again when they change.</summary>
+    public void ShowKeys()
+    {
+        _nextMapHint.Text = Hint("next_map", _isLastMap ? "to start over" : "for the next map");
+        _restartHint.Text = Hint("restart", "to play again");
+    }
+
+    private static string Hint(string action, string result) =>
+        PlayerControls.Describe(action) is { Length: > 0 } keys ? $"Press {keys} {result}" : "Press Esc for the menu";
 }
