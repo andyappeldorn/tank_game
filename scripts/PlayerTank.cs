@@ -16,6 +16,9 @@ public partial class PlayerTank : Tank
     /// <summary>Emitted when shells were fired or added. See <see cref="ShellsLeft"/>.</summary>
     [Signal] public delegate void ShellAmountsChangedEventHandler();
 
+    /// <summary>Emitted when mines or the kills toward the next one change. See <see cref="Mines"/>.</summary>
+    [Signal] public delegate void MinesChangedEventHandler();
+
     /// <summary>The name in the main menu.</summary>
     [Export] public string DisplayName { get; set; } = "Standard";
 
@@ -36,6 +39,9 @@ public partial class PlayerTank : Tank
 
     /// <summary>The type loaded at the start of a round, counted from zero.</summary>
     [Export] public int StartShellIndex { get; set; } = 1;
+
+    /// <summary>The mines the player holds. A survival run puts its own here before the round starts.</summary>
+    public MineSupply Mines { get; set; } = new();
 
     public int LoadedShellIndex => _shell.Index;
     public ShellType LoadedShell => ShellTypes[_shell.Index];
@@ -79,6 +85,13 @@ public partial class PlayerTank : Tank
     {
         _ammunition.Add(typeIndex, amount);
         EmitSignal(SignalName.ShellAmountsChanged);
+    }
+
+    /// <summary>Counts a destroyed enemy toward the next mine.</summary>
+    public void CountKill()
+    {
+        Mines.CountKill(AdminPanel.Settings.Mines);
+        EmitSignal(SignalName.MinesChanged);
     }
 
     public override void _UnhandledInput(InputEvent @event)

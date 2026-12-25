@@ -160,6 +160,21 @@ public partial class Hud : CanvasLayer
 
     public void ShowEnemiesLeft(int count) => _enemies.Text = $"Enemies left: {count}";
 
+    /// <summary>The mines held and the kills toward the next one.</summary>
+    public void ShowMines(MineSupply mines, MineValues values)
+    {
+    }
+
+    /// <summary>The state of a survival run, in the place of the enemies left.</summary>
+    public void ShowSurvival(SurvivalRun run) =>
+        _enemies.Text = $"Score: {run.Score}\nLevel: {run.Level}\nKills left: {run.KillsLeft}";
+
+    /// <summary>The end of a map in survival, or of the whole run.</summary>
+    /// <param name="place">The place of the run in the top five, counted from zero, or null when it is not on it.</param>
+    public void ShowSurvivalResult(SurvivalRun run, HighScores scores, int? place)
+    {
+    }
+
     /// <summary>For maps without enemies, such as the practice range.</summary>
     public void HideEnemies() => _enemies.GetParent<Control>().Hide();
 
