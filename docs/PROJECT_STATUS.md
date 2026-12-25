@@ -35,11 +35,9 @@ In `main`, checked by `game-tester`, and waiting for Andy's playtest:
 
 **Direction (Andy, 2026-12-24):** the current balance, including the enemy starts on `basic.txt`, is fine for now. Once the gameplay works, Andy will take the game in a new direction, not yet described. Until then: finish the approved work, fix bugs, do no difficulty tuning, and start neither M7 nor other large features.
 
-**Pause on new features (Andy, 2026-12-24):** nothing new starts until Andy says so. Only bugs are fixed. Everything finished is merged into `main` for other developers. The power-up icons are in `main` for testing only: a switch in the admin panel, off by default, puts them on the map, and they have no effect. Building the effects waits for Andy's decision.
+**Now being worked on:** Andy ended the pause on new features (2026-12-24). `fix-enemy-queueing` is in `main` since 2026-12-25. Next, in this order: `controls-small-fixes` (being built), `admin-settings-shells`, `admin-settings-sight`. Each is built on its own branch, brought up to date with `origin/main`, tested, and merged after Andy agrees. Beside them, the proving map is being built in three stages, and Andy plays each one: the flat map (`proving-map`, ready to play), rocks, trees and fences (`proving-objects`, built, faults with rocks fixed, being retested), then hills for the player (`hills-player`). It is a test map, only in the admin panel. The power-up icons are in `main` for testing only: a switch in the admin panel, off by default, puts them on the map, and they have no effect. Building the effects waits for Andy's decision.
 
 **Known issue:** the hull's corners can overlap a wall by up to 0.22 m (Heavy 0.34 m, Scout 0.09 m), and a shell can visibly graze a corner without hitting it, because the collision shapes are simpler than the visible ones. Decide after the playtest whether it matters.
-
-**Known bug, to fix after the pause:** with a player who stands still, an enemy can stop behind another one and not fire again (`fix-enemy-queueing`). Another enemy always keeps firing, so a round does not get stuck.
 
 ## 2. Requirements (from Andy)
 

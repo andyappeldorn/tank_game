@@ -197,6 +197,37 @@
       "notes": "Asked for by Andy (2026-12-24). Suggested meaning: all enemies, destroyed ones included, go back to their start positions with full hit points and know nothing about the player. The player keeps position, hit points and shells. Built and reviewed. Combined with the T key and up to five enemies, and passed the game-tester check as one version on 2026-12-24. Andy played it and approved it (2026-12-24): \"plays well, merge it into main\"."
     },
     {
+      "id": "fix-firing-drive-stuck",
+      "title": "Enemy driving to a firing place does not get stuck behind a tank farther away",
+      "milestone": "M7 Polish",
+      "status": "idea",
+      "owner": "sr-software-dev-manager",
+      "needs": [
+        "fix-enemy-queueing"
+      ],
+      "notes": "Small bug found by game-tester (2026-12-25), harmless so far: 6 of 300 drives. An enemy plans its route around tanks within 6 m only (AvoidDistance), so a tank that stood farther away can block it on the way. In EnemyTank.cs, SetDestination. Andy decides whether and when to fix it."
+    },
+    {
+      "id": "fix-aim-line-dot",
+      "title": "Aiming line does not cause an error when tanks overlap",
+      "milestone": "M7 Polish",
+      "status": "idea",
+      "owner": "movement-developer",
+      "needs": [],
+      "notes": "Small bug found by movement-developer (2026-12-25), only seen when a test forced tanks to overlap. AimLine.DrawDot can report \"Argument is not normalized\". Likely cause, not confirmed: the line starts inside another tank, so the hit has no direction. Jenny wrote the aiming line and has an open branch, so ask her before changing it. Andy decides whether and when to fix it."
+    },
+    {
+      "id": "fix-enemy-in-object-cell",
+      "title": "Enemy pushed against a fence or tree can always drive away",
+      "milestone": "M7 Polish",
+      "status": "idea",
+      "owner": "sr-software-dev-manager",
+      "needs": [
+        "proving-objects"
+      ],
+      "notes": "Small bug found by game-tester (2026-12-25), never seen in play: an enemy whose middle is inside the cell of an object may never leave it, 20 of 20 when placed at a fence by the test. Likely cause, not confirmed: its route leads to the middle of its own cell first. Retest (2026-12-25): it never happened in about 510 simulated minutes of play with ramming and 100 minutes of patrol. But an enemy placed in such a cell stands still to the end of the round, 0 of 20 got out in every case. So it must be fixed before anything can move or place enemies there, such as hills or a new way to place objects. Until then Andy decides whether and when to fix it."
+    },
+    {
       "id": "admin-settings-shells",
       "title": "Admin panel settings for starting shells, pickup return time and shell gravity",
       "milestone": "M2b Vertical aim",
@@ -206,7 +237,7 @@
         "admin-reset-enemies",
         "ammo-pickups"
       ],
-      "notes": "Approved by Andy (2026-12-24). Three of five new settings: starting shells of each type, how long until a pickup returns, and shell gravity. Gravity applies equally to the player and enemies, and to where enemies aim. The panel gets longer, so it needs groups or scrolling to stay clear of the hit points, shell row and result. Waits for the version with vertical aim, limited shells and pickups, and must not delay its test or playtest. Paused by Andy (2026-12-24)."
+      "notes": "Approved by Andy (2026-12-24). Three of five new settings: starting shells of each type, how long until a pickup returns, and shell gravity. Gravity applies equally to the player and enemies, and to where enemies aim. The panel gets longer, so it needs groups or scrolling to stay clear of the hit points, shell row and result."
     },
     {
       "id": "admin-settings-sight",
@@ -218,7 +249,7 @@
         "admin-settings-shells",
         "idea-sight-cone"
       ],
-      "notes": "Approved by Andy (2026-12-24). Two of five new settings: how long enemies chase after losing sight, and how fast their sight shrinks when they move. Waits for the sight cone, and must not delay its test or playtest. Paused by Andy (2026-12-24)."
+      "notes": "Approved by Andy (2026-12-24). Two of five new settings: how long enemies chase after losing sight, and how fast their sight shrinks when they move."
     },
     {
       "id": "wall-textures",
@@ -283,7 +314,7 @@
         "keyboard-aim-and-fire",
         "m2b-vertical-aim"
       ],
-      "notes": "Agreed by Jenny (2026-12-24): mouse and keyboard must work at the same time, with no mode to switch. Done: playing without a click, through the pause menu. To do: up and down arrows raise and lower the gun; the test panel gives up keyboard focus when it slides away, so arrows and Space cannot change a setting; Space fires again after switching windows without a click first. Paused by Andy (2026-12-24)."
+      "notes": "Agreed by Jenny (2026-12-24): mouse and keyboard must work at the same time, with no mode to switch. Done: playing without a click, through the pause menu. To do: up and down arrows raise and lower the gun; the test panel gives up keyboard focus when it slides away, so arrows and Space cannot change a setting; Space fires again after switching windows without a click first."
     },
     {
       "id": "idea-shot-accuracy",
@@ -294,7 +325,7 @@
       "needs": [
         "idea-shell-types"
       ],
-      "notes": "Future feature from Andy (2026-12-24): a shot fired while moving is less accurate than one fired sitting still. Decided by Andy: applies to enemies as well as the player; accuracy is a cone projected from the gun, and each shot gets a random error within its range. To decide: cone width standing still and at full speed, whether turning the hull or turret widens it, how fast it narrows after stopping, whether it differs by shell type, and whether the cone is shown on screen. Enemies already have a random aim error of up to 4 degrees: replace it with this rule instead of adding both. One shared rule in scripts/core for both sides; sr-software-dev-manager owns the enemy part. Paused by Andy (2026-12-24)."
+      "notes": "Future feature from Andy (2026-12-24): a shot fired while moving is less accurate than one fired sitting still. Decided by Andy: applies to enemies as well as the player; accuracy is a cone projected from the gun, and each shot gets a random error within its range. To decide: cone width standing still and at full speed, whether turning the hull or turret widens it, how fast it narrows after stopping, whether it differs by shell type, and whether the cone is shown on screen. Enemies already have a random aim error of up to 4 degrees: replace it with this rule instead of adding both. One shared rule in scripts/core for both sides; sr-software-dev-manager owns the enemy part."
     },
     {
       "id": "idea-sight-cone",
@@ -311,12 +342,12 @@
       "id": "fix-enemy-queueing",
       "title": "Enemies do not stop for good behind another enemy",
       "milestone": "M2c Sight",
-      "status": "planned",
+      "status": "done",
       "owner": "sr-software-dev-manager",
       "needs": [
         "idea-sight-cone"
       ],
-      "notes": "Bug found by game-tester (2026-12-24). With a player who stands still, an enemy that sees the player can stop behind another one and not fire again: in 10 of 20 rounds of 300 s on basic and town, for up to 291 s. Likely cause, from reading the code: an enemy that sees the player waits anywhere within 8 m, even if its line of fire is blocked. It never leaves a round stuck, because another enemy keeps firing at most 2 s apart. Paused by Andy (2026-12-24)."
+      "notes": "Bug found by game-tester (2026-12-24). With a player who stands still, an enemy that sees the player can stop behind another one and not fire again: in 10 of 20 rounds of 300 s on basic and town, for up to 291 s. Cause confirmed: an enemy that sees the player waits within 8 m without checking its line of fire, and another enemy on that line blocks every shot. Measured before the fix with five enemies and a player standing still, 20 rounds of 300 s for each map: an enemy was stuck for more than 30 s in 10 rounds on basic, 10 on town and 2 on lanes. It never leaves a round stuck, because another enemy keeps firing at most 2 s apart. Started first when Andy ended the pause (2026-12-24), on branch work/enemy-queueing. No difficulty values change. The fix: after 2.5 s behind another enemy without firing, it drives to the nearest place with a clear line, within 6 m of the player, that no other enemy uses or needs. Passed its game-tester check (2026-12-25), committed as 03faa03. Rounds with an enemy stuck for more than 10 s, 40 rounds for each map: basic 21 before, 5 after; town 20 and 9; lanes 3 and 0. Proven on basic; town is better, but not proven by the rule set beforehand. Normal rounds: with the usual test player all 240 are identical, and with the slow one 238 of 240, the other two ending with the same result. A player who stands still among five enemies takes about 2 to 14% more hits, depending on the map, which is expected. A stand can still last long when there is no free place: once 273 s on town. Also passed on the proving map. Andy agreed, and it was merged into main as f94668d (2026-12-25)."
     },
     {
       "id": "m2c-player-sight",
@@ -327,7 +358,7 @@
       "needs": [
         "idea-sight-cone"
       ],
-      "notes": "Back to planned: it needs the enemy sight cone to work first, and a decision from Andy: enemies out of sight hidden completely, or a faded last known position. Uses the same rule as the enemies, needed by release. Enemies are always visible now. Paused by Andy (2026-12-24)."
+      "notes": "Back to planned: it needs the enemy sight cone to work first, and a decision from Andy: enemies out of sight hidden completely, or a faded last known position. Uses the same rule as the enemies, needed by release. Enemies are always visible now."
     },
     {
       "id": "m6-more-maps",
@@ -361,6 +392,51 @@
         "m6-more-maps"
       ],
       "notes": "Decided by Andy (2026-12-24): after a round R restarts, and after a win T continues to the next map. After a loss only R is offered. After the last map T starts again at the first, and the win screen there says \"Press T to start over\" instead of \"Press T for the next map\" (Andy, 2026-12-24; in the combination). Both keys work only on the result screen. The next map starts a fresh round with full hit points. Suggested order: basic, town, lanes. The practice range is not part of it. Passed its game-tester check on 2026-12-24 with no bugs. The combination with up to five enemies and Reset enemies passed too. Andy played it and approved it (2026-12-24): \"plays well, merge it into main\". Known behavior: a map chosen in the admin panel on the win screen without pressing New round is ignored by T, while R uses it. A number of enemies chosen in the panel that equals the map's normal one is saved as normal, so 5 chosen on lanes gives 3 on basic after T. Both are left as they are, because they only affect the test panel."
+    },
+    {
+      "id": "proving-map",
+      "title": "Large flat map for trying out new objects (stage 1)",
+      "milestone": "M6 More maps",
+      "status": "testing",
+      "owner": "map-developer",
+      "needs": [
+        "m6-more-maps"
+      ],
+      "notes": "Asked for by Andy, who approved the plan (2026-12-24). 128 x 96 cells, 4 times lanes on each side, with four small hollow buildings and open areas for rocks, trees, fences and hills. Only in the admin panel's map list, not in the menu or the T order. Starts with 0 enemies; the panel can add up to 5. Larger maps get more pickups, up to about 12. The view distance grows to 350 m. Built on branch work/proving-map beside the queueing fix, and passed its game-tester check on 2026-12-24 with no bugs, except for the timing in a window, which waits for a quiet computer. basic, town and lanes play exactly as before. Waits for the timing and for Andy to play it. Enemies are slow to choose a destination on such a large map; that is fixed after the queueing fix. To judge by Andy: size, driving times (31 s from wall to wall with the Standard tank), the long wait for a fight with 1 enemy (over 600 s at most when standing still), and how small distant things look."
+    },
+    {
+      "id": "proving-objects",
+      "title": "Rocks, trees and fences on the proving map (stage 2)",
+      "milestone": "M6 More maps",
+      "status": "testing",
+      "owner": "map-developer",
+      "needs": [
+        "proving-map",
+        "fix-enemy-queueing"
+      ],
+      "notes": "Decided by Andy (2026-12-24): trees block tanks until a shell destroys them; fences block tanks, and shells fly over. Part of the approved plan, and open to change: one hit from any shell fells a tree, a new round brings trees back, rocks block tanks, shells and sight and cannot be destroyed, and trees and fences do not hide the player from enemies. Placeholder shapes. Andy said to go ahead (2026-12-25). The objects are built on branch work/proving-objects and passed the project manager's review and checks (2026-12-25), so Andy can try them. The last step is built on branch work/proving-gaps and reviewed: enemies drive through the gap of a felled tree, and choose a destination about three times as fast on large maps. Game-tester (2026-12-25): trees, fences, the gap and round changes passed; rocks failed. The Scout can lock for good in the corner between two rocks, and a rock can push the Heavy tank into the ground or up. The height is fixed in Tank.cs and reviewed: a tank now always keeps its height. The corner lock is cured by a round collision shape. Both are reviewed together: no locks and no height changes in the project manager's own runs. Retest (2026-12-25): rocks, corners, heights, targets, trees, fences and the gap passed, with no locks and no height changes. Full rounds and the fix for firing places are still being retested. Known for the placeholder shape: a shell stops a little before the drawn stone, usually 0.16 to 0.25 m, and a grazing shot up to about 1 m; a fuller rock model can fix that if it bothers Andy. Full rounds passed: 48 rounds with five enemies among the objects, nobody stuck, and 900 of 900 rounds on the normal maps are the same as before. One more fault is fixed: an enemy behind another one now also uses firing places across a fence or past a tree. The timing in a window waits for a quiet computer. In the version Andy can play now, enemies still go around the gap."
+    },
+    {
+      "id": "hills-player",
+      "title": "Hills that the player can drive on (stage 3)",
+      "milestone": "M6 More maps",
+      "status": "planned",
+      "owner": "movement-developer",
+      "needs": [
+        "proving-objects"
+      ],
+      "notes": "Decided by Andy (2026-12-24): the player drives on hills first, and enemies stay off them. Starts with a trial: driving and tilt on one hill, which Andy plays before the rest is built. If it feels wrong, this stage ends there. Known limit: enemies aim level, so a player on top of a hill is mostly safe from them (hills-enemies). map-developer adds the hills to the map, and gameplay-developer makes them block an enemy's sight. Before it starts, check whether hills can bring an enemy into an object's cell; if so, fix-enemy-in-object-cell comes first."
+    },
+    {
+      "id": "hills-enemies",
+      "title": "Enemies drive on hills and aim up and down",
+      "milestone": "M6 More maps",
+      "status": "idea",
+      "owner": "sr-software-dev-manager",
+      "needs": [
+        "hills-player"
+      ],
+      "notes": "Reminder asked for by Andy (2026-12-24), for after hills-player: enemies drive on hills, and raise and lower their guns. Not agreed work yet. Bring it up when Andy has tried stage 3."
     },
     {
       "id": "m7-art",
@@ -437,7 +513,7 @@
       "needs": [
         "main-menu-screen"
       ],
-      "notes": "Agreed by Jenny (2026-12-24). Esc opens one main menu: Resume, Restart round, Settings (Controls, Sound, Display), Dev and Quit. The Dev page holds the admin panel's switches and is its own scene; the main menu adds it only in development builds, so the released game does not contain it. P stays as a shortcut to it, and the slide-out handle stays at first. The main menu takes over pausing and releasing the mouse from the panel and Main.cs. Rename admin to dev in the same change: the AdminPanel scene and script, the admin_panel input action, CLAUDE.md (test switches then belong on the Dev page and nowhere else) and the documents. Existing feature ids stay the same. It changes the panel that Andy asked for, so ask Andy before starting. Paused by Andy (2026-12-24)."
+      "notes": "Agreed by Jenny (2026-12-24). Esc opens one main menu: Resume, Restart round, Settings (Controls, Sound, Display), Dev and Quit. The Dev page holds the admin panel's switches and is its own scene; the main menu adds it only in development builds, so the released game does not contain it. P stays as a shortcut to it, and the slide-out handle stays at first. The main menu takes over pausing and releasing the mouse from the panel and Main.cs. Rename admin to dev in the same change: the AdminPanel scene and script, the admin_panel input action, CLAUDE.md (test switches then belong on the Dev page and nowhere else) and the documents. Existing feature ids stay the same. It changes the panel that Andy asked for, so ask Andy before starting."
     },
     {
       "id": "m7-difficulty",
@@ -454,12 +530,12 @@
       "id": "controls-small-fixes",
       "title": "Small fixes on the Controls page and the result screen",
       "milestone": "M7 Polish",
-      "status": "planned",
+      "status": "in_progress",
       "owner": "sr-software-dev-manager",
       "needs": [
         "m6-progression"
       ],
-      "notes": "Found by game-tester in the merged version (2026-12-24), none of them blocking: (1) a click elsewhere, the mouse wheel or lost focus drops a waiting key change without a message, and the wheel should probably not; (2) P can be chosen for an action without a warning, but opens the admin panel in development builds; (3) with the same key for Play again and Next map, it always replays, although both hints show; (4) a failed save of the controls is only logged; (5) a far too large key number edited into the saved file by hand is accepted. Paused by Andy (2026-12-24)."
+      "notes": "Found by game-tester in the merged version (2026-12-24), none of them blocking: (1) a click elsewhere, the mouse wheel or lost focus drops a waiting key change without a message, and the wheel should probably not; (2) P can be chosen for an action without a warning, but opens the admin panel in development builds; (3) with the same key for Play again and Next map, it always replays, although both hints show; (4) a failed save of the controls is only logged; (5) a far too large key number edited into the saved file by hand is accepted. Already settled: when an action has no key, the result screen says \"Press Esc for the menu\". Started 2026-12-25 on branch work/controls-small-fixes. Jenny's open branch power-up-effects also changes Hud.cs, so (3) stays as small as possible there."
     },
     {
       "id": "m7-windows-export",
@@ -562,7 +638,7 @@
       "status": "idea",
       "owner": "",
       "needs": [],
-      "notes": "Idea from Andy (2026-12-24). To decide: how many mines a pickup gives, how they are placed, damage and blast size, arming time, whether the player's own mines can hurt the player, whether enemies see and avoid them, and whether it is found on the map or earned. Paused by Andy (2026-12-24)."
+      "notes": "Idea from Andy (2026-12-24). To decide: how many mines a pickup gives, how they are placed, damage and blast size, arming time, whether the player's own mines can hurt the player, whether enemies see and avoid them, and whether it is found on the map or earned."
     },
     {
       "id": "m3-drone-flight",
@@ -673,7 +749,7 @@
       "needs": [
         "idea-shell-types"
       ],
-      "notes": "Idea from Andy (2026-12-24). Needs a larger damage scale first, so that weapons weaker than a light shell are possible: hit points and damage of all tanks and shells go up together. Also needs a limited magazine, and a reload with a delay when it is empty. To decide: range, damage per bullet, rate of fire, magazine size, reload time, whether spare ammunition is unlimited, how it is selected and fired, whether a manual reload is allowed, whether enemies get one, and whether the main gun gets a magazine too. Health bars show one segment per hit point today, so they need a new layout. Shot accuracy (idea-shot-accuracy) would apply to it. Paused by Andy (2026-12-24)."
+      "notes": "Idea from Andy (2026-12-24). Needs a larger damage scale first, so that weapons weaker than a light shell are possible: hit points and damage of all tanks and shells go up together. Also needs a limited magazine, and a reload with a delay when it is empty. To decide: range, damage per bullet, rate of fire, magazine size, reload time, whether spare ammunition is unlimited, how it is selected and fired, whether a manual reload is allowed, whether enemies get one, and whether the main gun gets a magazine too. Health bars show one segment per hit point today, so they need a new layout. Shot accuracy (idea-shot-accuracy) would apply to it."
     }
   ]
 }
