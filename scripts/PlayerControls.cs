@@ -18,6 +18,7 @@ public static class PlayerControls
 
     /// <summary>In the player's own folder on this computer, outside the game and the repository.</summary>
     private const string SavePath = "user://controls.cfg";
+    private const string AdminPanelAction = "admin_panel";
     private const string SpeedSection = "speed_percent";
     private const string MouseSpeedKey = "mouse";
     private const string AimKeySpeedKey = "aim_keys";
@@ -46,6 +47,9 @@ public static class PlayerControls
 
     /// <summary>Speed of aiming with the keyboard, in percent of normal.</summary>
     public static int AimKeySpeed { get; private set => field = ClampSpeed(value); } = NormalSpeed;
+
+    /// <summary>Whether the last change was saved. When it was not, it still works until the game is closed.</summary>
+    public static bool IsSaved { get; private set; } = true;
 
     private static bool _loaded;
 
@@ -121,7 +125,7 @@ public static class PlayerControls
     /// keeps the Command and Windows keys for itself.
     /// </summary>
     public static bool CanUse(InputSlot slot, int code) => slot == InputSlot.Keyboard
-        ? code > 0 && (Key)code is not (Key.Escape or Key.Meta or Key.Unknown) && OS.GetKeycodeString((Key)code) != ""
+        ? Enum.IsDefined((Key)code) && (Key)code is not (Key.Escape or Key.Meta or Key.Special or Key.Unknown) && OS.GetKeycodeString((Key)code) != ""
         : (MouseButton)code is MouseButton.Left or MouseButton.Right or MouseButton.Middle
             or MouseButton.Xbutton1 or MouseButton.Xbutton2;
 
@@ -160,11 +164,17 @@ public static class PlayerControls
     }
 
     /// <summary>The key and the mouse button of an action, such as "R or Right button". Empty when neither is set.</summary>
-    public static string Describe(string action) => string.Join(" or ",
+    /// <param name="except">Leaves out what this other action has too.</param>
+    public static string Describe(string action, string? except = null) => string.Join(" or ",
         from slot in Enum.GetValues<InputSlot>()
         let code = Keys.Get(action, slot)
-        where code != KeyMap.None
+        where code != KeyMap.None && (except is null || !Keys.IsShared(action, except, slot))
         select NameOf(slot, code));
+
+    /// <summary>Whether an action has the key that opens the admin panel. A released game has no panel.</summary>
+    public static bool OpensAdminPanel(string action) =>
+        OS.IsDebugBuild() && InputMap.ActionGetEvents(AdminPanelAction).Any(
+            open => InputMap.ActionGetEvents(action).Any(own => own.IsMatch(open)));
 
     private static int ClampSpeed(int percent) => Math.Clamp(percent, LeastSpeed, MostSpeed);
 
@@ -181,7 +191,9 @@ public static class PlayerControls
     private static int ReadNumber(ConfigFile file, string section, string key, int otherwise)
     {
         Variant value = file.GetValue(section, key, otherwise);
-        return value.VariantType == Variant.Type.Int ? value.AsInt32() : otherwise;
+        // Without the check, a number that is too large would turn into another one.
+        return value.VariantType == Variant.Type.Int && value.AsInt64() is >= int.MinValue and <= int.MaxValue
+            ? value.AsInt32() : otherwise;
     }
 
     /// <summary>Replaces keys and mouse buttons, and leaves other devices as they are.</summary>
@@ -231,7 +243,8 @@ public static class PlayerControls
         Error error = file.GetSections().Length > 0 ? file.Save(SavePath)
             : FileAccess.FileExists(SavePath) ? DirAccess.RemoveAbsolute(SavePath)
             : Error.Ok;
-        if (error != Error.Ok)
+        IsSaved = error == Error.Ok;
+        if (!IsSaved)
         {
             GD.PushError($"The controls could not be saved: {error}");
         }

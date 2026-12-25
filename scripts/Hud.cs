@@ -57,15 +57,16 @@ public partial class Hud : CanvasLayer
             return;
         }
 
-        if (@event.IsActionPressed("restart"))
-        {
-            _result.Hide();
-            EmitSignal(SignalName.RestartRequested);
-        }
-        else if (_nextMapHint.Visible && @event.IsActionPressed("next_map"))
+        // A key that is set for both goes on to the next map, because the pause menu can replay as well.
+        if (_nextMapHint.Visible && @event.IsActionPressed("next_map"))
         {
             _result.Hide();
             EmitSignal(SignalName.NextMapRequested);
+        }
+        else if (@event.IsActionPressed("restart"))
+        {
+            _result.Hide();
+            EmitSignal(SignalName.RestartRequested);
         }
     }
 
@@ -126,7 +127,8 @@ public partial class Hud : CanvasLayer
     public void ShowKeys()
     {
         _nextMapHint.Text = Hint("next_map", _isLastMap ? "to start over" : "for the next map");
-        _restartHint.Text = Hint("restart", "to play again");
+        string replayKeys = PlayerControls.Describe("restart", except: _nextMapHint.Visible ? "next_map" : null);
+        _restartHint.Text = replayKeys == "" ? "Press Esc for the menu" : $"Press {replayKeys} to play again";
     }
 
     private static string Hint(string action, string result) =>
