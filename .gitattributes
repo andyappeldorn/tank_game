@@ -1,0 +1,8 @@
+# Store text with LF, so switching between Windows and Mac shows no false changes.
+* text=auto
+
+*.jpg binary
+*.png binary
+*.wav binary
+*.ogg binary
+*.glb binary

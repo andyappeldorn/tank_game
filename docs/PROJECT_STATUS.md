@@ -177,13 +177,31 @@ enum RoundState { Playing, Won, Lost }  // the first result is final; a round wi
 
 **Risks:** driving feel changing in task 1, tanks getting stuck on corners or each other, and difficulty being a guess until task 9.
 
-## 7. Setup on Windows
+## 7. Setup
+
+### Windows
 
 1. Install the .NET 10 SDK. Godot 4.8 C# projects require it.
 2. Download the **.NET** build of Godot 4.8 and unzip it. Keep the `GodotSharp` folder beside the executable.
 3. Set a `GODOT4` environment variable to the full path of the Godot `_console.exe`, and `GODOT4_GUI` to the main `.exe` beside it (used by F5), then restart VS Code.
 4. Install the VS Code extensions C#, C# Dev Kit, godot-tools and Claude Code **in the profile that opens this folder**. Extensions are separate for each profile. "Configured debug type 'coreclr' is not supported" means the C# extension is missing from the current one.
 5. In Godot, set VS Code as the external .NET editor in Editor Settings.
+
+### Mac
+
+1. Install the .NET 10 SDK.
+2. Download the **.NET** build of Godot 4.8 for macOS, the same version as on Windows. Unzip it and move `Godot_mono.app` to an Applications folder.
+3. Set `GODOT4` and `GODOT4_GUI` in `~/.zshrc`, both to the full path of `Godot_mono.app/Contents/MacOS/Godot`, then restart VS Code.
+4. Follow steps 4 and 5 of the Windows setup.
+
+### Switching between computers
+
+- Commit and push on one computer, then pull on the other.
+- After pulling, run `dotnet build` and the Godot `--import` command. `.godot/`, `bin/` and `obj/` are not in git.
+- `art_reference/` is not in git either. Copy it by hand if you need it.
+- Playtest milestones on Windows, the system the game is released for.
+
+### Both systems
 
 `project/assembly_name` in `project.godot` must match the `.csproj` file name.
 
