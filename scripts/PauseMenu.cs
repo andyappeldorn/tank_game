@@ -23,6 +23,9 @@ public partial class PauseMenu : CanvasLayer
     /// <summary>Whether Escape may open the menu now.</summary>
     public Func<bool> CanOpen { get; set; } = () => true;
 
+    /// <summary>What the button to start over says.</summary>
+    public string RestartText { set => GetNode<Button>("%Restart").Text = value; }
+
     private Control _window = null!;
     private ControlsPage _controls = null!;
     private Button _resume = null!;
@@ -48,7 +51,12 @@ public partial class PauseMenu : CanvasLayer
         _controls.Changed += () => EmitSignal(SignalName.ControlsChanged);
         GetNode<Button>("%Restart").Pressed += () => EmitSignal(SignalName.RestartRequested);
         GetNode<Button>("%MainMenu").Pressed += () => EmitSignal(SignalName.MainMenuRequested);
-        GetNode<Button>("%Quit").Pressed += () => GetTree().Quit();
+        GetNode<Button>("%Quit").Pressed += () =>
+        {
+            // The same notice as from closing the window, so that the game can save what it has to.
+            GetTree().Root.PropagateNotification((int)NotificationWMCloseRequest);
+            GetTree().Quit();
+        };
         Hide();
     }
 

@@ -1,4 +1,4 @@
-[gd_scene load_steps=8 format=3]
+[gd_scene load_steps=9 format=3]
 
 [ext_resource type="Script" path="res://scripts/MainMenu.cs" id="1"]
 [ext_resource type="PackedScene" path="res://scenes/PlayerTank.tscn" id="2"]
@@ -16,6 +16,8 @@ corner_radius_top_left = 6
 corner_radius_top_right = 6
 corner_radius_bottom_right = 6
 corner_radius_bottom_left = 6
+
+[sub_resource type="StyleBoxEmpty" id="empty"]
 
 [sub_resource type="Theme" id="theme"]
 default_font_size = 18
@@ -51,7 +53,7 @@ grow_vertical = 2
 
 [node name="Lines" type="VBoxContainer" parent="Window"]
 layout_mode = 2
-theme_override_constants/separation = 24
+theme_override_constants/separation = 16
 
 [node name="Title" type="Label" parent="Window/Lines"]
 layout_mode = 2
@@ -59,26 +61,51 @@ theme_override_font_sizes/font_size = 56
 text = "Tank Game"
 horizontal_alignment = 1
 
+[node name="Mode" type="VBoxContainer" parent="Window/Lines"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="Modes" type="HBoxContainer" parent="Window/Lines/Mode"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(340, 0)
+layout_mode = 2
+size_flags_horizontal = 4
+theme_override_constants/separation = 6
+
+[node name="ModeText" type="Label" parent="Window/Lines/Mode"]
+unique_name_in_owner = true
+theme_override_colors/font_color = Color(1, 1, 1, 0.65)
+layout_mode = 2
+text = ""
+horizontal_alignment = 1
+
 [node name="Choices" type="HBoxContainer" parent="Window/Lines"]
 layout_mode = 2
 theme_override_constants/separation = 24
 
 [node name="MapChoice" type="PanelContainer" parent="Window/Lines/Choices"]
-custom_minimum_size = Vector2(340, 220)
+custom_minimum_size = Vector2(380, 220)
 layout_mode = 2
 theme_override_styles/panel = SubResource("window")
 
-[node name="Lines" type="VBoxContainer" parent="Window/Lines/Choices/MapChoice"]
+[node name="MapOrScores" type="TabContainer" parent="Window/Lines/Choices/MapChoice"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_styles/panel = SubResource("empty")
+tabs_visible = false
+use_hidden_tabs_for_min_size = true
+
+[node name="Lines" type="VBoxContainer" parent="Window/Lines/Choices/MapChoice/MapOrScores"]
 layout_mode = 2
 theme_override_constants/separation = 10
 
-[node name="Title" type="Label" parent="Window/Lines/Choices/MapChoice/Lines"]
+[node name="Title" type="Label" parent="Window/Lines/Choices/MapChoice/MapOrScores/Lines"]
 theme_override_colors/font_color = Color(1, 0.8, 0.3, 1)
 layout_mode = 2
 text = "Map"
 
 [node name="TankChoice" type="PanelContainer" parent="Window/Lines/Choices"]
-custom_minimum_size = Vector2(340, 220)
+custom_minimum_size = Vector2(380, 220)
 layout_mode = 2
 theme_override_styles/panel = SubResource("window")
 
@@ -91,10 +118,52 @@ theme_override_colors/font_color = Color(1, 0.8, 0.3, 1)
 layout_mode = 2
 text = "Tank"
 
-[node name="Maps" type="VBoxContainer" parent="Window/Lines/Choices/MapChoice/Lines"]
+[node name="Maps" type="VBoxContainer" parent="Window/Lines/Choices/MapChoice/MapOrScores/Lines"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_constants/separation = 6
+
+[node name="ScoreLines" type="VBoxContainer" parent="Window/Lines/Choices/MapChoice/MapOrScores"]
+visible = false
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="Title" type="Label" parent="Window/Lines/Choices/MapChoice/MapOrScores/ScoreLines"]
+theme_override_colors/font_color = Color(1, 0.8, 0.3, 1)
+layout_mode = 2
+text = "Top five"
+
+[node name="NoScores" type="Label" parent="Window/Lines/Choices/MapChoice/MapOrScores/ScoreLines"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "No scores yet"
+
+[node name="Scores" type="GridContainer" parent="Window/Lines/Choices/MapChoice/MapOrScores/ScoreLines"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/h_separation = 16
+theme_override_constants/v_separation = 6
+columns = 4
+
+[node name="ScoreTitle" type="Label" parent="Window/Lines/Choices/MapChoice/MapOrScores/ScoreLines/Scores"]
+theme_override_colors/font_color = Color(1, 1, 1, 0.65)
+layout_mode = 2
+text = "Score"
+
+[node name="LevelTitle" type="Label" parent="Window/Lines/Choices/MapChoice/MapOrScores/ScoreLines/Scores"]
+theme_override_colors/font_color = Color(1, 1, 1, 0.65)
+layout_mode = 2
+text = "Level"
+
+[node name="TankTitle" type="Label" parent="Window/Lines/Choices/MapChoice/MapOrScores/ScoreLines/Scores"]
+theme_override_colors/font_color = Color(1, 1, 1, 0.65)
+layout_mode = 2
+text = "Tank"
+
+[node name="DateTitle" type="Label" parent="Window/Lines/Choices/MapChoice/MapOrScores/ScoreLines/Scores"]
+theme_override_colors/font_color = Color(1, 1, 1, 0.65)
+layout_mode = 2
+text = "Date"
 
 [node name="Tanks" type="VBoxContainer" parent="Window/Lines/Choices/TankChoice/Lines"]
 unique_name_in_owner = true

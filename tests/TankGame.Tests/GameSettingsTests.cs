@@ -14,6 +14,8 @@ public class GameSettingsTests
         Assert.False(new GameSettings { PlayerInvulnerable = true }.IsNormal);
         Assert.False(new GameSettings { PowerUpsOn = true }.IsNormal);
         Assert.False(new GameSettings { PowerUps = { ShieldHits = 4 } }.IsNormal);
+        Assert.False(new GameSettings { Mines = { MostHeld = 4 } }.IsNormal);
+        Assert.False(new GameSettings { Survival = { KeepsCondition = true } }.IsNormal);
         Assert.False(new GameSettings { MapPath = "res://maps/range.txt" }.IsNormal);
         Assert.False(new GameSettings { Enemies = 0 }.IsNormal);
     }

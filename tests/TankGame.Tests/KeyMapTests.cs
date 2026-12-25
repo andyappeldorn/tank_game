@@ -83,6 +83,21 @@ public class KeyMapTests
     }
 
     [Fact]
+    public void TheKeyCanBeSharedWithoutTheMouseButton()
+    {
+        KeyMap map = Create();
+        map.Set("restart", InputSlot.Keyboard, Space);
+        map.Set("restart", InputSlot.Mouse, RightButton);
+
+        Assert.True(map.IsShared("fire", "restart", InputSlot.Keyboard));
+        Assert.False(map.IsShared("fire", "restart", InputSlot.Mouse));
+
+        map.Set("fire", InputSlot.Mouse, KeyMap.None);
+        map.Set("restart", InputSlot.Mouse, KeyMap.None);
+        Assert.False(map.IsShared("fire", "restart", InputSlot.Mouse));
+    }
+
+    [Fact]
     public void EmptySlotsAndEqualNumbersInDifferentSlotsAreNotShared()
     {
         KeyMap map = Create();

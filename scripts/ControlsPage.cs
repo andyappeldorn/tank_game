@@ -23,12 +23,18 @@ public partial class ControlsPage : Control
 
     private const string NormalHint = "Choose a box to change it. The keyboard and the mouse work at the same time.";
 
+    private const string KeptHint = "The old one was kept.";
+    private const string NotSavedHint = "Your changes work now, but they could not be saved. They will be lost when you close the game.";
+
     /// <summary>Show the current controls, one for each control on the page.</summary>
     private readonly List<Action> _refreshers = [];
 
     private Label _hint = null!;
     private Button _firstSlot = null!;
     private bool _refreshing;
+
+    /// <summary>The last wait ended without a choice.</summary>
+    private bool _wasKept;
 
     /// <summary>The slot that waits for a key or a mouse button.</summary>
     private (string Action, InputSlot Slot)? _waiting;
@@ -106,14 +112,15 @@ public partial class ControlsPage : Control
         }
         else if (@event is InputEventMouseButton { Pressed: true } click)
         {
+            // Nothing else on the page may change, or the hint would no longer be about this box.
+            GetViewport().SetInputAsHandled();
             if (waiting.Slot == InputSlot.Mouse)
             {
-                GetViewport().SetInputAsHandled();
                 Choose(waiting, (int)click.ButtonIndex);
             }
-            else
+            else if (click.ButtonIndex is not (MouseButton.WheelUp or MouseButton.WheelDown
+                or MouseButton.WheelLeft or MouseButton.WheelRight))
             {
-                // The click goes on to whatever it is on.
                 StopWaiting();
             }
         }
@@ -129,6 +136,8 @@ public partial class ControlsPage : Control
         else
         {
             StopWaiting();
+            _wasKept = false;
+            Refresh();
         }
     }
 
@@ -147,6 +156,7 @@ public partial class ControlsPage : Control
     private void StartWaiting(string action, InputSlot slot)
     {
         _waiting = (action, slot);
+        _wasKept = false;
         Refresh();
     }
 
@@ -155,6 +165,7 @@ public partial class ControlsPage : Control
         if (_waiting is not null)
         {
             _waiting = null;
+            _wasKept = true;
             Refresh();
         }
     }
@@ -233,6 +244,11 @@ public partial class ControlsPage : Control
         }
 
         string[] others = [.. PlayerControls.Keys.SharedWith(action).Select(other => PlayerControls.Names[other])];
+        if (PlayerControls.OpensAdminPanel(action))
+        {
+            others = [.. others, "Admin panel"];
+        }
+
         return others.Length == 0 ? "" : $"Also used for: {string.Join(", ", others)}";
     }
 
@@ -245,6 +261,7 @@ public partial class ControlsPage : Control
         }
 
         write();
+        _wasKept = false;
         Refresh();
         EmitSignal(SignalName.Changed);
     }
@@ -257,7 +274,10 @@ public partial class ControlsPage : Control
             refresh();
         }
 
-        _hint.Text = _waiting is null ? NormalHint : "Press Esc to keep the old one.";
+        _hint.Text = _waiting is not null ? "Press Esc to keep the old one."
+            : _wasKept ? KeptHint
+            : PlayerControls.IsSaved ? NormalHint : NotSavedHint;
+        _hint.Modulate = _hint.Text == NotSavedHint ? WarningColor : Colors.White;
         _refreshing = false;
     }
 }

@@ -70,6 +70,9 @@ public sealed class KeyMap
 
     /// <summary>The other actions with the same key or the same mouse button.</summary>
     public IEnumerable<string> SharedWith(string action) => Actions.Where(other =>
-        other != action
-        && Slots.Any(slot => Get(action, slot) != None && Get(action, slot) == Get(other, slot)));
+        other != action && Slots.Any(slot => IsShared(action, other, slot)));
+
+    /// <summary>Whether both actions have the same key, or the same mouse button.</summary>
+    public bool IsShared(string action, string other, InputSlot slot) =>
+        Get(action, slot) != None && Get(action, slot) == Get(other, slot);
 }

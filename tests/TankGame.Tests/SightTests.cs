@@ -221,6 +221,31 @@ public class SightTests
         Assert.Equal(11f, _sight.Reach, 0.001f);
     }
 
+    [Fact]
+    public void AChaseSeesFartherInAllDirectionsAlsoWhileMoving()
+    {
+        _sight.Values = new SightValues().InChase(1.25f);
+        Update(Driving, seconds: 5f);
+        foreach (float degrees in (float[])[0f, 90f, 180f, 270f])
+        {
+            Assert.True(Sees(At(degrees, 20f)));
+            Assert.False(Sees(At(degrees, 20.01f)));
+        }
+
+        _sight.Values = new SightValues();
+        Assert.False(Sees(Ahead(6.01f)));
+    }
+
+    [Theory]
+    [InlineData(0f)]
+    [InlineData(0.5f)]
+    public void AChaseNeverSeesLessThanTheLongRange(float factor) =>
+        Assert.Equal(16f, new SightValues().InChase(factor).ShortRange);
+
+    [Fact]
+    public void AShortSightedTankStaysShortSightedInAChase() =>
+        Assert.Equal(5f, (new SightValues { LongRange = 4f }).InChase(1.25f).ShortRange);
+
     private void Extend() => Update(0f, seconds: 4f);
 
     private void Update(float speed, float seconds)

@@ -8,6 +8,10 @@ public sealed class Health(int maximum)
     public int Maximum { get; } = maximum;
     public int Current { get; private set; } = maximum;
 
+    /// <summary>Starts with less than the maximum, but always with at least one.</summary>
+    public Health(int maximum, int left)
+        : this(maximum) => Current = Math.Clamp(left, 1, maximum);
+
     public bool IsDamaged => Current < Maximum;
     public bool IsDestroyed => Current <= 0;
 

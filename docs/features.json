@@ -225,7 +225,7 @@
       "needs": [
         "proving-objects"
       ],
-      "notes": "Small bug found by game-tester (2026-12-25), never seen in play: an enemy whose middle is inside the cell of an object may never leave it, 20 of 20 when placed at a fence by the test. Likely cause, not confirmed: its route leads to the middle of its own cell first. Retest (2026-12-25): it never happened in about 510 simulated minutes of play with ramming and 100 minutes of patrol. But an enemy placed in such a cell stands still to the end of the round, 0 of 20 got out in every case. So it must be fixed before anything can move or place enemies there, such as hills or a new way to place objects. Until then Andy decides whether and when to fix it."
+      "notes": "Small bug found by game-tester (2026-12-25), never seen in play: an enemy whose middle is inside the cell of an object may never leave it, 20 of 20 when placed at a fence by the test. Cause, corrected by the retest: from a blocked start cell it finds no route at all, and plans again and again. Retest (2026-12-25): it never happened in about 510 simulated minutes of play with ramming and 100 minutes of patrol. But an enemy placed in such a cell stands still to the end of the round, 0 of 20 got out in every case. So it must be fixed before anything can move or place enemies there, such as hills or a new way to place objects. Until then Andy decides whether and when to fix it."
     },
     {
       "id": "admin-settings-shells",
@@ -336,7 +336,7 @@
       "needs": [
         "m2-attack"
       ],
-      "notes": "Andy (2026-12-24): sight starts at short range and extends the longer a tank is stationary, only in the direction of the turret, as a narrow vision cone. For both sides by release, enemies first. The cone is built for the enemies in its own worktree. Also asked for by Andy (2026-12-24): a timer, so that an enemy that loses sight of the player keeps chasing toward the last known position for a while before it searches. It starts at 2 s, for Andy to judge. Both are built and reviewed. Decided by Andy (2026-12-24): when such an enemy sees the player again, it may fire only after 0.2 s. The first sighting keeps its 0.5 s reaction. All three passed their game-tester check on 2026-12-24, also in the merged version. In main. Waits for Andy to play it. One known bug, to fix after the merge: fix-enemy-queueing. For Andy to judge: with the delay, a player who drives out, stops for 1 s and hides for 1.5 s is hit more often (21.8 instead of 1.8 times a minute), because the instant shot used to miss a moving tank. Values now: 6 m all around, up to 16 m after 3 s standing still, 30 degree cone, shrinks in 1 s, and enemies stop 8 m from the player instead of 5. Values to choose and playtest: shortest and longest range, time to extend, cone width, and whether it shrinks at once when moving."
+      "notes": "Andy (2026-12-24): sight starts at short range and extends the longer a tank is stationary, only in the direction of the turret, as a narrow vision cone. For both sides by release, enemies first. The cone is built for the enemies in its own worktree. Also asked for by Andy (2026-12-24): a timer, so that an enemy that loses sight of the player keeps chasing toward the last known position for a while before it searches. It starts at 2 s, for Andy to judge. Both are built and reviewed. Decided by Andy (2026-12-24): when such an enemy sees the player again, it may fire only after 0.2 s. The first sighting keeps its 0.5 s reaction. All three passed their game-tester check on 2026-12-24, also in the merged version. In main. Waits for Andy to play it. For Andy to judge: with the delay, a player who drives out, stops for 1 s and hides for 1.5 s is hit more often (21.8 instead of 1.8 times a minute), because the instant shot used to miss a moving tank. Changed by Jenny on 2026-12-25, and Andy confirmed the same day that it stays: 10 m all around, up to 24 m after 1.5 s standing still, 45 degree cone, 30 m all around while chasing, and a chase goes on for 5 s without sight. Before that it was 6 m, 16 m after 3 s, 30 degrees and 2 s. The earlier checks used the old values. Values to choose and playtest: shortest and longest range, time to extend, cone width, and whether it shrinks at once when moving."
     },
     {
       "id": "fix-enemy-queueing",
@@ -414,7 +414,7 @@
         "proving-map",
         "fix-enemy-queueing"
       ],
-      "notes": "Decided by Andy (2026-12-24): trees block tanks until a shell destroys them; fences block tanks, and shells fly over. Part of the approved plan, and open to change: one hit from any shell fells a tree, a new round brings trees back, rocks block tanks, shells and sight and cannot be destroyed, and trees and fences do not hide the player from enemies. Placeholder shapes. Andy said to go ahead (2026-12-25). The objects are built on branch work/proving-objects and passed the project manager's review and checks (2026-12-25), so Andy can try them. The last step is built on branch work/proving-gaps and reviewed: enemies drive through the gap of a felled tree, and choose a destination about three times as fast on large maps. Game-tester (2026-12-25): trees, fences, the gap and round changes passed; rocks failed. The Scout can lock for good in the corner between two rocks, and a rock can push the Heavy tank into the ground or up. The height is fixed in Tank.cs and reviewed: a tank now always keeps its height. The corner lock is cured by a round collision shape. Both are reviewed together: no locks and no height changes in the project manager's own runs. Retest (2026-12-25): rocks, corners, heights, targets, trees, fences and the gap passed, with no locks and no height changes. Full rounds and the fix for firing places are still being retested. Known for the placeholder shape: a shell stops a little before the drawn stone, usually 0.16 to 0.25 m, and a grazing shot up to about 1 m; a fuller rock model can fix that if it bothers Andy. Full rounds passed: 48 rounds with five enemies among the objects, nobody stuck, and 900 of 900 rounds on the normal maps are the same as before. One more fault is fixed: an enemy behind another one now also uses firing places across a fence or past a tree. The timing in a window waits for a quiet computer. In the version Andy can play now, enemies still go around the gap."
+      "notes": "Decided by Andy (2026-12-24): trees block tanks until a shell destroys them; fences block tanks, and shells fly over. Part of the approved plan, and open to change: one hit from any shell fells a tree, a new round brings trees back, rocks block tanks, shells and sight and cannot be destroyed, and trees and fences do not hide the player from enemies. Placeholder shapes. Built on branch work/proving-gaps, including: enemies drive through the gap of a felled tree and fire across fences and past trees. Found and fixed on the way (2026-12-25): the Scout could lock between two rocks, and a rock could push the Heavy into the ground or up. All automated checks passed on 8e01a60: every object for all tanks and shells, 90 full rounds, and 900 of 900 rounds on the normal maps as before. Combined with the new main (54474d2) and reviewed; game-tester is checking that and the power-ups on this map. Left: the timing in a window when the computer is free, and Andy's playtest. Known for the placeholder shape: a shell stops a little before the drawn stone, usually 0.16 to 0.25 m, and a grazing shot up to about 1 m; a fuller rock model can fix that if it bothers Andy. The version Andy can play now (work/proving-objects, 8e01a60) is the tested stage without power-ups. To decide by Andy later: the number of power-ups is the same on every map, 2 at a time, so on this large map they are rare; ammunition grows with the map, up to 12."
     },
     {
       "id": "hills-player",
@@ -530,12 +530,23 @@
       "id": "controls-small-fixes",
       "title": "Small fixes on the Controls page and the result screen",
       "milestone": "M7 Polish",
-      "status": "in_progress",
+      "status": "done",
       "owner": "sr-software-dev-manager",
       "needs": [
         "m6-progression"
       ],
-      "notes": "Found by game-tester in the merged version (2026-12-24), none of them blocking: (1) a click elsewhere, the mouse wheel or lost focus drops a waiting key change without a message, and the wheel should probably not; (2) P can be chosen for an action without a warning, but opens the admin panel in development builds; (3) with the same key for Play again and Next map, it always replays, although both hints show; (4) a failed save of the controls is only logged; (5) a far too large key number edited into the saved file by hand is accepted. Already settled: when an action has no key, the result screen says \"Press Esc for the menu\". Started 2026-12-25 on branch work/controls-small-fixes. Jenny's open branch power-up-effects also changes Hud.cs, so (3) stays as small as possible there."
+      "notes": "In main since 2026-12-25. Found by game-tester in the merged version (2026-12-24), none of them blocking: (1) a click elsewhere, the mouse wheel or lost focus drops a waiting key change without a message, and the wheel should probably not; (2) P can be chosen for an action without a warning, but opens the admin panel in development builds; (3) with the same key for Play again and Next map, it always replays, although both hints show; (4) a failed save of the controls is only logged; (5) a far too large key number edited into the saved file by hand is accepted. Already settled: when an action has no key, the result screen says \"Press Esc for the menu\". Started 2026-12-25 on branch work/controls-small-fixes. Passed its game-tester check on all points together with the power-ups in main, committed as 9b5525f. Waits for Andy to agree to the merge. Not checked: Mac and trackpad scrolling, other keyboard layouts, an exported release, a full disk. After a win, a key set for both goes to the next map; replaying is in the pause menu too. A click elsewhere while a box waits now only ends the waiting, so Back needs a second click."
+    },
+    {
+      "id": "controls-small-remains",
+      "title": "Small remains on the Controls page and the win screen",
+      "milestone": "M7 Polish",
+      "status": "idea",
+      "owner": "sr-software-dev-manager",
+      "needs": [
+        "controls-small-fixes"
+      ],
+      "notes": "Found by game-tester (2026-12-25), none of them blocking: (1) only in the developer version: with P set for Next map, the win screen says \"Press P for the next map\", but P opens the admin panel, although the Controls page does warn; (2) with four actions on P the page is 1316 px wide and sticks out 18 px on each side, still readable; (3) the message that the controls were not saved is a darker yellow than the other warnings; (4) with no key for either choice, \"Press Esc for the menu\" appears twice after a win. Andy decides whether and when to fix them."
     },
     {
       "id": "m7-windows-export",
@@ -558,29 +569,29 @@
       "status": "planned",
       "owner": "gameplay-developer",
       "needs": [],
-      "notes": ""
+      "notes": "Probably covered by the power-ups that Jenny merged into main (2026-12-25): switch them on in the admin panel and drive over one. Andy decides whether this entry is still needed."
     },
     {
       "id": "m5-power-up-placement",
       "title": "Power-ups placed randomly on reachable ground",
       "milestone": "Later: Power-ups",
-      "status": "planned",
+      "status": "testing",
       "owner": "map-developer",
       "needs": [
         "m7-windows-export"
       ],
-      "notes": "On hold by Andy (2026-12-24). Andy to decide the final set of power-ups first. Jenny merged test icons for speed, shield, power and fire rate into main (2026-12-24), behind an admin panel switch that is off by default. They have no effect yet. main also has a pickup system (Pickup, PickupGift, PickupSpawner), so join the two when effects are built."
+      "notes": "Built by Jenny and merged into main (fd3ff37, 2026-12-25), behind a switch in the admin panel, off by default. Two lie on the map at a time, and a taken one comes back somewhere else after 20 s, never where ammunition lies. Waits for a playtest and for Andy to decide whether power-ups become part of normal play. Being checked by game-tester on basic, town and lanes since 2026-12-25; bugs are only collected for Andy and Jenny. The proving map needs its own check of number and places when it is combined with this main. Details: docs/powerups.md."
     },
     {
       "id": "m5-power-up-effects",
       "title": "Speed, shield, power and fire rate power-ups",
       "milestone": "Later: Power-ups",
-      "status": "planned",
+      "status": "testing",
       "owner": "movement-developer",
       "needs": [
         "m5-power-up-placement"
       ],
-      "notes": "Every effect must apply and expire correctly."
+      "notes": "Built by Jenny and merged into main (fd3ff37, 2026-12-25), behind the same admin panel switch: speed 1.3 times, shield for 3 hits, power 1.5 times the damage, fire rate 1.5 times, each for 10 s. All values have sliders in the panel. Enemies can take them too. Every effect must apply and expire correctly. Waits for a playtest and Andy's decision. Being checked by game-tester on basic, town and lanes since 2026-12-25; bugs are only collected for Andy and Jenny."
     },
     {
       "id": "later-earned-power-ups",
@@ -591,18 +602,18 @@
       "needs": [
         "m5-power-up-effects"
       ],
-      "notes": "On hold. Andy's plan (2026-12-24): one kind is found on the map, the other is earned. Details to decide are in docs/powerups.md."
+      "notes": "Mines are the first one, built by Jenny (2026-12-25), and they stay. The others are on hold. Andy's plan (2026-12-24): one kind is found on the map, the other is earned. Details to decide are in docs/powerups.md."
     },
     {
       "id": "m5-power-up-display",
       "title": "Show active power-ups and their timers",
       "milestone": "Later: Power-ups",
-      "status": "planned",
+      "status": "testing",
       "owner": "sr-software-dev-manager",
       "needs": [
         "m5-power-up-effects"
       ],
-      "notes": ""
+      "notes": "Built by Jenny and merged into main (fd3ff37, 2026-12-25): a bar with the time left for each one of the player's, and small icons above the enemies' health bars. Waits for a playtest and Andy's decision. Being checked by game-tester on basic, town and lanes since 2026-12-25; bugs are only collected for Andy and Jenny."
     },
     {
       "id": "idea-longer-barrel",
@@ -626,19 +637,28 @@
       "id": "idea-repair-power-up",
       "title": "Repair power-up",
       "milestone": "Later: Power-ups",
-      "status": "idea",
+      "status": "testing",
       "owner": "",
       "needs": [],
-      "notes": "Proposal, not confirmed by Andy."
+      "notes": "Built by Jenny and merged into main (fd3ff37, 2026-12-25), behind the same admin panel switch: gives back 2 hit points, and an undamaged tank leaves it on the map. It was a proposal that Andy had not confirmed, so Andy decides whether it stays."
     },
     {
       "id": "idea-land-mine-power-up",
-      "title": "Land mine power-up",
+      "title": "Land mines, earned by destroying enemies",
       "milestone": "Later: Power-ups",
-      "status": "idea",
+      "status": "testing",
       "owner": "",
       "needs": [],
-      "notes": "Idea from Andy (2026-12-24). To decide: how many mines a pickup gives, how they are placed, damage and blast size, arming time, whether the player's own mines can hurt the player, whether enemies see and avoid them, and whether it is found on the map or earned."
+      "notes": "Idea from Andy (2026-12-24). Built by Jenny and merged into main on 2026-12-25. Andy confirmed on 2026-12-25 that they stay. Always on: every 2 kills earn a mine, at most 3 are held, and M drops one behind the tank. An enemy that drives over it loses 1 hit point and cannot drive for 5 s, but still aims and fires. The player cannot set it off, and enemies do not see or avoid it. The admin panel has sliders for the values. Not checked by a game-tester yet. Details: docs/powerups.md."
+    },
+    {
+      "id": "survival-mode",
+      "title": "Survival mode with levels, points and the best five runs",
+      "milestone": "M6 More maps",
+      "status": "testing",
+      "owner": "",
+      "needs": [],
+      "notes": "Asked for and built by Jenny, merged into main on 2026-12-25. Andy confirmed on 2026-12-25 that it stays. Chosen in the main menu beside Elimination. Destroyed enemies are replaced, a run goes through basic, town and lanes and starts over one level higher, and the best five runs are saved on this computer. Values are in docs/PROJECT_STATUS.md. Not checked by a game-tester yet."
     },
     {
       "id": "m3-drone-flight",
