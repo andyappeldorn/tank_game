@@ -26,6 +26,9 @@ public partial class ChaseCamera : Camera3D
 
     private float? _distance;
 
+    /// <summary>What the ray queries leave out. Kept, because a query without its own list makes a new one each time and leaves it to the garbage collector.</summary>
+    private readonly Godot.Collections.Array<Rid> _nothing = [];
+
     /// <summary>Places the camera behind a tank standing at a point, facing the given yaw in radians.</summary>
     public void Follow(Vector3 tank, float yaw, float delta)
     {
@@ -87,7 +90,7 @@ public partial class ChaseCamera : Camera3D
             return false;
         }
 
-        using var query = PhysicsRayQueryParameters3D.Create(hull, eye, BlockMask);
+        using var query = PhysicsRayQueryParameters3D.Create(hull, eye, BlockMask, _nothing);
         using Godot.Collections.Dictionary hit = GetWorld3D().DirectSpaceState.IntersectRay(query);
         return hit.Count == 0;
     }
