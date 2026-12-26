@@ -13,14 +13,22 @@ public class MapFilesTests
     private const float TankRadius = 0.4f; // cells: 0.8 m on a 2 m cell
     private const int MaxSize = 32; // cells
 
+    /// <summary>The large open map for trying out new objects. It has rules of its own.</summary>
+    private const string Proving = "proving.txt";
+
     private static readonly string Folder = Path.Combine(AppContext.BaseDirectory, "maps");
 
     public static TheoryData<string> MapNames =>
         new(Directory.GetFiles(Folder, "*.txt").Select(path => Path.GetFileName(path)));
 
-    /// <summary>Every map except the practice range.</summary>
+    /// <summary>Every map except the proving map.</summary>
+    public static TheoryData<string> NormalMapNames =>
+        new(Directory.GetFiles(Folder, "*.txt").Select(path => Path.GetFileName(path)).Where(name => name != Proving));
+
+    /// <summary>Every normal map except the practice range.</summary>
     public static TheoryData<string> CombatMapNames =>
-        new(Directory.GetFiles(Folder, "*.txt").Select(path => Path.GetFileName(path)).Where(name => name != "range.txt"));
+        new(Directory.GetFiles(Folder, "*.txt").Select(path => Path.GetFileName(path))
+            .Where(name => name is not ("range.txt" or Proving)));
 
     [Theory]
     [MemberData(nameof(MapNames))]
@@ -64,7 +72,7 @@ public class MapFilesTests
     }
 
     [Theory]
-    [MemberData(nameof(MapNames))]
+    [MemberData(nameof(NormalMapNames))]
     public void NothingIsInTheLineOfFireAtTheStart(string name)
     {
         MapData map = Load(name);
@@ -150,6 +158,64 @@ public class MapFilesTests
     {
         MapData range = Load("range.txt");
         Assert.Equal((0, 3), (range.Enemies.Count, range.Targets.Count));
+    }
+
+    [Fact]
+    public void ProvingHasFiveEnemyStartsOutOfSight()
+    {
+        const float farthestSight = 16f / 2f; // cells: 16 m on a 2 m cell
+        MapData map = Load(Proving);
+
+        Assert.Equal((128, 96), (map.Width, map.Height));
+        Assert.Equal(5, map.Enemies.Count);
+        Assert.Empty(map.Targets);
+        Assert.All(map.Enemies, enemy => Assert.True(
+            float.Hypot(enemy.Column - map.PlayerColumn, enemy.Row - map.PlayerRow) > farthestSight, $"{enemy} is in sight"));
+    }
+
+    /// <summary>Tanks need room to drive past every rock, tree and fence.</summary>
+    [Fact]
+    public void ProvingHasNoNarrowPassages() => Assert.Empty(NarrowCells(Load(Proving)));
+
+    [Fact]
+    public void ProvingHasRocksTreesFencesAndHills()
+    {
+        MapData map = Load(Proving);
+        Cell[] cells = [.. map.Cells.Cast<Cell>()];
+
+        Assert.All([Cell.Rock, Cell.Tree, Cell.Fence, Cell.Hill], cell => Assert.Contains(cell, cells));
+    }
+
+    /// <summary>The player and the enemies can drive between the hills, which differ in size.</summary>
+    [Fact]
+    public void ProvingHasTwoHillsWithFlatGroundBetweenThem()
+    {
+        MapData map = Load(Proving);
+
+        Assert.Equal([3f, 1.5f], map.Hills.Select(hill => hill.Height));
+        Assert.InRange(LastColumn(map.Hills[0]) + 1, 0, FirstColumn(map.Hills[1]) - 6);
+
+        static int FirstColumn(Hill hill) => (int)MathF.Floor(hill.Column + 0.5f - hill.Radius);
+        static int LastColumn(Hill hill) => (int)MathF.Ceiling(hill.Column + 0.5f + hill.Radius) - 1;
+    }
+
+    /// <summary>The fence has no corner piece, so a corner would look rough.</summary>
+    [Fact]
+    public void ProvingHasOnlyStraightFences()
+    {
+        MapData map = Load(Proving);
+        var fences = AllCells(map).Where(cell => map.Cells[cell.Column, cell.Row] == Cell.Fence);
+
+        Assert.All(fences, cell => Assert.False(
+            map.FenceRunsAlongRow(cell.Column, cell.Row) && map.FenceRunsAlongColumn(cell.Column, cell.Row), $"{cell} is a corner"));
+    }
+
+    /// <summary>It is for testing, so only the admin panel offers it. The menu leaves out maps without normal enemies.</summary>
+    [Fact]
+    public void ProvingIsNotPartOfTheNormalGame()
+    {
+        Assert.Equal(0, Load(Proving).NormalEnemies);
+        Assert.DoesNotContain("res://maps/" + Proving, MapOrder.All);
     }
 
     private static MapData Load(string name) => MapParser.Parse(File.ReadAllText(Path.Combine(Folder, name)));

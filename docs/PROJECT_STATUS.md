@@ -1,6 +1,6 @@
 # Tank Game: Project Status
 
-Requirements, design decisions, plan and progress. Commands, code structure and conventions are in `CLAUDE.md`. The ordered feature list with current status is in `docs/features.json`, shown in the web dashboard. Last updated 2026-12-24.
+Requirements, design decisions, plan and progress. Commands, code structure and conventions are in `CLAUDE.md`. The ordered feature list with current status is in `docs/features.json`, shown in the web dashboard. Last updated 2026-12-25.
 
 ## 1. Where things stand
 
@@ -35,9 +35,17 @@ In `main`, checked by `game-tester`, and waiting for Andy's playtest:
 3. The main menu, the pause menu and the Controls page.
 4. The three player tanks.
 
+In `main`, confirmed by Andy to stay, and being checked by `game-tester` since 2026-12-25: mines, survival mode, and the farther enemy sight.
+
 **Direction (Andy, 2026-12-24):** the current balance, including the enemy starts on `basic.txt`, is fine for now. Once the gameplay works, Andy will take the game in a new direction, not yet described. Until then: finish the approved work, fix bugs, do no difficulty tuning, and start neither M7 nor other large features. Andy confirmed on 2026-12-25 that three changes made by Jenny stay in the game: mines, survival mode, and enemies that see farther and chase longer.
 
-**Now being worked on:** Andy ended the pause on new features (2026-12-24). `fix-enemy-queueing` and `controls-small-fixes` are in `main` since 2026-12-25. Next, in this order: `admin-settings-shells`, `admin-settings-sight`. Each is built on its own branch, brought up to date with `origin/main`, tested, and merged after Andy agrees. Beside them, the proving map is being built in three stages, and Andy plays each one: the flat map (`proving-map`, ready to play), rocks, trees and fences (`proving-objects`, tested, now being checked together with the power-ups, and still to be combined with mines, survival and the farther enemy sight), then hills for the player (`hills-player`). It is a test map, only in the admin panel. Jenny merged working power-ups (speed, shield, power, fire rate and repair) into `main` on 2026-12-25, behind a switch in the admin panel, off by default. They wait for a playtest and Andy's decision. See `docs/powerups.md`.
+**Now being worked on:** Andy's priority since 2026-12-25: the proving map and its terrain go into `main` before everything else, so that other developers can continue from there. It is a large test map, only in the admin panel: press `P` in the game and choose it in the map list.
+
+1. **In `main` since 2026-12-25 (dbb4ef3):** the flat map (`proving-map`) with rocks, trees and fences (`proving-objects`). 23 of 25 checks passed. One failed: in survival on this map, new enemies can appear in plain sight behind trees and fences (`fix-survival-spawn-cover`, after the hills). Loading time and frame rate are still to be measured. Ready for Andy to play.
+2. **Being built:** hills for the player (`hills-player`). First a trial with one hill. A second hill and enemies whose sight a hill blocks follow without waiting for Andy's test drive (Andy, 2026-12-25). It then goes into `main` by the same rules. Already in `main`: an enemy in a blocked cell finds its way out (`fix-enemy-in-object-cell`). Before the hills, a fix for a crash that sometimes happens while the game closes goes in (`fix-crash-on-closing`). The ground height is calculated; there is no gravity. Only maps with a `hill:` line change. Enemies stay off hills and aim level (`hills-enemies`, an idea to raise after this stage).
+
+`admin-settings-shells` is built and waits on its branch for its check. That check, `admin-settings-sight` and the remaining checks of power-ups, mines, survival and enemy sight wait until then. Jenny's found power-ups (speed, shield, power, fire rate and repair) are in `main` behind a switch in the admin panel, off by default, and wait for a playtest and Andy's decision. See `docs/powerups.md`.
+
 
 **Known issue:** the hull's corners can overlap a wall by up to 0.22 m (Heavy 0.34 m, Scout 0.09 m), and a shell can visibly graze a corner without hitting it, because the collision shapes are simpler than the visible ones. Decide after the playtest whether it matters.
 
@@ -103,7 +111,19 @@ To revisit later: other options for aiming. For now a dim line shows the exact p
 
 ## 5. Milestones
 
-Finish and playtest each one before starting the next.
+**When a feature goes into `main`** (Andy, 2026-12-25; also in `CLAUDE.md`, section "Getting features into main"):
+
+1. Combined with the latest `main`, it builds with no warnings.
+2. All unit tests and both smoke tests pass.
+3. A normal round still plays from start to finish, and nothing that worked before is broken.
+4. At least 60% of the feature's `game-tester` checklist passes. Checks not run count as not passed.
+5. No open failure is a crash, a freeze or lost saved data.
+6. An unfinished feature that would change normal play is off by default, with its switch in the admin panel.
+
+Once it is in `main`, the feature stays `testing`, with open failures and unfinished checks in its notes. Testing goes on in the feature branch, which regularly takes in `main`. Each fix goes into `main` as a small patch after rules 1 to 3 and its own retest. The feature is `done` when the whole checklist passes.
+
+Andy playtests from `main`. A milestone is ticked only after Andy has confirmed its playtest, and work on a later milestone does not start before that unless Andy asks for it.
+
 
 - [x] **M0 Project:** scaffold, git, `CLAUDE.md`, VS Code build and debug. *Done when F5 in VS Code runs the game and hits a breakpoint.* Confirmed by Andy (2026-12-24).
 - [x] **M1 Drive and shoot:** one map from a text file, chase camera, tank movement, turret aim, shells. *Done when shells stop at walls and driving feels good.* Playtest and `game-tester` check passed (2026-12-24).

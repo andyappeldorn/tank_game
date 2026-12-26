@@ -44,12 +44,21 @@ public partial class AimLine : MeshInstance3D
     private List<Vector3> _left = [];
     private List<Vector3> _right = [];
     private PlayerTank? _player;
+    private Terrain _ground = Terrain.Flat;
+
+    /// <summary>What the ray queries leave out. Kept, because a new list for each of them is left to the garbage collector.</summary>
+    private Godot.Collections.Array<Rid> _ignored = [];
     private ShellType? _type;
     private ShellValues _shell;
 
     public override void _Ready() => Mesh = _mesh;
 
-    public void Follow(PlayerTank player) => _player = player;
+    public void Follow(PlayerTank player, Terrain ground)
+    {
+        _player = player;
+        _ground = ground;
+        _ignored = [player.GetRid()];
+    }
 
     /// <summary>Main moves the camera first, because a parent is processed before its children.</summary>
     public override void _Process(double delta)
@@ -93,14 +102,23 @@ public partial class AimLine : MeshInstance3D
     {
         points.Clear();
         Vector3 velocity = pivot.DirectionTo(muzzle).Rotated(Vector3.Up, turn) * _shell.Speed;
-        double landing = ShellFlight.SecondsToGround(muzzle.Y - _shell.GroundHeight, velocity.Y, _shell.Gravity);
+        double landing = SecondsToLanding(muzzle, velocity);
         double end = Mathf.Min(landing, _shell.LifetimeSeconds);
 
+        // A barrel that dips into a slope ends its shot there.
+        Vector3? slope = _ground.IsFlat ? null : _ground.StrikePoint(pivot, muzzle);
+
         // As the shell does, look from the pivot first, so that a barrel poking into a wall shows no way through.
-        if (Strike(pivot, muzzle) is { } blocked)
+        if (Strike(pivot, slope ?? muzzle) is { } blocked)
         {
             points.Add(blocked.Position);
             return blocked.Normal;
+        }
+
+        if (slope is { } inBarrel)
+        {
+            points.Add(inBarrel);
+            return _ground.FacingAt(inBarrel);
         }
 
         points.Add(muzzle);
@@ -118,14 +136,19 @@ public partial class AimLine : MeshInstance3D
             points.Add(next);
             if (time >= end)
             {
-                return landing <= _shell.LifetimeSeconds ? Vector3.Up : null;
+                return landing <= _shell.LifetimeSeconds ? _ground.FacingAt(next) : null;
             }
         }
     }
 
+    /// <summary>Infinite when the shell does not land in its lifetime on a map with hills, or never on one without.</summary>
+    private double SecondsToLanding(Vector3 muzzle, Vector3 velocity) => _ground.IsFlat
+        ? ShellFlight.SecondsToGround(muzzle.Y - _shell.GroundHeight, velocity.Y, _shell.Gravity)
+        : _ground.SecondsToGround(muzzle, velocity, _shell.Gravity, _shell.LifetimeSeconds) ?? double.PositiveInfinity;
+
     private (Vector3 Position, Vector3 Normal)? Strike(Vector3 from, Vector3 to)
     {
-        using var query = PhysicsRayQueryParameters3D.Create(from, to, _shell.HitMask, [_player!.GetRid()]);
+        using var query = PhysicsRayQueryParameters3D.Create(from, to, _shell.HitMask, _ignored);
         using Godot.Collections.Dictionary hit = GetWorld3D().DirectSpaceState.IntersectRay(query);
         return hit.Count == 0 ? null : (hit["position"].AsVector3(), hit["normal"].AsVector3());
     }

@@ -45,6 +45,11 @@ public abstract partial class Tank : CharacterBody3D, IDamageable
 
     public abstract Team Team { get; }
 
+    /// <summary>
+    /// What the tank stands and drives on. On a slope the drawn parts tilt with it. The tank itself stays upright.
+    /// </summary>
+    public Terrain Ground { get; set; } = Terrain.Flat;
+
     /// <summary>Radius of the round collision shape, in meters.</summary>
     public float Radius { get; private set; }
     public int CurrentHitPoints => _health.Current;
@@ -63,16 +68,27 @@ public abstract partial class Tank : CharacterBody3D, IDamageable
     private readonly ReloadTimer _reload = new();
     private double _frozenSeconds;
     private Health _health = null!;
+    private Node3D _hull = null!;
     private Node3D _turret = null!;
     private Node3D _muzzle = null!;
 
     /// <summary>The part of the turret that tilts, placed at the point it tilts about. Null on turrets with a level gun.</summary>
     private Node3D? _gun;
 
+    /// <summary>The hull and the place of the turret on level ground.</summary>
+    private Transform3D _levelHull;
+    private Vector3 _levelTurret;
+
+    /// <summary>The direction that the ground under the tank faces.</summary>
+    private Vector3 _up = Vector3.Up;
+
     public override void _Ready()
     {
         _health = new Health(HitPoints);
+        _hull = GetNode<Node3D>("Hull");
+        _levelHull = _hull.Transform;
         _turret = GetNode<Node3D>("Turret");
+        _levelTurret = _turret.Position;
         _gun = _turret.GetNodeOrNull<Node3D>("Gun");
         _muzzle = (_gun ?? _turret).GetNode<Node3D>("Muzzle");
         AimYaw = _turret.GlobalRotation.Y;
@@ -192,7 +208,8 @@ public abstract partial class Tank : CharacterBody3D, IDamageable
 
     /// <summary>
     /// Turns the hull and drives it along its own facing. Both inputs run from -1 to 1;
-    /// positive throttle is forward and positive turn is left.
+    /// positive throttle is forward and positive turn is left. The height is that of the ground, and level
+    /// ground leaves it as it was. The speed is the level one, so a slope does not change it.
     /// </summary>
     protected void Drive(float throttle, float turn, float delta)
     {
@@ -204,7 +221,41 @@ public abstract partial class Tank : CharacterBody3D, IDamageable
 
         RotateY(turn * Mathf.DegToRad(TurnRateDegrees) * delta);
         Velocity = -GlobalBasis.Z * throttle * Speed * PowerUps.SpeedFactor;
+
+        // Where shapes overlap, the physics can push a tank out over the top or through the ground, and nothing would
+        // bring it back. An axis lock does not do here: it also keeps the physics body from following a height set in code.
+        float height = GlobalPosition.Y;
         MoveAndSlide();
+        if (!Ground.IsFlat)
+        {
+            height = Ground.HeightBelow(GlobalPosition);
+        }
+
+        if (GlobalPosition.Y != height)
+        {
+            GlobalPosition = GlobalPosition with { Y = height };
+        }
+
+        if (!Ground.IsFlat)
+        {
+            StandOnGround();
+        }
+    }
+
+    /// <summary>Tilts the hull and moves the turret with it. <see cref="PointTurret"/> tilts the turret.</summary>
+    private void StandOnGround()
+    {
+        _up = Ground.FacingAt(GlobalPosition);
+        if (_up == Vector3.Up)
+        {
+            _hull.Transform = _levelHull;
+            _turret.Position = _levelTurret;
+            return;
+        }
+
+        Basis tilt = GlobalBasis.Inverse() * GroundGeometry.StandOn(_up, -GlobalBasis.Z);
+        _hull.Transform = new Transform3D(tilt, Vector3.Zero) * _levelHull;
+        _turret.Position = tilt * _levelTurret;
     }
 
     /// <summary>Fires along the barrel if the gun is loaded. Returns whether it fired.</summary>
@@ -243,8 +294,17 @@ public abstract partial class Tank : CharacterBody3D, IDamageable
     private Vector3 BarrelLineStart() =>
         _gun is null ? _turret.GlobalPosition : _gun.ToGlobal(Vector3.Back * -_gun.Position.Z);
 
+    /// <summary>The barrel points along <see cref="AimYaw"/> and <see cref="AimPitch"/> in the world, also from a tilted hull.</summary>
     private void PointTurret()
     {
+        if (_gun is not null && _up != Vector3.Up)
+        {
+            Vector3 aim = Vector3.Forward.Rotated(Vector3.Right, AimPitch).Rotated(Vector3.Up, AimYaw);
+            (_turret.GlobalBasis, float gunPitch) = GroundGeometry.PointFrom(_up, aim);
+            _gun.Rotation = new Vector3(gunPitch, 0f, 0f);
+            return;
+        }
+
         _turret.GlobalRotation = new Vector3(0f, AimYaw, 0f);
         if (_gun is not null)
         {

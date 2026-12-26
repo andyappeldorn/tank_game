@@ -4,7 +4,7 @@ using TankGame.Core;
 namespace TankGame;
 
 /// <summary>
-/// Flies along the barrel's direction, falling with gravity, until it hits a wall, a tank or the ground,
+/// Flies along the barrel's direction, falling with gravity, until it hits a wall, a tree, a tank or the ground,
 /// or its lifetime runs out. Speed, gravity and damage belong to each shell and are read at launch.
 /// </summary>
 public partial class Shell : Node3D
@@ -19,16 +19,21 @@ public partial class Shell : Node3D
 
     [Export] public int Damage { get; set; } = 1;
     [Export] public float LifetimeSeconds { get; set; } = 3f;
-    [Export(PropertyHint.Layers3DPhysics)] public uint HitMask { get; set; } = 0b101; // walls, tanks
+    [Export(PropertyHint.Layers3DPhysics)] public uint HitMask { get; set; } = 0b10101; // walls, tanks, trees
 
-    /// <summary>World height of the ground, which has no collision body. It counts as level and endless.</summary>
+    /// <summary>
+    /// World height of the ground on a map without hills. The ground has no collision body and counts as level and endless.
+    /// </summary>
     [Export] public float GroundHeight { get; set; }
+
+    /// <summary>The ground of a map with hills, which then replaces <see cref="GroundHeight"/>.</summary>
+    public Terrain Ground { get; set; } = Terrain.Flat;
 
     private Vector3 _velocity;
     private float _gravity;
     private Vector3 _sweepStart;
     private Hit _hit;
-    private Godot.Collections.Array<Rid> _ignored = [];
+    private readonly Godot.Collections.Array<Rid> _ignored = [];
 
     /// <summary>
     /// Starts the shell at the muzzle. The first sweep begins at the gun's pivot, so a barrel
@@ -41,9 +46,12 @@ public partial class Shell : Node3D
         _sweepStart = pivot;
         _velocity = pivot.DirectionTo(muzzle) * Speed;
         _gravity = Gravity * AdminPanel.Settings.ShellGravityFactor;
-        _ignored = [shooter.GetRid()];
+        _ignored.Add(shooter.GetRid());
         _hit = new Hit(shooter.PowerUps.Strengthen(Damage), shooter.Team, pivot);
     }
+
+    /// <summary>A shell is never put back into the tree, so its list can go with it.</summary>
+    public override void _ExitTree() => ((Godot.Collections.Array)_ignored).Dispose();
 
     public override void _PhysicsProcess(double delta)
     {
@@ -61,9 +69,9 @@ public partial class Shell : Node3D
         LifetimeSeconds -= (float)delta;
         if (hit.Count > 0)
         {
-            var target = hit["collider"].AsGodotObject() as IDamageable;
-            EmitSignal(SignalName.Struck, hit["position"], target is not null);
-            target?.TakeHit(_hit);
+            GodotObject collider = hit["collider"].AsGodotObject();
+            EmitSignal(SignalName.Struck, hit["position"], collider is Tank or Target);
+            (collider as IDamageable)?.TakeHit(_hit);
         }
         else if (lands)
         {
@@ -92,6 +100,11 @@ public partial class Shell : Node3D
     private bool TryFindLanding(double seconds, out Vector3 landing)
     {
         landing = default;
+        if (!Ground.IsFlat)
+        {
+            return TryFindSlope(seconds, out landing);
+        }
+
         float height = GlobalPosition.Y - GroundHeight;
         double landingTime = ShellFlight.SecondsToGround(height, _velocity.Y, _gravity);
         if (landingTime > seconds)
@@ -106,5 +119,19 @@ public partial class Shell : Node3D
             : PositionAfter((float)landingTime);
         landing.Y = GroundHeight;
         return true;
+    }
+
+    /// <summary>As <see cref="AimLine"/> does, looks along the barrel first, which can dip into a slope.</summary>
+    private bool TryFindSlope(double seconds, out Vector3 landing)
+    {
+        if (Ground.StrikePoint(_sweepStart, GlobalPosition) is { } inBarrel)
+        {
+            landing = inBarrel;
+            return true;
+        }
+
+        double? time = Ground.SecondsToGround(GlobalPosition, _velocity, _gravity, seconds);
+        landing = PositionAfter((float)(time ?? 0d));
+        return time is not null;
     }
 }

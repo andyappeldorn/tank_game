@@ -1,4 +1,4 @@
-[gd_scene load_steps=26 format=3]
+[gd_scene load_steps=29 format=3]
 
 [ext_resource type="Script" path="res://scripts/Main.cs" id="1"]
 [ext_resource type="Script" path="res://scripts/MapBuilder.cs" id="2"]
@@ -18,6 +18,9 @@
 [ext_resource type="PackedScene" path="res://scenes/PauseMenu.tscn" id="16"]
 [ext_resource type="PackedScene" path="res://scenes/AimLine.tscn" id="aim_line"]
 [ext_resource type="Material" path="res://art/wall.tres" id="15"]
+[ext_resource type="PackedScene" path="res://scenes/objects/Rock.tscn" id="rock"]
+[ext_resource type="PackedScene" path="res://scenes/objects/Tree.tscn" id="tree"]
+[ext_resource type="PackedScene" path="res://scenes/objects/Fence.tscn" id="fence"]
 [ext_resource type="PackedScene" path="res://scenes/powerups/PowerUpSpawner.tscn" id="powerups"]
 [ext_resource type="Script" path="res://scripts/SurvivalRound.cs" id="survival"]
 [ext_resource type="Script" path="res://scripts/PickupSpawner.cs" id="pickups"]
@@ -49,6 +52,9 @@ shadow_enabled = true
 [node name="Map" type="Node3D" parent="."]
 script = ExtResource("2")
 WallMaterial = ExtResource("15")
+RockScene = ExtResource("rock")
+TreeScene = ExtResource("tree")
+FenceScene = ExtResource("fence")
 
 [node name="PowerUpSpawner" parent="." instance=ExtResource("powerups")]
 
@@ -66,7 +72,7 @@ position = Vector3(0, -100, 0)
 physics_interpolation_mode = 2
 current = true
 fov = 65.0
-far = 200.0
+far = 350.0
 script = ExtResource("6")
 
 [node name="AimLine" parent="." instance=ExtResource("aim_line")]

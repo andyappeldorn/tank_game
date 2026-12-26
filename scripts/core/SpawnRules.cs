@@ -11,6 +11,9 @@ public static class SpawnRules
     /// <summary>A line of sight that comes this close to a wall is blocked, in meters.</summary>
     private const float SightRoom = 0.01f;
 
+    /// <summary>The height above the ground at which enemies look, too, in meters.</summary>
+    private const float SightHeight = 0.7f;
+
     /// <summary>How much of the half cell beside its middle a tank fills, as the largest ones do.</summary>
     private const float TankShare = 0.95f;
 
@@ -27,6 +30,7 @@ public static class SpawnRules
     /// A random cell for a new enemy that is far enough from the player and out of its sight. If there is none,
     /// a far enough one in sight, and then the farthest there is. Null when no cell is free.
     /// Other tanks do not cut off a cell, because they move. Practice targets do, even after they are destroyed.
+    /// While the player is on a hill or on the cell of a fence or tree, the cells count that can be reached from its start.
     /// </summary>
     /// <param name="player">Where the player is. X and Y stand for the world's X and Z.</param>
     /// <param name="leastDistance">Distance to keep from the player where the map allows, in meters.</param>
@@ -34,11 +38,18 @@ public static class SpawnRules
     public static (int Column, int Row)? ChoosePlace(
         MapData map, float cellSize, Vector2 player, float leastDistance, IReadOnlyCollection<Circle> tanks, Random random)
     {
+        (int Column, int Row) start = map.CellAt(player.X, player.Y, cellSize);
+        if (!map.IsPassable(start.Column, start.Row))
+        {
+            // Not the nearest open cell, because that can be a gap that no tank can leave.
+            start = (map.PlayerColumn, map.PlayerRow);
+        }
+
         var farEnough = new List<(int Column, int Row)>();
         (int Column, int Row)? farthest = null;
         float farthestDistance = 0f;
         foreach ((int Column, int Row) cell in SearchRules.ReachableFrom(
-            map, map.CellAt(player.X, player.Y, cellSize), map.Targets.ToHashSet(), int.MaxValue))
+            map, start, map.Targets.ToHashSet(), int.MaxValue))
         {
             Vector2 place = CenterOf(cell);
             if (tanks.Any(tank => Vector2.Distance(tank.Center, place) < tank.Radius))
@@ -66,9 +77,10 @@ public static class SpawnRules
 
         (int Column, int Row)[] shuffled = [.. farEnough];
         random.Shuffle(shuffled);
+        Terrain ground = map.TerrainFor(cellSize);
         foreach ((int Column, int Row) cell in shuffled)
         {
-            if (IsHidden(map, cellSize, player, CenterOf(cell)))
+            if (IsHidden(map, cellSize, ground, player, CenterOf(cell)))
             {
                 return cell;
             }
@@ -99,13 +111,20 @@ public static class SpawnRules
         });
     }
 
-    /// <summary>Whether walls hide a tank from the player: its middle and both of its sides.</summary>
-    private static bool IsHidden(MapData map, float cellSize, Vector2 player, Vector2 place)
+    /// <summary>
+    /// Whether walls, rocks and hills hide a tank from the player: its middle and both of its sides. Fences are too
+    /// low to hide it, and trees can fall. From a hill, the player sees over walls and rocks.
+    /// </summary>
+    private static bool IsHidden(MapData map, float cellSize, Terrain ground, Vector2 player, Vector2 place)
     {
         Vector2 along = Vector2.Normalize(place - player);
         Vector2 side = new Vector2(-along.Y, along.X) * (cellSize / 2f * TankShare);
-        return !IsClear(place) && !IsClear(place + side) && !IsClear(place - side);
+        return !IsInSight(place) && !IsInSight(place + side) && !IsInSight(place - side);
 
-        bool IsClear(Vector2 point) => Clearance.IsClear(map, cellSize, player, point, SightRoom);
+        bool IsInSight(Vector2 point) =>
+            ground.Strike(EyeAt(player), EyeAt(point)) is null
+            && Clearance.IsInSight(map, cellSize, EyeAt(player), EyeAt(point), SightRoom);
+
+        Vector3 EyeAt(Vector2 point) => new(point.X, ground.HeightAt(point.X, point.Y) + SightHeight, point.Y);
     }
 }

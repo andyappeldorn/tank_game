@@ -204,7 +204,8 @@ public partial class PlayerTank : Tank
             CollisionMask = MineObstacles,
         };
         float share = GetWorld3D().DirectSpaceState.CastMotion(query)[0];
-        return GlobalPosition + way * share;
+        Vector3 place = GlobalPosition + way * share;
+        return Ground.IsFlat ? place : place with { Y = Ground.HeightBelow(place) };
     }
 
     private void FireLoadedShell()

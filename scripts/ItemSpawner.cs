@@ -59,7 +59,7 @@ public abstract partial class ItemSpawner : Node
         _map = map;
         _player = player;
         _places = new PickupPlaces(map, builder.CellSize, TankRoom, LeastDistance);
-        _schedule = CreateSchedule();
+        _schedule = CreateSchedule(map);
         Random = Seed == 0 ? new Random() : new Random(Seed);
         PlaceDue();
         SetPhysicsProcess(true);
@@ -72,7 +72,7 @@ public abstract partial class ItemSpawner : Node
     }
 
     /// <summary>Says how many items there are and when they come back. Called when the round starts.</summary>
-    protected abstract PickupSchedule CreateSchedule();
+    protected abstract PickupSchedule CreateSchedule(MapData map);
 
     /// <summary>Makes the item with this number, which must call <paramref name="taken"/> once, when a tank takes it.</summary>
     protected abstract Node3D CreateItem(int number, Action taken);

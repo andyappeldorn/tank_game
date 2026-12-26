@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Numerics;
 
 namespace TankGame.Core;
 
@@ -18,12 +19,15 @@ public static class SearchRules
         IReadOnlySet<(int Column, int Row)> occupied)
     {
         (int Column, int Row) nearest = start;
+        int nearestSquared = DistanceSquared(start);
         foreach ((int Column, int Row) cell in ReachableFrom(map, start, occupied, int.MaxValue))
         {
             // Cells come in order of driving distance, so the shorter way wins a tie.
-            if (DistanceSquared(cell) < DistanceSquared(nearest))
+            int distanceSquared = DistanceSquared(cell);
+            if (distanceSquared < nearestSquared)
             {
                 nearest = cell;
+                nearestSquared = distanceSquared;
             }
         }
 
@@ -68,31 +72,86 @@ public static class SearchRules
         return cell;
     }
 
-    /// <summary>The cells within the given number of steps that are not occupied, nearest first. The start always counts.</summary>
-    internal static List<(int Column, int Row)> ReachableFrom(
-        MapData map, (int Column, int Row) start, IReadOnlySet<(int Column, int Row)> occupied, int mostSteps)
+    /// <summary>The cell of a point, or the nearest open one when that cell is not passable. X and Y stand for the world's X and Z.</summary>
+    public static (int Column, int Row) NearestOpen(MapData map, float cellSize, Vector2 point)
     {
-        var steps = new Dictionary<(int Column, int Row), int> { [start] = 0 };
-        var cells = new List<(int Column, int Row)> { start };
-        for (int i = 0; i < cells.Count; i++)
+        (int Column, int Row) nearest = map.CellAt(point.X, point.Y, cellSize);
+        if (map.IsPassable(nearest.Column, nearest.Row))
         {
-            (int column, int row) = cells[i];
-            int next = steps[cells[i]] + 1;
-            if (next > mostSteps)
-            {
-                break;
-            }
+            return nearest;
+        }
 
-            foreach ((int Column, int Row) cell in
-                (ReadOnlySpan<(int, int)>)[(column + 1, row), (column - 1, row), (column, row + 1), (column, row - 1)])
+        float nearestSquared = float.PositiveInfinity;
+        for (int row = 0; row < map.Height; row++)
+        {
+            for (int column = 0; column < map.Width; column++)
             {
-                if (map.IsPassable(cell.Column, cell.Row) && !occupied.Contains(cell) && steps.TryAdd(cell, next))
+                (float x, float z) = map.CenterOf(column, row, cellSize);
+                float distanceSquared = Vector2.DistanceSquared(point, new Vector2(x, z));
+                if (map.IsPassable(column, row) && distanceSquared < nearestSquared)
                 {
-                    cells.Add(cell);
+                    nearest = (column, row);
+                    nearestSquared = distanceSquared;
                 }
             }
         }
 
+        return nearest;
+    }
+
+    /// <summary>The cells within the given number of steps that are not occupied, nearest first. The start always counts.</summary>
+    internal static List<(int Column, int Row)> ReachableFrom(
+        MapData map, (int Column, int Row) start, IReadOnlySet<(int Column, int Row)> occupied, int mostSteps)
+    {
+        (int width, int height) = (map.Width, map.Height);
+        var closed = new bool[width * height]; // reached before, or occupied
+        foreach ((int column, int row) in occupied)
+        {
+            Close(column, row);
+        }
+
+        Close(start.Column, start.Row);
+        var cells = new List<(int Column, int Row)> { start };
+        int steps = 0;
+        int nextStep = 1; // index of the first cell that is one step farther
+        for (int i = 0; i < cells.Count; i++)
+        {
+            if (i == nextStep)
+            {
+                steps++;
+                nextStep = cells.Count;
+            }
+
+            if (steps >= mostSteps)
+            {
+                break;
+            }
+
+            // Random choices depend on this order.
+            (int column, int row) = cells[i];
+            Visit(column + 1, row);
+            Visit(column - 1, row);
+            Visit(column, row + 1);
+            Visit(column, row - 1);
+        }
+
         return cells;
+
+        void Close(int column, int row)
+        {
+            if (column >= 0 && column < width && row >= 0 && row < height)
+            {
+                closed[row * width + column] = true;
+            }
+        }
+
+        void Visit(int column, int row)
+        {
+            if (map.IsPassable(column, row) && !closed[row * width + column])
+            {
+                closed[row * width + column] = true;
+                cells.Add((column, row));
+            }
+        }
     }
 }

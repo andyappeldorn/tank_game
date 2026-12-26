@@ -77,6 +77,60 @@ public class FiringPlacesTests
         Assert.NotEqual(4, place.Value.Row);
     }
 
+    [Theory]
+    [InlineData('=', true)]
+    [InlineData('Y', true)]
+    [InlineData('O', false)]
+    [InlineData('#', false)]
+    public void FiresPastFencesAndTreesButNotRocksOrWalls(char obstacle, bool found)
+    {
+        // The target stands in a row of its own. Every place in reach has the obstacles between it and the target.
+        MapData map = MapParser.Parse($"P.......\n........\n........\n{new string(obstacle, 8)}\n........");
+        (int Column, int Row)? place = Choose(map, (1, 2), (3, 4), (2, 3), range: 20f);
+        Assert.Equal(found, place is not null);
+        Assert.True(place is null || place.Value.Row < 3);
+    }
+
+    [Theory]
+    [InlineData('=')]
+    [InlineData('Y')]
+    public void TheWayThereLeadsAroundFencesAndTrees(char obstacle)
+    {
+        // The other side can only be reached through the gap on the right.
+        MapData map = MapParser.Parse($"P.......\n{new string(obstacle, 7)}.\n........");
+        Assert.Null(Choose(map, (5, 0), (1, 2), (3, 1), range: 3f, steps: 8));
+        (int Column, int Row)? place = Choose(map, (5, 0), (1, 2), (3, 1), range: 3f, steps: 9);
+        Assert.Equal((2, 2), place);
+
+        // Without a gap there is no way, however many steps are allowed.
+        MapData closed = MapParser.Parse($"P.......\n{new string(obstacle, 8)}\n........");
+        Assert.Null(Choose(closed, (5, 0), (1, 2), (3, 1), range: 3f, steps: 100));
+    }
+
+    [Fact]
+    public void LeavesOutPlacesFromWhichAHillStopsTheShot()
+    {
+        Vector2 target = At(Open, (5, 2));
+        (int Column, int Row)? place = FiringPlaces.Choose(
+            Open, 2f, (1, 2), target, new HashSet<(int Column, int Row)> { (5, 2) }, 9, 8f, 0.8f, 0.5f, [], [], from => from.X > target.X);
+        Assert.NotNull(place);
+        Assert.True(place.Value.Column > 5);
+        Assert.Null(FiringPlaces.Choose(
+            Open, 2f, (1, 2), target, new HashSet<(int Column, int Row)>(), 9, 8f, 0.8f, 0.5f, [], [], _ => false));
+    }
+
+    [Fact]
+    public void FindsAPlaceWhenTheTargetStandsCloseToARock()
+    {
+        MapData map = MapParser.Parse("P.......\n........\n........\n....OO..\n........");
+        Vector2 target = At(map, (4, 2)) + new Vector2(0f, 0.7f);
+        (int Column, int Row)? place = FiringPlaces.Choose(
+            map, 2f, (1, 2), target, new HashSet<(int Column, int Row)> { (3, 2), (4, 2) }, 6, 8f, 0.8f, 0.5f,
+            [new Circle(At(map, (3, 2)), 0.8f)], []);
+        Assert.NotNull(place);
+        Assert.True(place.Value.Row < 3); // not through the rocks
+    }
+
     [Fact]
     public void MovesOnlyWhenTheLineStaysBlocked()
     {

@@ -7,6 +7,28 @@ namespace TankGame.Tests;
 
 public class ClearanceTests
 {
+    /// <summary>The obstacle is 2 m wide around x = 0. The line goes along the row at the given offset beside its middle.</summary>
+    [Theory]
+    [InlineData('#', -9f, 0.7f, 0f, false)]
+    [InlineData('#', -9f, 0.7f, 0.99f, false)]
+    [InlineData('O', -9f, 0.7f, 0f, false)]
+    [InlineData('O', -9f, 0.7f, 0.94f, false)]
+    [InlineData('O', -9f, 0.7f, 0.96f, true)] // past the round rock
+    [InlineData('Y', -9f, 0.7f, 0f, true)]
+    [InlineData('=', -9f, 0.7f, 0f, true)]
+    [InlineData('#', -9f, 2f, 0f, false)] // comes down behind the top of the wall
+    [InlineData('#', -9f, 3.7f, 0f, true)] // over it
+    [InlineData('O', -9f, 3.7f, 0f, true)]
+    [InlineData('#', -2f, 20f, 0f, true)]
+    public void OnlyWallsAndRocksBlockTheLineOfSight(char cell, float x, float height, float offset, bool isInSight)
+    {
+        MapData map = MapParser.Parse($"P..........\n.....{cell}.....\n...........");
+        var from = new System.Numerics.Vector3(x, height, offset);
+        var to = new System.Numerics.Vector3(9f, 0.7f, offset);
+        Assert.Equal(isInSight, Clearance.IsInSight(map, 2f, from, to, 0.01f));
+        Assert.Equal(isInSight, Clearance.IsInSight(map, 2f, to, from, 0.01f));
+    }
+
     private const float CellSize = 2f;
 
     [Fact]
@@ -75,6 +97,18 @@ public class ClearanceTests
         MapData open = MapParser.Parse("P..\n...\n...");
         var circle = new Circle(Center(open, 1, 1), 1.9f);
         Assert.Equal([around[0], around[2], around[4]], Clearance.Straighten(open, CellSize, around, [circle]));
+    }
+
+    [Theory]
+    [InlineData('=', true)]
+    [InlineData('Y', true)]
+    [InlineData('O', false)]
+    [InlineData('#', false)]
+    public void ShellsGetPastFencesAndTreesButTanksDoNot(char obstacle, bool clear)
+    {
+        MapData map = MapParser.Parse($".....\n..{obstacle}..\nP....");
+        Assert.Equal(clear, Clearance.IsClearForShells(map, CellSize, Center(map, 0, 1), Center(map, 4, 1), 0.5f));
+        Assert.False(Clearance.IsClear(map, CellSize, Center(map, 0, 1), Center(map, 4, 1), 0.5f));
     }
 
     private static Vector2 Center(MapData map, int column, int row)

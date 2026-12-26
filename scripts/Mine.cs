@@ -19,6 +19,11 @@ public partial class Mine : Area3D
     /// <summary>Looks every tick, not only when a tank arrives, so that an enemy already standing here counts too.</summary>
     public override void _PhysicsProcess(double delta)
     {
+        if (!HasOverlappingBodies())
+        {
+            return; // the list of bodies would be a new one on every tick
+        }
+
         Tank? enemy = GetOverlappingBodies().OfType<Tank>()
             .FirstOrDefault(tank => tank.Team == Team.Enemy && !tank.IsDestroyed);
         if (enemy is null)

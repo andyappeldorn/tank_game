@@ -18,13 +18,11 @@ public static class PatrolRules
         float leastCells,
         Random random)
     {
-        var reached = new HashSet<(int Column, int Row)> { start };
-        var toVisit = new Queue<(int Column, int Row)>([start]);
         var farEnough = new List<(int Column, int Row)>();
         (int Column, int Row)? farthest = null;
         float farthestSquared = 0f;
 
-        while (toVisit.TryDequeue(out (int Column, int Row) cell))
+        foreach ((int Column, int Row) cell in SearchRules.ReachableFrom(map, start, occupied, int.MaxValue))
         {
             float distanceSquared = Square(cell.Column - start.Column) + Square(cell.Row - start.Row);
             if (distanceSquared > farthestSquared)
@@ -37,22 +35,9 @@ public static class PatrolRules
             {
                 farEnough.Add(cell);
             }
-
-            Visit(cell.Column + 1, cell.Row);
-            Visit(cell.Column - 1, cell.Row);
-            Visit(cell.Column, cell.Row + 1);
-            Visit(cell.Column, cell.Row - 1);
         }
 
         return farEnough.Count > 0 ? farEnough[random.Next(farEnough.Count)] : farthest;
-
-        void Visit(int column, int row)
-        {
-            if (map.IsPassable(column, row) && !occupied.Contains((column, row)) && reached.Add((column, row)))
-            {
-                toVisit.Enqueue((column, row));
-            }
-        }
 
         static float Square(int value) => value * value;
     }
