@@ -54,6 +54,7 @@ public partial class Main : Node3D
 
     private MapBuilder _builder = null!;
     private PathGrid _paths = null!;
+    private ShellValues _enemyShell;
     private Terrain _ground = Terrain.Flat;
 
     /// <summary>The result is shown and the game stays paused until the next round.</summary>
@@ -423,6 +424,7 @@ public partial class Main : Node3D
         var random = EnemySeed == 0 ? new Random() : new Random(EnemySeed);
         random.Shuffle(types);
         _paths = new PathGrid(map, _builder.CellSize);
+        _enemyShell = ShellValues.Read(ShellScene);
         _builder.TreeFelled += _paths.Open;
         Vector3 start = _builder.CellCenter(map, map.PlayerColumn, map.PlayerRow);
         int count = _survival?.EnemiesAtOnce ?? AdminPanel.Settings.EnemiesToPlace(map.NormalEnemies, map.Enemies.Count);
@@ -460,7 +462,8 @@ public partial class Main : Node3D
         enemy.Destroyed += () => _sounds.PlayExplosion(enemy.GlobalPosition);
         enemy.Destroyed += () => _survival?.Run.EnemyDestroyed(enemy.DisplayName, enemy.Points);
         enemy.Destroyed += OnEnemyDestroyed;
-        enemy.Prepare(_paths, _tanks, start.Seed);
+        enemy.Prepare(_paths, _tanks, _enemyShell, start.Seed);
+        enemy.SightGround = _ground;
         _enemies.Add((enemy, enemy.SightRange, enemy.HoldFire));
         _builder.AddChild(enemy);
         MoveToFreeCell(enemy);

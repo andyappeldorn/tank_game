@@ -50,6 +50,9 @@ public sealed record MapData(
         return (x, z, hill.Radius * cellSize, hill.Height);
     }));
 
+    public bool IsHill(int column, int row) =>
+        column >= 0 && column < Width && row >= 0 && row < Height && Cells[column, row] == Cell.Hill;
+
     /// <summary>
     /// Whether enemies can drive on the cell and things can lie there. False outside the map and on hills, which
     /// only the player can drive on.
@@ -57,9 +60,12 @@ public sealed record MapData(
     public bool IsPassable(int column, int row) =>
         column >= 0 && column < Width && row >= 0 && row < Height && Cells[column, row] == Cell.Ground;
 
-    /// <summary>Whether shells cannot get past the cell. True outside the map. Fences are too low, and trees fall. A hill counts, although a shell may pass over its edge.</summary>
+    /// <summary>
+    /// Whether shells cannot get past the cell. True outside the map. Fences are too low, and trees fall. A hill does
+    /// not count, because it depends on the height of the shell: ask <see cref="TerrainFor"/>.
+    /// </summary>
     public bool StopsShells(int column, int row) =>
-        column < 0 || column >= Width || row < 0 || row >= Height || Cells[column, row] is Cell.Wall or Cell.Rock or Cell.Hill;
+        column < 0 || column >= Width || row < 0 || row >= Height || Cells[column, row] is Cell.Wall or Cell.Rock;
 
     /// <summary>
     /// Turns the cell of a felled tree into ground, for everyone who shares this map. Returns false, and changes

@@ -115,7 +115,10 @@ public class MapParserTests
             where map.Cells[column, row] == Cell.Hill
             select (column, row));
         Assert.False(map.IsPassable(3, 2));
-        Assert.True(map.StopsShells(3, 2));
+        Assert.False(map.StopsShells(3, 2));
+        Assert.True(map.IsHill(3, 2));
+        Assert.False(map.IsHill(0, 0));
+        Assert.False(map.IsHill(-1, 2));
     }
 
     [Theory]

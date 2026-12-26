@@ -29,6 +29,40 @@ public class TerrainTests
         Assert.False(Hill.IsFlat);
     }
 
+    [Theory]
+    [InlineData(-20f, -14.5f, true)] // in front of the hill
+    [InlineData(-20f, -12f, true)] // at its foot, where it is low
+    [InlineData(-20f, -7f, false)] // half way up
+    [InlineData(-20f, 0f, false)] // on top
+    [InlineData(-20f, 18f, false)] // behind it
+    [InlineData(-16f, -16.5f, true)] // the target reaches over the gun
+    public void LetsALevelShotPassOnlyToALowTarget(float gun, float target, bool passes)
+    {
+        Assert.Equal(passes, Hill.LetsLevelShotPass(new(gun, 0.77f, 0f), new(target, 0f), 0.8f, 22f, 4));
+        Assert.Equal(passes, Hill.LetsLevelShotPass(new(0f, 0.77f, gun), new(0f, target), 0.8f, 22f, 4));
+        Assert.True(Terrain.Flat.LetsLevelShotPass(new(gun, 0.77f, 0f), new(gun + 8f, 0f), 0.8f, 22f, 4));
+    }
+
+    [Fact]
+    public void AShotDoesNotPassWhenItIsLowerThanTheTargetStands()
+    {
+        // A target above the shell at the end of the way, although the slope in front of it is still lower.
+        float x = Enumerable.Range(0, 200).Select(step => -15f + step * 0.05f).First(x => Hill.HeightAt(x, 0f) > 0.75f);
+        var muzzle = new Vector3(x - 4f, 0.77f, 0f);
+        Assert.False(Hill.LetsLevelShotPass(muzzle, new(x, 0f), 0.8f, 22f, 4));
+        Assert.Null(Hill.SecondsToGround(muzzle, new(22f, 0f, 0f), 4, 3.2 / 22));
+    }
+
+    [Fact]
+    public void TheDropOfTheShellCountsOnASlope()
+    {
+        // Without gravity the shell gets farther up the slope.
+        float Farthest(double gravity) =>
+            Enumerable.Range(0, 200).Select(step => -15f + step * 0.05f)
+                .TakeWhile(x => Hill.LetsLevelShotPass(new(-20f, 0.77f, 0f), new(x, 0f), 0.8f, 22f, gravity)).Last();
+        Assert.InRange(Farthest(0) - Farthest(4), 0.2f, 1.5f);
+    }
+
     [Fact]
     public void FlatGroundIsLevelEverywhere()
     {

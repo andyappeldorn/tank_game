@@ -13,7 +13,7 @@ public partial class MapBuilder : Node3D
     private const uint WallLayer = 1;
 
     /// <summary>Only enemies collide with it. The rest of the game asks the <see cref="Terrain"/> for the height of a hill.</summary>
-    private const uint HillEdgeLayer = 1 << 5;
+    public const uint HillEdgeLayer = 1 << 5;
 
     [Export] public float CellSize { get; set; } = 2f;
     [Export] public float WallHeight { get; set; } = 1.5f;

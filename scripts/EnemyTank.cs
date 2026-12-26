@@ -125,6 +125,12 @@ public partial class EnemyTank : Tank
     /// <summary>How far around the last known position the tank looks, in cells driven.</summary>
     [Export] public int SearchCells { get; set; } = 3;
 
+    /// <summary>
+    /// The hills that hide the player and stop shots. The tank itself keeps driving on level ground, so
+    /// <see cref="Tank.Ground"/> stays flat.
+    /// </summary>
+    public Terrain SightGround { get; set; } = Terrain.Flat;
+
     public const float NormalSightRange = 24f;
 
     public override Team Team => Team.Enemy;
@@ -141,6 +147,7 @@ public partial class EnemyTank : Tank
     private const uint TankLayer = 1 << 2;
 
     private Tank _player = null!;
+    private ShellValues _shell;
     private EnemyMind _mind = null!;
     private Gunner _gunner = null!;
     private Sight _sight = null!;
@@ -171,8 +178,10 @@ public partial class EnemyTank : Tank
     private Point MapPosition => MapPositionOf(this);
 
     /// <summary>Call before adding the enemy to the scene. The list has the player, may still grow, and may include this tank.</summary>
-    public void Prepare(PathGrid paths, IReadOnlyList<Tank> tanks, int seed)
+    /// <param name="shell">The shell it fires, which decides how far it can shoot.</param>
+    public void Prepare(PathGrid paths, IReadOnlyList<Tank> tanks, ShellValues shell, int seed)
     {
+        _shell = shell;
         _paths = paths;
         _tanks = tanks;
         _player = tanks.First(tank => tank.Team != Team);
@@ -208,6 +217,7 @@ public partial class EnemyTank : Tank
 
     protected override void Act(float delta)
     {
+        LeaveHill();
         UpdateSight(delta);
         bool seesPlayer = SeesPlayer();
         bool wasBlind = _mind.IsBlind;
@@ -308,14 +318,50 @@ public partial class EnemyTank : Tank
         }
     }
 
-    /// <summary>Whether a shell fired now would meet no wall or other enemy before it is as far away as the player.</summary>
+    /// <summary>Whether a shell fired now would meet no wall, hill or other enemy before it is as far away as the player.</summary>
     private bool HasClearShot(float distance)
     {
         Vector3 pivot = _turret.GlobalPosition;
         Vector3 end = pivot + Vector3.Forward.Rotated(Vector3.Up, AimYaw) * distance;
         using var query = PhysicsRayQueryParameters3D.Create(pivot, end, WallLayer | TankLayer, [GetRid()]);
         using Godot.Collections.Dictionary hit = GetWorld3D().DirectSpaceState.IntersectRay(query);
-        return hit.Count == 0 || hit["collider"].AsGodotObject() == _player;
+        return (hit.Count == 0 || hit["collider"].AsGodotObject() == _player)
+            && ShotPassesHills(MapPosition, new Point(end.X, end.Z));
+    }
+
+    /// <summary>Whether a level shot that this tank fires from a place would get past the hills to the player at a point.</summary>
+    private bool ShotPassesHills(Point from, Point target)
+    {
+        if (SightGround.IsFlat || from == target)
+        {
+            return true;
+        }
+
+        float barrel = Point.Distance(new Point(MuzzlePosition.X, MuzzlePosition.Z), MapPosition);
+        Point muzzle = from + Point.Normalize(target - from) * barrel;
+        return SightGround.LetsLevelShotPass(
+            new System.Numerics.Vector3(muzzle.X, MuzzlePosition.Y, muzzle.Y), target, _player.Radius, _shell.Speed, _shell.Gravity);
+    }
+
+    /// <summary>
+    /// The bodies that keep enemies off a hill would hold a tank that is on it all the same, so while its middle is on
+    /// a hill they do not count.
+    /// </summary>
+    private void LeaveHill()
+    {
+        if (SightGround.IsFlat)
+        {
+            return;
+        }
+
+        (int column, int row) = _paths.CellAt(MapPosition);
+        uint mask = _paths.Map.IsHill(column, row)
+            ? CollisionMask & ~MapBuilder.HillEdgeLayer
+            : CollisionMask | MapBuilder.HillEdgeLayer;
+        if (mask != CollisionMask)
+        {
+            CollisionMask = mask;
+        }
     }
 
     /// <summary>Uses the speed that the last move really had, so a tank that is waiting or blocked counts as still.</summary>
@@ -327,7 +373,7 @@ public partial class EnemyTank : Tank
         _sight.Update(GetRealVelocity().Length(), delta);
     }
 
-    /// <summary>Whether the middle of the player is within sight and no wall hides it.</summary>
+    /// <summary>Whether the middle of the player is within sight and no wall or hill hides it.</summary>
     private bool SeesPlayer()
     {
         if (_player.IsDestroyed || !_sight.IsWithin(MapPosition, AimYaw, MapPositionOf(_player)))
@@ -339,7 +385,7 @@ public partial class EnemyTank : Tank
         using var query = PhysicsRayQueryParameters3D.Create(
             GlobalPosition + height, _player.GlobalPosition + height, WallLayer);
         using Godot.Collections.Dictionary wall = GetWorld3D().DirectSpaceState.IntersectRay(query);
-        return wall.Count == 0;
+        return wall.Count == 0 && !SightGround.Hides(query.From, query.To);
     }
 
     private void Chase(float delta)
@@ -349,7 +395,9 @@ public partial class EnemyTank : Tank
             return;
         }
 
-        if (_blockedLine.Update(StandsBehindAnother(), delta) && GoToFiringPlace())
+        bool isBehindHill = StandsBehindHill();
+        if (_blockedLine.Update(isBehindHill || StandsBehindAnother(), delta)
+            && (GoToFiringPlace() || (isBehindHill && GoNearby())))
         {
             FollowRoute(delta);
             return;
@@ -380,6 +428,29 @@ public partial class EnemyTank : Tank
         && FiringPlaces.IsBlocked(MapPosition, _mind.LastKnown, OtherEnemies()
             .Select(enemy => new Circle(enemy.MapPosition, enemy.Radius)));
 
+    /// <summary>Whether the tank stands still and sees the player, but its level gun cannot hit the player because of a hill.</summary>
+    private bool StandsBehindHill() =>
+        !SightGround.IsFlat && !_mind.IsBlind && GetRealVelocity().Length() <= StillSpeed
+        && !ShotPassesHills(MapPosition, _mind.LastKnown);
+
+    /// <summary>
+    /// Plans a drive to a random cell close by, so that a tank that cannot hit the player from anywhere is not an easy
+    /// target. Returns false when there is none.
+    /// </summary>
+    private bool GoNearby()
+    {
+        (int Column, int Row)? nearby = SearchRules.ChooseNearby(
+            _paths.Map, _paths.OpenCellAt(MapPosition), _paths.CellAt(MapPosition),
+            _paths.CellsWithin(NearbyTanks()), SearchCells, _random);
+        if (nearby is not { } cell || !SetDestination(cell))
+        {
+            return false;
+        }
+
+        FollowToPlace(cell);
+        return true;
+    }
+
     /// <summary>Plans a drive to a place with a clear line of fire. Returns false when there is none.</summary>
     private bool GoToFiringPlace()
     {
@@ -400,16 +471,23 @@ public partial class EnemyTank : Tank
             StartCell(room, _paths.CellAt(_mind.LastKnown)), _mind.LastKnown, room, FiringPlaceCells, range, Radius, FiringLineRoom,
             [.. OtherEnemies().Select(enemy => new Circle(enemy._firingPlace ?? enemy.MapPosition, enemy.Radius))],
             [.. OtherEnemies().Where(enemy => enemy.State == EnemyState.Chase)
-                .Select(enemy => enemy._firingPlace ?? enemy.MapPosition)]);
+                .Select(enemy => enemy._firingPlace ?? enemy.MapPosition)],
+            SightGround.IsFlat ? null : from => ShotPassesHills(from, _mind.LastKnown));
         if (place is not { } cell || !SetDestination(cell))
         {
             return false;
         }
 
+        FollowToPlace(cell);
+        return true;
+    }
+
+    /// <summary>Keeps the planned route until the tank is there or the player leaves its cell.</summary>
+    private void FollowToPlace((int Column, int Row) cell)
+    {
         _firingPlace = _paths.CenterOf(cell.Column, cell.Row);
         _firingTarget = _paths.CellAt(_mind.LastKnown);
         _isWaiting = false;
-        return true;
     }
 
     /// <summary>
@@ -468,7 +546,7 @@ public partial class EnemyTank : Tank
             }
 
             (int Column, int Row)? nearby = SearchRules.ChooseNearby(
-                _paths.Map, _paths.CellAt(_mind.LastKnown), _paths.CellAt(MapPosition),
+                _paths.Map, _paths.OpenCellAt(_mind.LastKnown), _paths.CellAt(MapPosition),
                 _paths.CellsWithin(NearbyTanks(teamOnly: true)), SearchCells, _random);
             if (nearby is not { } cell || !SetDestination(cell, teamOnly: true))
             {

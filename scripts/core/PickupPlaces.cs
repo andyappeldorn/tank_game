@@ -31,6 +31,9 @@ public sealed class PickupPlaces
     /// <summary>Marks the cells that are closed in every search. The extra cells are closed, so a search never leaves the map.</summary>
     private readonly byte[] _emptyMap;
 
+    /// <summary>The cells that can be reached from the player's start on the empty map.</summary>
+    private readonly int[] _reachableFromStart;
+
     /// <param name="tankRoom">Distance that the middle of a pickup keeps from the middle of every tank, in meters.</param>
     /// <param name="leastDistance">Distance to keep, where the map allows, from the places to avoid and the player, in meters.</param>
     public PickupPlaces(MapData map, float cellSize, float tankRoom, float leastDistance)
@@ -54,12 +57,17 @@ public sealed class PickupPlaces
         {
             _emptyMap[IndexOf(column, row)] = Closed;
         }
+
+        int[] cells = FindReachable(
+            (byte[])_emptyMap.Clone(), IndexOf(map.PlayerColumn, map.PlayerRow), out int reached);
+        _reachableFromStart = cells[..reached];
     }
 
     /// <summary>
     /// A random cell that the player can drive to and that is far enough from the player, the other pickups and
     /// the places to avoid, or the one farthest from them when all are nearer. Null when no cell is free or the
-    /// player is outside the map.
+    /// player is outside the map. While the player is on a hill or on the cell of a fence or tree, from which it can
+    /// leave in any direction, every cell counts that can be reached from its start.
     /// </summary>
     /// <param name="enemies">Tanks that are in the player's way.</param>
     /// <param name="pickups">Cells with a pickup. They are not chosen again.</param>
@@ -110,7 +118,18 @@ public sealed class PickupPlaces
             }
         }
 
-        int[] cells = FindReachable(marks, IndexOf(start.Column, start.Row), out int reached);
+        int reached;
+        int[] cells;
+        if (_map.IsPassable(start.Column, start.Row))
+        {
+            cells = FindReachable(marks, IndexOf(start.Column, start.Row), out reached);
+        }
+        else
+        {
+            cells = Array.FindAll(_reachableFromStart, cell => (marks[cell] & Closed) == 0);
+            reached = cells.Length;
+        }
+
         int farEnough = 0;
         for (int i = 0; i < reached; i++)
         {

@@ -140,6 +140,28 @@ public class PickupPlacesTests
         Assert.Equal((column, row), cell);
     }
 
+    [Theory]
+    [InlineData("=")]
+    [InlineData("Y")]
+    public void APlayerOnAFenceOrTreeCellHasThePlacesItCanReachFromItsStart(string cell)
+    {
+        // The cell at (4, 1) is a gap that no tank can leave, and nearest to the player.
+        MapData map = MapParser.Parse($"P..{cell}###\n...{cell}.##\nT..{cell}###\n.######");
+        Assert.Equal([(0, 1), (1, 0), (1, 1), (1, 2), (2, 0), (2, 1), (2, 2)], ChooseMany(map, (3, 1)));
+    }
+
+    [Fact]
+    public void APlayerOnAHillHasPlacesAllAroundItAlsoWhenEnemiesStandAtItsFoot()
+    {
+        MapData map = MapParser.Parse("hill: 5, 3, 2, 1\n" + string.Join('\n', Enumerable.Repeat("..........", 6).Prepend("P.........")));
+        Assert.False(map.IsPassable(5, 3));
+        List<(int Column, int Row)> cells = ChooseMany(map, (5, 3), enemies: [(1, 0), (0, 1)], leastDistance: 6f);
+        Assert.Contains((0, 6), cells);
+        Assert.Contains((9, 0), cells);
+        Assert.All(cells, cell => Assert.True(map.IsPassable(cell.Column, cell.Row)));
+        Assert.All(cells, cell => Assert.True(Vector2.Distance(Center(map, cell), Center(map, (5, 3))) >= 6f));
+    }
+
     [Fact]
     public void HasNoPlaceForAPlayerOutsideTheMap()
     {

@@ -29,7 +29,8 @@ public static class Clearance
 
     /// <summary>
     /// Whether shells can fly from one point to another with room to spare beside everything that stops them.
-    /// They get past fences and trees, which a tank cannot drive over.
+    /// They get past fences and trees, which a tank cannot drive over. Hills are left out.
+    /// At the end of the way less room is enough, because a target may stand close to a rock.
     /// </summary>
     public static bool IsClearForShells(MapData map, float cellSize, Vector2 from, Vector2 to, float room) =>
         IsClear(map, cellSize, from, to, room, Obstacles.ForShells);
@@ -73,8 +74,13 @@ public static class Clearance
 
                 (float x, float z) = map.CenterOf(column, row, cellSize);
                 var center = new Vector2(x, z);
-                if (DistanceToSquare(center, half, from, to)
-                    < Math.Min(room, DistanceToSquare(center, half, from, from)) - Tolerance)
+                float least = Math.Min(room, DistanceToSquare(center, half, from, from));
+                if (obstacles == Obstacles.ForShells)
+                {
+                    least = Math.Min(least, DistanceToSquare(center, half, to, to));
+                }
+
+                if (DistanceToSquare(center, half, from, to) < least - Tolerance)
                 {
                     return false;
                 }

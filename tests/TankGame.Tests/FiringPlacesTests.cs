@@ -108,6 +108,30 @@ public class FiringPlacesTests
     }
 
     [Fact]
+    public void LeavesOutPlacesFromWhichAHillStopsTheShot()
+    {
+        Vector2 target = At(Open, (5, 2));
+        (int Column, int Row)? place = FiringPlaces.Choose(
+            Open, 2f, (1, 2), target, new HashSet<(int Column, int Row)> { (5, 2) }, 9, 8f, 0.8f, 0.5f, [], [], from => from.X > target.X);
+        Assert.NotNull(place);
+        Assert.True(place.Value.Column > 5);
+        Assert.Null(FiringPlaces.Choose(
+            Open, 2f, (1, 2), target, new HashSet<(int Column, int Row)>(), 9, 8f, 0.8f, 0.5f, [], [], _ => false));
+    }
+
+    [Fact]
+    public void FindsAPlaceWhenTheTargetStandsCloseToARock()
+    {
+        MapData map = MapParser.Parse("P.......\n........\n........\n....OO..\n........");
+        Vector2 target = At(map, (4, 2)) + new Vector2(0f, 0.7f);
+        (int Column, int Row)? place = FiringPlaces.Choose(
+            map, 2f, (1, 2), target, new HashSet<(int Column, int Row)> { (3, 2), (4, 2) }, 6, 8f, 0.8f, 0.5f,
+            [new Circle(At(map, (3, 2)), 0.8f)], []);
+        Assert.NotNull(place);
+        Assert.True(place.Value.Row < 3); // not through the rocks
+    }
+
+    [Fact]
     public void MovesOnlyWhenTheLineStaysBlocked()
     {
         var watch = new BlockedLineWatch(1f);

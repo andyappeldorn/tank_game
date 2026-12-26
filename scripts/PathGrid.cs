@@ -56,6 +56,9 @@ public sealed class PathGrid
 
     public (int Column, int Row) CellAt(Point position) => Map.CellAt(position.X, position.Y, _cellSize);
 
+    /// <summary>The cell containing a point, or the nearest open one when that cell is not passable.</summary>
+    public (int Column, int Row) OpenCellAt(Point position) => SearchRules.NearestOpen(Map, _cellSize, position);
+
     /// <summary>The open cells whose middle a tank cannot stand on because of the circles.</summary>
     public HashSet<(int Column, int Row)> CellsWithin(IReadOnlyList<Circle> circles)
     {
@@ -178,8 +181,8 @@ public sealed class PathGrid
     /// <param name="circles">The room that all other tanks take up for the middle of this one.</param>
     public (int Column, int Row)? FindFiringPlace(
         (int Column, int Row) start, Point target, IReadOnlyList<Circle> circles, int mostSteps, float range, float radius, float room,
-        IReadOnlyList<Circle> tanks, IReadOnlyList<Point> shooters) => FiringPlaces.Choose(
-            Map, _cellSize, start, target, CellsWithin(circles), mostSteps, range, radius, room, tanks, shooters);
+        IReadOnlyList<Circle> tanks, IReadOnlyList<Point> shooters, Func<Point, bool>? passesHills) => FiringPlaces.Choose(
+            Map, _cellSize, start, target, CellsWithin(circles), mostSteps, range, radius, room, tanks, shooters, passesHills);
 
     public Point CenterOf(int column, int row)
     {

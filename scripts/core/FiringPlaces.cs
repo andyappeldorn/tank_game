@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
@@ -23,6 +24,7 @@ public static class FiringPlaces
     /// <param name="room">Room to leave beside a line of fire, in meters, because aim is not exact.</param>
     /// <param name="tanks">The other enemies, where they are or are going to be.</param>
     /// <param name="shooters">Where other enemies fire at the target from.</param>
+    /// <param name="passesHills">Whether a shot from a place gets past the hills to the target. Null on a map without hills.</param>
     public static (int Column, int Row)? Choose(
         MapData map,
         float cellSize,
@@ -34,7 +36,8 @@ public static class FiringPlaces
         float radius,
         float room,
         IReadOnlyList<Circle> tanks,
-        IReadOnlyList<Vector2> shooters)
+        IReadOnlyList<Vector2> shooters,
+        Func<Vector2, bool>? passesHills = null)
     {
         List<Circle> wideTanks = [.. tanks.Select(tank => tank with { Radius = tank.Radius + room })];
         foreach ((int Column, int Row) cell in SearchRules.ReachableFrom(map, start, occupied, mostSteps))
@@ -45,7 +48,8 @@ public static class FiringPlaces
                 && Vector2.Distance(place, target) <= range
                 && Clearance.IsClearForShells(map, cellSize, place, target, room)
                 && !IsBlocked(place, target, wideTanks)
-                && !shooters.Any(shooter => IsBlocked(shooter, target, [new Circle(place, radius + room)])))
+                && !shooters.Any(shooter => IsBlocked(shooter, target, [new Circle(place, radius + room)]))
+                && passesHills?.Invoke(place) != false)
             {
                 return cell;
             }

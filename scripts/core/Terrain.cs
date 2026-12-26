@@ -68,6 +68,31 @@ public sealed class Terrain
     }
 
     /// <summary>
+    /// Whether a shell fired level gets as far as a target before it meets the ground, and is not below the target
+    /// by then. A tank stands upright on a slope, so a shell can pass under its near side.
+    /// </summary>
+    /// <param name="target">The middle of the target. X and Y stand for the world's X and Z.</param>
+    /// <param name="targetRadius">The shell only has to get to the near side of the target.</param>
+    public bool LetsLevelShotPass(
+        Vector3 muzzle, Vector2 target, float targetRadius, float speed, double gravity)
+    {
+        var way = new Vector2(target.X - muzzle.X, target.Y - muzzle.Z);
+        float distance = way.Length() - targetRadius;
+        if (distance <= 0f)
+        {
+            return true;
+        }
+
+        if (muzzle.Y - ShellFlight.Drop(gravity, way.Length() / speed) < HeightAt(target.X, target.Y))
+        {
+            return false;
+        }
+
+        Vector2 velocity = Vector2.Normalize(way) * speed;
+        return SecondsToGround(muzzle, new Vector3(velocity.X, 0f, velocity.Y), gravity, distance / speed) is null;
+    }
+
+    /// <summary>
     /// When a falling shell first meets the ground, or null if it does not within the given time. Zero if it is
     /// already below the ground. Gravity is as in <see cref="ShellFlight.Drop"/>.
     /// </summary>

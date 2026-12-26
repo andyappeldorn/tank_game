@@ -21,6 +21,10 @@ public static class GroundGeometry
     public static Vector3? StrikePoint(this Terrain ground, Vector3 from, Vector3 to) =>
         ground.Strike(ToNumerics(from), ToNumerics(to)) is { } share ? from.Lerp(to, share) : null;
 
+    /// <summary>Whether a hill stands between two points above the ground.</summary>
+    public static bool Hides(this Terrain ground, Vector3 from, Vector3 to) =>
+        !ground.IsFlat && ground.Strike(ToNumerics(from), ToNumerics(to)) is not null;
+
     /// <summary>When a falling shell first meets the ground, or null if it does not within the time.</summary>
     public static double? SecondsToGround(
         this Terrain ground, Vector3 position, Vector3 velocity, double gravity, double mostSeconds) =>
