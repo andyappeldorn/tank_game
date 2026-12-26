@@ -15,6 +15,12 @@ public sealed class PathGrid
     /// <summary>Room a moving tank keeps from walls when it skips the middle of its cell, in meters.</summary>
     private const float LeastWallGap = 0.02f;
 
+    /// <summary>The least room beside a line of fire, in meters. With none at all, walls would not count.</summary>
+    private const float LeastLineRoom = 0.01f;
+
+    /// <summary>How far away a firing place may be when there is none nearer, in cells driven.</summary>
+    private const int FarFiringPlaceCells = 30;
+
     public MapData Map { get; }
 
     private readonly float _cellSize;
@@ -180,7 +186,8 @@ public sealed class PathGrid
 
     /// <summary>
     /// Where a tank near the start can go to fire at the target, or null. See <see cref="FiringPlaces.Choose"/>.
-    /// Where there is no place with room beside the line of fire, such as around a corner, one without has to do.
+    /// Where there is no place with room beside the line of fire, such as around a corner, one without has to do,
+    /// which may also be farther away.
     /// </summary>
     /// <param name="start">See <see cref="StartOf"/>.</param>
     /// <param name="circles">The room that all other tanks take up for the middle of this one.</param>
@@ -189,10 +196,10 @@ public sealed class PathGrid
         IReadOnlyList<Circle> tanks, IReadOnlyList<Point> shooters, Func<Point, bool>? passesHills)
     {
         HashSet<(int Column, int Row)> occupied = CellsWithin(circles);
-        return Choose(room) ?? Choose(0f);
+        return Choose(room, mostSteps) ?? Choose(LeastLineRoom, FarFiringPlaceCells);
 
-        (int Column, int Row)? Choose(float beside) => FiringPlaces.Choose(
-            Map, _cellSize, start, target, occupied, mostSteps, range, radius, beside, tanks, shooters, passesHills);
+        (int Column, int Row)? Choose(float beside, int steps) => FiringPlaces.Choose(
+            Map, _cellSize, start, target, occupied, steps, range, radius, beside, tanks, shooters, passesHills);
     }
 
     public Point CenterOf(int column, int row)
