@@ -41,7 +41,7 @@
       "needs": [
         "proving-map"
       ],
-      "notes": "In main since 2026-12-25 (3f11bcd). To drive on them: press P in the game and choose the proving map in the panel. 24 of 25 checks passed and none failed, and 15 of 15 seeded rounds on the combined version are as before. Open: 25 (loading time and frame rate, waits for a quiet computer). Two hills in the bottom right area of the proving map: 3 m high (column 95, row 72) and 1.5 m high (column 115, row 80), in a sandy color. The player's height and tilt follow the ground; there is no gravity. Shells and the aiming dot meet the slope, and a hill blocks an enemy's sight and shots. Enemies, ammunition and power-ups stay off hills. Only maps with a hill line change. Found and fixed on the way: while the player was on a hill, no new survival enemies and no ammunition came. Decided by Andy (2026-12-24): the player drives on hills first, and enemies stay off them. Known limit: enemies aim level, so a player on top of a hill is mostly safe from them, and enemies near a hill often wait without firing (hills-enemies). Accepted: the tracks of the Heavy float up to 5.8 cm. Untested: the Heavy with its muzzle inside a slope, only possible on much steeper hills. For Andy to judge later: the version Andy played on 2026-12-25 had no hills yet. Is the low hill easy enough to spot; is the sandy color right (before it, hills were hard to see when looking downhill); is the top too safe; the gun keeps -10 to +12 degrees in the world while the slope reaches 18.6, so uphill shots land a short way ahead; the Heavy's lowered barrels sink into its front deck facing uphill; the speed is the same up and down. When combined with admin-settings-shells: the distance at which enemies fire assumes level ground there (ShotReach in EnemyTank.cs), so look at it again."
+      "notes": "In main since 2026-12-25 (3f11bcd). To drive on them: press P in the game and choose the proving map in the panel. 24 of 25 checks passed and none failed, and 15 of 15 seeded rounds on the combined version are as before. Open: 25 (loading time and frame rate, waits for a quiet computer). Two hills in the bottom right area of the proving map: 3 m high (column 95, row 72) and 1.5 m high (column 115, row 80), in a sandy color. The player's height and tilt follow the ground; there is no gravity. Shells and the aiming dot meet the slope, and a hill blocks an enemy's sight and shots. Ammunition, power-ups and new enemies stay off hills. Only maps with a hill line change. Found and fixed on the way: while the player was on a hill, no new survival enemies and no ammunition came. Since hills-enemies (9c75b0e, 2026-12-26), enemies drive on hills too and raise and lower their guns. Accepted: the tracks of the Heavy float up to 5.8 cm. Untested: the Heavy with its muzzle inside a slope, only possible on much steeper hills. For Andy to judge later: the version Andy played on 2026-12-25 had no hills yet. Is the low hill easy enough to spot; is the sandy color right (before it, hills were hard to see when looking downhill); the gun keeps -10 to +12 degrees in the world while the slope reaches 18.6, so uphill shots land a short way ahead; the Heavy's lowered barrels sink into its front deck facing uphill; the speed is the same up and down. When combined with admin-settings-shells: the distance at which enemies fire assumes level ground there (ShotReach in EnemyTank.cs), so look at it again."
     },
     {
       "id": "fix-survival-spawn-cover",
@@ -90,6 +90,17 @@
         "idea-sight-cone"
       ],
       "notes": "In main since 2026-12-25 (b554398). 9 of 10 checks passed and none failed; open is only 10, the panel in a window. \"Chase without sight\" goes from 1 to 20 s in steps of 1, normally 5. \"Sight shrinks in\" goes from 0 to 10 s in steps of 0.5, normally 1. Both count at once. For Andy to judge: how a chase of 1 s or 20 s feels, and whether a sight that shrinks at once or over 10 s is noticeable. Approved by Andy (2026-12-24). Two of five new settings: how long enemies chase after losing sight, and how fast their sight shrinks when they move. The normal values are Jenny's new ones: a chase of 5 s without sight, and the sight of idea-sight-cone. Comes after admin-settings-shells, because both change the same files."
+    },
+    {
+      "id": "fix-enemy-queue-remains",
+      "title": "Enemies no longer stand behind another one for minutes when the player drives",
+      "milestone": "M6 More maps",
+      "status": "in_progress",
+      "owner": "sr-software-dev-manager",
+      "needs": [
+        "hills-enemies"
+      ],
+      "notes": "Found by game-tester on b554398 (2026-12-26). fix-enemy-queueing holds for a player who stands still: stands over 10 s are rare in 70 rounds. With a player who drives and rests, basic is clearly better (a stand in 20 of 20 rounds before, 4 of 20 now), town shows no proven gain (9 of 10 before, 8 of 10 now, longest 135 s), and lanes had too few rounds. In four repeatable cases an enemy stands behind another for minutes with the player in sight, up to 280 s. Probably the same thing happens on town in survival. Two causes were found. The first step of a route goes too close past a neighbor, so the tank stops and plans the same step again. And near walls no firing place has the 0.5 m of spare room that is asked for. The fix, in PathGrid.cs only, corrects the first and looks again without the spare room for the second. In a trial the longest stand went from 104 to 260 s down to at most 5.1 s. Expected effect for Andy to know: enemies hit more often, 23 to 30 % more in two of the cases; wins and losses are being compared. This changes normal play on purpose, so seeded rounds will differ. Proof: fewer and shorter stands in the four cases and in the resting rounds on town, with wins and losses not worse. Started on 2026-12-26 on branch work/queue-remains, on top of hills-enemies. It stays small because of Jenny's siege-mode."
     },
     {
       "id": "m0-project-setup",
@@ -384,24 +395,24 @@
       "id": "keyboard-full-control",
       "title": "Play the whole game with the keyboard, the mouse or both",
       "milestone": "M2b Vertical aim",
-      "status": "planned",
-      "owner": "movement-developer",
+      "status": "testing",
+      "owner": "sr-software-dev-manager",
       "needs": [
         "keyboard-aim-and-fire",
         "m2b-vertical-aim"
       ],
-      "notes": "Agreed by Jenny (2026-12-24): mouse and keyboard must work at the same time, with no mode to switch. Done: playing without a click, through the pause menu. To do: up and down arrows raise and lower the gun; the test panel gives up keyboard focus when it slides away, so arrows and Space cannot change a setting; Space fires again after switching windows without a click first."
+      "notes": "Started on 2026-12-26, after Andy wrote \"go ahead with any new features you want to implement\", on branch work/keyboard-full-control. In main since 2026-12-26 (c0cc1c2). All 10 checks without a window passed. Open, for the window session: Alt+Tab and playing on without a click, and the Controls page, which needs 717 of 720 pixels in height. The gun moves 20 degrees a second with the keys, changed by the aim key speed setting. As before, the Controls page lets a player put one key on two actions and shows a warning. For Andy to judge: is that a good speed for the gun, aiming near and far with the arrows only, and Space after switching windows. Agreed by Jenny (2026-12-24): mouse and keyboard must work at the same time, with no mode to switch. Done: playing without a click, through the pause menu. The three points built now: up and down arrows raise and lower the gun; the test panel gives up keyboard focus when it slides away, so arrows and Space cannot change a setting; Space fires again after switching windows without a click first."
     },
     {
       "id": "idea-shot-accuracy",
       "title": "Shots spread within a cone that is wider while moving, for player and enemies",
       "milestone": "M2b Vertical aim",
-      "status": "blocked",
+      "status": "done",
       "owner": "movement-developer",
       "needs": [
         "idea-shell-types"
       ],
-      "notes": "Future feature from Andy (2026-12-24): a shot fired while moving is less accurate than one fired sitting still. Decided by Andy: applies to enemies as well as the player; accuracy is a cone projected from the gun, and each shot gets a random error within its range. To decide: cone width standing still and at full speed, whether turning the hull or turret widens it, how fast it narrows after stopping, whether it differs by shell type, and whether the cone is shown on screen. Enemies already have a random aim error of up to 4 degrees: replace it with this rule instead of adding both. One shared rule in scripts/core for both sides; sr-software-dev-manager owns the enemy part."
+      "notes": "Started on 2026-12-26, after Andy wrote \"go ahead with any new features you want to implement\", on branch work/shot-accuracy. In main since 2026-12-26 (bc166a3); all 10 checks passed. For Andy to judge, with the switch on: enemies miss by at most 0.5 degrees when they stand still, instead of up to 4; is the fan clear enough while driving; does the spread open too suddenly. Off by default, with a switch in the admin panel, until Andy decides. Proposed starting values, all with sliders and all for Andy to judge: an error of up to 0.5 degrees to either side standing still and 3 degrees at full speed; turning the hull counts as moving, turning the turret does not; narrow again 0.5 s after stopping; the same for all shell types; the spread is shown as a flat fan. The error is only to the left and right, as Andy decided on 2026-12-24. Future feature from Andy (2026-12-24): a shot fired while moving is less accurate than one fired sitting still. Decided by Andy: applies to enemies as well as the player; accuracy is a cone projected from the gun, and each shot gets a random error within its range. Enemies already have a random aim error of up to 4 degrees: replace it with this rule instead of adding both. One shared rule in scripts/core for both sides; sr-software-dev-manager owns the enemy part."
     },
     {
       "id": "idea-sight-cone",
@@ -473,12 +484,12 @@
       "id": "hills-enemies",
       "title": "Enemies drive on hills and aim up and down",
       "milestone": "M6 More maps",
-      "status": "idea",
+      "status": "testing",
       "owner": "sr-software-dev-manager",
       "needs": [
         "hills-player"
       ],
-      "notes": "For Andy to judge (measured 2026-12-25, the same before and after admin-settings-shells): enemies near a hill often wait without firing. With the player on the near slope of the high hill they never fire; at the low hill 2 of 10 never fired at normal shell gravity, and 6 of 10 at 200 %. Reminder asked for by Andy (2026-12-24), for after hills-player: enemies drive on hills, and raise and lower their guns. Not agreed work yet. Bring it up when Andy has tried stage 3."
+      "notes": "Started on 2026-12-26, after Andy wrote \"go ahead with any new features you want to implement\", on branch work/hills-enemies. In main since 2026-12-26 (9c75b0e). All 10 checks passed. Open, for the window session: how the tilted enemies look. For Andy to judge: a hillside is dangerous now. Hits on the player by 10 enemies in two runs of 60 s, now and before: half way up the high hill 189 and 0, on its top 27 and 0, at the low hill 264 and 27, and 57 and 0. Try it with shot accuracy switched on too. Enemies drive over hills and raise and lower their guns within the player's limits. Pickups, power-ups and new enemies stay off hills. Maps without hills play as before. Before this change (measured 2026-12-25), enemies near a hill often waited without firing. With the player on the near slope of the high hill they never fired; at the low hill 2 of 10 never fired at normal shell gravity, and 6 of 10 at 200 %. Reminder asked for by Andy (2026-12-24), for after hills-player: enemies drive on hills, and raise and lower their guns."
     },
     {
       "id": "m7-art",
@@ -691,7 +702,7 @@
       "status": "testing",
       "owner": "",
       "needs": [],
-      "notes": "Checked together with survival-mode (2026-12-25), results there. For Jenny: two mines can lie on the same spot, and docs/powerups.md says that a round starts with no mines, which is wrong for later survival maps. Idea from Andy (2026-12-24). Built by Jenny and merged into main on 2026-12-25. Andy confirmed on 2026-12-25 that they stay. Always on: every 2 kills earn a mine, at most 3 are held, and M drops one behind the tank. An enemy that drives over it loses 1 hit point and cannot drive for 5 s, but still aims and fires. The player cannot set it off, and enemies do not see or avoid it. The admin panel has sliders for the values. Being checked by game-tester since 2026-12-25; bugs are only collected for Jenny and Andy. Details: docs/powerups.md."
+      "notes": "Checked together with survival-mode (2026-12-25), results there. For Jenny: mines can lie on the same spot (6 at once cost a heavy tank 6 hit points), and docs/powerups.md says that a round starts with no mines, which is wrong for later survival maps. Idea from Andy (2026-12-24). Built by Jenny and merged into main on 2026-12-25. Andy confirmed on 2026-12-25 that they stay. Always on: every 2 kills earn a mine, at most 3 are held, and M drops one behind the tank. An enemy that drives over it loses 1 hit point and cannot drive for 5 s, but still aims and fires. The player cannot set it off, and enemies do not see or avoid it. The admin panel has sliders for the values. Being checked by game-tester since 2026-12-25; bugs are only collected for Jenny and Andy. Details: docs/powerups.md."
     },
     {
       "id": "survival-mode",
@@ -700,7 +711,16 @@
       "status": "testing",
       "owner": "",
       "needs": [],
-      "notes": "Checked by game-tester with the mines on 834afa5 (2026-12-25), 15 points together: 10 passed, 1 failed, 4 not run; those wait until the hills are in main. For Jenny, not changed by anyone else: (1) a new enemy can appear on a mine (15 of 1230) or on an item (12 of 1230), because SurvivalRound.ChooseCell and SpawnRules.ChoosePlace look only at tanks; (2) no message when scores.cfg cannot be written: the score is listed, but lost after closing; (3) when the last enemy and the player are destroyed in the same tick, or the player within the second after a win, the result depends on the order; (4) kills in the last second give no points but count toward a mine. Asked for and built by Jenny, merged into main on 2026-12-25. Andy confirmed on 2026-12-25 that it stays. Chosen in the main menu beside Elimination. Destroyed enemies are replaced, a run goes through basic, town and lanes and starts over one level higher, and the best five runs are saved on this computer. Values are in docs/PROJECT_STATUS.md. Being checked by game-tester since 2026-12-25; bugs are only collected for Jenny and Andy."
+      "notes": "Checked by game-tester with the mines (834afa5 and b554398, 2026-12-26), 15 points together: 13 passed, 1 failed, and 15, the pictures, waits for the window session. Faults 1, 3 and 4 below are still there on b554398; 2 was not repeated. For Jenny, not changed by anyone else: (1) a new enemy can appear on a mine (10 of 466), which damages and freezes it at once, or on an item (7 of 466), because SurvivalRound.ChooseCell and SpawnRules.ChoosePlace look only at tanks; (2) no message when scores.cfg cannot be written: the score is listed, but lost after closing; (3) when the last enemy and the player are destroyed in the same tick, or the player within the second after a win, the result depends on the order; possibly the same cause, not looked into: a round on lanes showed \"You won\" with 0 hit points (2026-12-26); (4) kills in the last second give no points but count toward a mine. Open observation for sr-software-dev-manager, no work now: on town with 6 and 8 enemies and a driving player, an enemy stood behind another one without a shot for more than 10 s in 5 of 6 rounds (longest 37.8 s), on basic in 1 of 6, and with a still player in 0 of 12. Probably the same cause as fix-enemy-queue-remains. Asked for and built by Jenny, merged into main on 2026-12-25. Andy confirmed on 2026-12-25 that it stays. Chosen in the main menu beside Elimination. Destroyed enemies are replaced, a run goes through basic, town and lanes and starts over one level higher, and the best five runs are saved on this computer. Values are in docs/PROJECT_STATUS.md. Being checked by game-tester since 2026-12-25; bugs are only collected for Jenny and Andy."
+    },
+    {
+      "id": "siege-mode",
+      "title": "Siege mode: a long route to a goal, past enemies that hide",
+      "milestone": "M6 More maps",
+      "status": "in_progress",
+      "owner": "Jenny",
+      "needs": [],
+      "notes": "Being built by Jenny on branch siege-mode (seen on GitHub on 2026-12-26, 28cf0c5), not in main yet. Not work for the agents: nobody else changes it. A long route to a goal, with hills on it too, past enemies that hide. It changes shared files such as Tank.cs, EnemyMind.cs, SpawnRules.cs and GameSettings.cs, so our own changes there stay small. For Jenny, since hills-enemies is in main (9c75b0e): hills no longer keep enemies away, and a player on a hill gets hit. The rule in SiegeRound.cs that an ambusher takes the longer way around is probably not needed any more. SightGround is gone: use Ground in Ambush.cs (2 places) and Main.cs. ShotPassesHills(from, target) keeps its name and meaning. EnemyTank.cs has 3 text conflicts. Ambush.cs asks IsPassable, which keeps ambush places off hills; IsDrivable would allow them. The comment in SiegeRouteFileTests about the way around a hill is out of date."
     },
     {
       "id": "m3-drone-flight",
