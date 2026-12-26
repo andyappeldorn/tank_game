@@ -22,6 +22,12 @@ public static class PlayerControls
     private const string SpeedSection = "speed_percent";
     private const string MouseSpeedKey = "mouse";
     private const string AimKeySpeedKey = "aim_keys";
+    private const string FileSection = "file";
+    private const string VersionKey = "version";
+
+    /// <summary>Files without a version are from before <see cref="NewInVersion2"/>.</summary>
+    private const int FileVersion = 2;
+    private static readonly string[] NewInVersion2 = ["aim_up", "aim_down"];
 
     /// <summary>The actions that the player can change, in the order shown, with their names.</summary>
     public static IReadOnlyDictionary<string, string> Names { get; } = new Dictionary<string, string>
@@ -32,6 +38,8 @@ public static class PlayerControls
         ["turn_right"] = "Turn tank right",
         ["aim_left"] = "Aim left",
         ["aim_right"] = "Aim right",
+        ["aim_up"] = "Aim up",
+        ["aim_down"] = "Aim down",
         ["fire"] = "Fire",
         ["shell_1"] = "Load shell 1 (heavy)",
         ["shell_2"] = "Load shell 2 (standard)",
@@ -55,7 +63,7 @@ public static class PlayerControls
     private static bool _loaded;
 
     /// <summary>The speeds set on the player's scene, before the player's percentages.</summary>
-    private static (float Mouse, float MouseVertical, float Keys)? _normalSpeeds;
+    private static (float Mouse, float MouseVertical, float Keys, float KeysVertical)? _normalSpeeds;
 
     /// <summary>Loads the saved controls the first time. Keys apply to the whole game, not to one scene.</summary>
     public static void Load()
@@ -81,6 +89,11 @@ public static class PlayerControls
                 }
             }
 
+            if (ReadNumber(file, FileSection, VersionKey, 1) < 2)
+            {
+                Keys.GiveWay(NewInVersion2);
+            }
+
             MouseSpeed = ReadNumber(file, SpeedSection, MouseSpeedKey, NormalSpeed);
             AimKeySpeed = ReadNumber(file, SpeedSection, AimKeySpeedKey, NormalSpeed);
         }
@@ -92,10 +105,12 @@ public static class PlayerControls
     public static void ApplyTo(PlayerTank player)
     {
         Load();
-        _normalSpeeds ??= (player.MouseDegreesPerPixel, player.MouseVerticalDegreesPerPixel, player.AimKeyDegreesPerSecond);
+        _normalSpeeds ??= (player.MouseDegreesPerPixel, player.MouseVerticalDegreesPerPixel,
+            player.AimKeyDegreesPerSecond, player.AimKeyVerticalDegreesPerSecond);
         player.MouseDegreesPerPixel = _normalSpeeds.Value.Mouse * MouseSpeed / NormalSpeed;
         player.MouseVerticalDegreesPerPixel = _normalSpeeds.Value.MouseVertical * MouseSpeed / NormalSpeed;
         player.AimKeyDegreesPerSecond = _normalSpeeds.Value.Keys * AimKeySpeed / NormalSpeed;
+        player.AimKeyVerticalDegreesPerSecond = _normalSpeeds.Value.KeysVertical * AimKeySpeed / NormalSpeed;
     }
 
     public static void SetKey(string action, InputSlot slot, int code)
@@ -241,7 +256,9 @@ public static class PlayerControls
             }
         }
 
-        Error error = file.GetSections().Length > 0 ? file.Save(SavePath)
+        bool hasChanges = file.GetSections().Length > 0;
+        file.SetValue(FileSection, VersionKey, FileVersion);
+        Error error = hasChanges ? file.Save(SavePath)
             : FileAccess.FileExists(SavePath) ? DirAccess.RemoveAbsolute(SavePath)
             : Error.Ok;
         IsSaved = error == Error.Ok;

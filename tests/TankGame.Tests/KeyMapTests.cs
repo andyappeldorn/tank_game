@@ -107,6 +107,54 @@ public class KeyMapTests
     }
 
     [Fact]
+    public void ANewActionGivesWayToAKeyThePlayerAlreadyUses()
+    {
+        KeyMap map = Create();
+        map.Set("forward", InputSlot.Keyboard, 82);
+        map.GiveWay(["restart"]);
+
+        Assert.Equal(82, map.Get("forward", InputSlot.Keyboard));
+        Assert.Equal(KeyMap.None, map.Get("restart", InputSlot.Keyboard));
+        Assert.Equal([("forward", InputSlot.Keyboard, 82), ("restart", InputSlot.Keyboard, KeyMap.None)], map.Changes);
+
+        map.Reset();
+        Assert.Equal(82, map.Get("restart", InputSlot.Keyboard));
+    }
+
+    [Fact]
+    public void ANewActionKeepsAFreeKey()
+    {
+        KeyMap map = Create();
+        map.Set("forward", InputSlot.Keyboard, 70);
+        map.GiveWay(["restart"]);
+
+        Assert.Equal(82, map.Get("restart", InputSlot.Keyboard));
+    }
+
+    [Fact]
+    public void ANewActionGivesWayInEachSlotOnItsOwn()
+    {
+        KeyMap map = Create();
+        map.Set("restart", InputSlot.Mouse, LeftButton);
+        map.GiveWay(["fire"]);
+
+        Assert.Equal(Space, map.Get("fire", InputSlot.Keyboard));
+        Assert.Equal(KeyMap.None, map.Get("fire", InputSlot.Mouse));
+        Assert.Equal(LeftButton, map.Get("restart", InputSlot.Mouse));
+    }
+
+    [Fact]
+    public void OnlyNewActionsGiveWayAndOnlyWithTheirNormalKey()
+    {
+        KeyMap map = Create();
+        map.Set("forward", InputSlot.Keyboard, Space);
+        map.Set("restart", InputSlot.Keyboard, Space);
+        map.GiveWay(["restart", "fly"]);
+
+        Assert.All(map.Actions, action => Assert.Equal(Space, map.Get(action, InputSlot.Keyboard)));
+    }
+
+    [Fact]
     public void IgnoresUnknownActions()
     {
         KeyMap map = Create();

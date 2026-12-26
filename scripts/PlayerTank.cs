@@ -30,6 +30,9 @@ public partial class PlayerTank : Tank
     /// <summary>How fast the aim keys turn the turret, in degrees per second.</summary>
     [Export] public float AimKeyDegreesPerSecond { get; set; } = 90f;
 
+    /// <summary>How fast the aim keys raise and lower the gun, in degrees per second. Slow, because the whole way is short.</summary>
+    [Export] public float AimKeyVerticalDegreesPerSecond { get; set; } = 20f;
+
     /// <summary>Slower than sideways, so that a sideways sweep hardly changes the range.</summary>
     [Export] public float MouseVerticalDegreesPerPixel { get; set; } = 0.05f;
 
@@ -55,7 +58,7 @@ public partial class PlayerTank : Tank
     /// <summary>How many shells of a type are left. The index is the one in <see cref="ShellTypes"/>.</summary>
     public int ShellsLeft(int typeIndex) => _ammunition.Left(typeIndex);
 
-    /// <summary>Whether the mouse aims and fires. Off while the cursor is released.</summary>
+    /// <summary>Whether the mouse and the keys aim and fire. Off while the cursor is released.</summary>
     public bool GunEnabled
     {
         get;
@@ -71,6 +74,11 @@ public partial class PlayerTank : Tank
             }
         }
     }
+
+    /// <summary>Whether the keys aim and fire although the cursor is released, as after switching windows.</summary>
+    public bool KeysOnly { get; set; }
+
+    private bool KeysEnabled => GunEnabled || KeysOnly;
 
     /// <summary>A mine must not end up in or beyond a wall or water.</summary>
     private const uint MineObstacles = 0b11;
@@ -121,7 +129,7 @@ public partial class PlayerTank : Tank
 
     public override void _UnhandledInput(InputEvent @event)
     {
-        if (!GunEnabled)
+        if (@event is InputEventMouse ? !GunEnabled : !KeysEnabled)
         {
             return;
         }
@@ -138,9 +146,7 @@ public partial class PlayerTank : Tank
             float turn = Mathf.DegToRad(motion.ScreenRelative.X * MouseDegreesPerPixel);
             AimYaw = Mathf.Wrap(AimYaw - turn, -Mathf.Pi, Mathf.Pi);
 
-            float raise = Mathf.DegToRad(-motion.ScreenRelative.Y * MouseVerticalDegreesPerPixel);
-            AimPitch = Mathf.Clamp(
-                AimPitch + raise, Mathf.DegToRad(LowestGunDegrees), Mathf.DegToRad(HighestGunDegrees));
+            RaiseGun(-motion.ScreenRelative.Y * MouseVerticalDegreesPerPixel);
         }
         else if (@event.IsActionPressed("fire"))
         {
@@ -161,13 +167,14 @@ public partial class PlayerTank : Tank
         float turn = Input.GetAxis("turn_right", "turn_left");
         Drive(throttle, turn, delta);
 
-        if (GunEnabled)
+        if (KeysEnabled)
         {
             float aim = Input.GetAxis("aim_right", "aim_left") * Mathf.DegToRad(AimKeyDegreesPerSecond) * delta;
             AimYaw = Mathf.Wrap(AimYaw + aim, -Mathf.Pi, Mathf.Pi);
+            RaiseGun(Input.GetAxis("aim_down", "aim_up") * AimKeyVerticalDegreesPerSecond * delta);
         }
 
-        _triggerHeld &= GunEnabled && Input.IsActionPressed("fire");
+        _triggerHeld &= KeysEnabled && Input.IsActionPressed("fire");
         if (_triggerHeld || _clicked)
         {
             FireLoadedShell();
@@ -181,6 +188,9 @@ public partial class PlayerTank : Tank
             DropMine();
         }
     }
+
+    private void RaiseGun(float degrees) => AimPitch = Mathf.Clamp(
+        AimPitch + Mathf.DegToRad(degrees), Mathf.DegToRad(LowestGunDegrees), Mathf.DegToRad(HighestGunDegrees));
 
     private void DropMine()
     {

@@ -225,6 +225,11 @@ public partial class AdminPanel : CanvasLayer
             bool inUse = _isPressed || _maps.GetPopup().Visible;
             _away = inUse || isHovered ? 0f : _away + (float)delta;
             _isOut = _away < HideAfterSeconds;
+            if (!_isOut)
+            {
+                ReleaseKeyboard();
+            }
+
             if (!_isOut && _startedByHover)
             {
                 LeavePointerMode(keepPointerFree: true);
@@ -327,11 +332,22 @@ public partial class AdminPanel : CanvasLayer
     private void HidePanel()
     {
         _isHiding = true;
+        ReleaseKeyboard();
         _maps.GetPopup().Hide();
         _isOut = false;
         _isPressed = false;
         SetSlide(0f);
         _isHiding = false;
+    }
+
+    /// <summary>Otherwise the arrows and Space would still change the setting used last.</summary>
+    private void ReleaseKeyboard()
+    {
+        Control? focused = _window.GetViewport().GuiGetFocusOwner();
+        if (focused is not null && _window.IsAncestorOf(focused))
+        {
+            focused.ReleaseFocus();
+        }
     }
 
     /// <summary>Places the panel. The handle is attached to its right side and stays at the screen edge while it is hidden.</summary>

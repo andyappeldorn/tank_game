@@ -145,6 +145,12 @@ public partial class Main : Node3D
         {
             SetMouseCaptured(false);
         }
+        else if (what == NotificationApplicationFocusIn && IsNodeReady()
+            && !_player.GunEnabled && !_isPointerMode && !GetTree().Paused)
+        {
+            // The keys work at once. The mouse waits for its click.
+            SetMouseCaptured(false, keysOnly: true);
+        }
         else if (what == NotificationWMCloseRequest)
         {
             // Closing the game ends a run too, and its score counts.
@@ -157,10 +163,11 @@ public partial class Main : Node3D
         _camera.Follow(_player.GetGlobalTransformInterpolated().Origin, _player.AimYaw, (float)delta);
     }
 
-    private void SetMouseCaptured(bool captured)
+    private void SetMouseCaptured(bool captured, bool keysOnly = false)
     {
         Input.MouseMode = captured ? Input.MouseModeEnum.Captured : Input.MouseModeEnum.Visible;
         _player.GunEnabled = captured;
+        _player.KeysOnly = keysOnly;
     }
 
     private void JoinSurvivalRun()
@@ -204,7 +211,7 @@ public partial class Main : Node3D
         {
             _isPointerMode = false;
             GetTree().Paused = _isFrozen;
-            SetMouseCaptured(!_isFrozen && !keepPointerFree);
+            SetMouseCaptured(!_isFrozen && !keepPointerFree, keysOnly: !_isFrozen && keepPointerFree);
         };
         panel.SettingsChanged += ApplySettings;
         panel.NewRoundRequested += Restart;

@@ -8,7 +8,7 @@ A 3D tank shooter for Windows PCs, seen from a camera behind your tank. Drive ar
 
 - A main menu where you choose a map and a tank, and a pause menu.
 - Three tanks: Scout (3 hit points, fast), Standard (5) and Heavy (8, slow). All three have the same shells.
-- Play with the mouse, the keyboard or both, and change the keys on the Controls page. For now, only the mouse raises the gun.
+- Play with the mouse, the keyboard or both, and change the keys on the Controls page.
 - Three maps, played in order: basic with 3 enemies, town with 4 and lanes with 5. Enemies are picked at random from five types.
 - Three types of shell that fall as they fly: heavy (4 damage, slowest), standard (2) and light (1, fastest). You start each round with 3, 10 and 20 of them, and pickups on the map add more.
 - Enemies have 2 to 7 hit points, depending on their type. A health bar above each one shows what is left.
@@ -83,7 +83,7 @@ You can run the game from source on Windows or a Mac. You need the [.NET 10 SDK]
 | W / S | Drive forward / backward |
 | A / D | Turn the tank left / right |
 | Mouse left / right, or left / right arrow | Turn the turret |
-| Mouse up / down | Raise / lower the gun |
+| Mouse up / down, or up / down arrow | Raise / lower the gun |
 | 1 / 2 / 3 | Load heavy / standard / light shells |
 | Left mouse button or Space | Fire. Hold to keep firing |
 | M | Drop a mine behind the tank. You earn one for every 2 enemies destroyed |
