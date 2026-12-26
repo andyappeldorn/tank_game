@@ -46,7 +46,7 @@ In `main`, confirmed by Andy to stay, and being checked by `game-tester` since 2
 
 **Admin panel settings:** `admin-settings-shells` (2d5e475, 14 of 15 checks passed) and `admin-settings-sight` (b554398, 9 of 10) are in `main` since 2026-12-25, and none failed. With them, the order that Andy set on 2026-12-25 is worked off.
 
-**Being built since 2026-12-26,** after Andy asked to go ahead with new features: `fix-enemy-queue-remains`, because with a player who drives and rests, enemies can still stand behind another one for minutes. In `main` since that day: enemies on hills (`hills-enemies`), shot accuracy (`idea-shot-accuracy`), off by default, with its switch in the admin panel, and full keyboard control (`keyboard-full-control`). Jenny is building a siege mode on their own branch (`siege-mode`).
+**New on 2026-12-26,** after Andy asked to go ahead with new features, all in `main`: enemies on hills (`hills-enemies`), shot accuracy (`idea-shot-accuracy`), off by default, with its switch in the admin panel, full keyboard control (`keyboard-full-control`), and enemies that no longer stand behind another one for minutes (`fix-enemy-queue-remains`, 8 of 10 checks passed; in one round a Scout goes to and fro without firing, which is being looked at). Nothing else is being built. Jenny is building a siege mode on their own branch (`siege-mode`).
 
 **Checks still open:** the ones that need a window, in one session while the computer is free: loading time and frame rate on the proving map, the power-ups on the screen, enemies tilted on a slope, the panel, the Controls page, and playing on after Alt+Tab.
 
