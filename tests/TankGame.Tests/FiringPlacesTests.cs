@@ -33,6 +33,20 @@ public class FiringPlacesTests
     }
 
     [Fact]
+    public void WithoutRoomBesideTheLineThereCanStillBeAPlace()
+    {
+        // The target is in a passage that another enemy nearly fills.
+        MapData map = MapParser.Parse("P..#...\n...#...\n.......\n...#...\n...#...");
+        Vector2 target = At(map, (6, 2));
+        Assert.Null(ChooseWith(0.5f));
+        Assert.NotNull(ChooseWith(0f));
+
+        (int Column, int Row)? ChooseWith(float room) => FiringPlaces.Choose(
+            map, 2f, (1, 2), target, new HashSet<(int Column, int Row)> { (3, 2) }, 9, 11f, 0.8f, room,
+            [new Circle(At(map, (3, 2)) + new Vector2(0f, 0.7f), 0.65f)], []);
+    }
+
+    [Fact]
     public void StaysWithinTheRangeAndTheSteps()
     {
         (int Column, int Row)? near = Choose(Open, (1, 2), (5, 2), (3, 2), range: 4.1f);

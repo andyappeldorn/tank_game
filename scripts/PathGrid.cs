@@ -126,14 +126,15 @@ public sealed class PathGrid
         }
 
         // Another tank is on the middle of this cell, so leave without going there. Prefer a neighbor
-        // that can be reached without touching a wall.
+        // that can be reached without touching a wall or getting too close to a tank, which would only stop this one.
         var avoided = new HashSet<(int Column, int Row)>(occupied);
         for (int row = start.Row - 1; row <= start.Row + 1; row++)
         {
             for (int column = start.Column - 1; column <= start.Column + 1; column++)
             {
                 if ((column, row) != start && Map.IsDrivable(column, row)
-                    && !Clearance.IsClear(Map, _cellSize, from, CenterOf(column, row), radius))
+                    && (!Clearance.IsClear(Map, _cellSize, from, CenterOf(column, row), radius)
+                        || FiringPlaces.IsBlocked(from, CenterOf(column, row), circles)))
                 {
                     avoided.Add((column, row));
                 }
@@ -179,13 +180,20 @@ public sealed class PathGrid
 
     /// <summary>
     /// Where a tank near the start can go to fire at the target, or null. See <see cref="FiringPlaces.Choose"/>.
+    /// Where there is no place with room beside the line of fire, such as around a corner, one without has to do.
     /// </summary>
     /// <param name="start">See <see cref="StartOf"/>.</param>
     /// <param name="circles">The room that all other tanks take up for the middle of this one.</param>
     public (int Column, int Row)? FindFiringPlace(
         (int Column, int Row) start, Point target, IReadOnlyList<Circle> circles, int mostSteps, float range, float radius, float room,
-        IReadOnlyList<Circle> tanks, IReadOnlyList<Point> shooters, Func<Point, bool>? passesHills) => FiringPlaces.Choose(
-            Map, _cellSize, start, target, CellsWithin(circles), mostSteps, range, radius, room, tanks, shooters, passesHills);
+        IReadOnlyList<Circle> tanks, IReadOnlyList<Point> shooters, Func<Point, bool>? passesHills)
+    {
+        HashSet<(int Column, int Row)> occupied = CellsWithin(circles);
+        return Choose(room) ?? Choose(0f);
+
+        (int Column, int Row)? Choose(float beside) => FiringPlaces.Choose(
+            Map, _cellSize, start, target, occupied, mostSteps, range, radius, beside, tanks, shooters, passesHills);
+    }
 
     public Point CenterOf(int column, int row)
     {
