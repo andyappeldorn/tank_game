@@ -15,6 +15,12 @@ public static class Clearance
 {
     private const float Tolerance = 0.001f;
 
+    /// <summary>The height of walls and rocks, in meters, as the map builder and the scene of the rock have it.</summary>
+    private const float CoverHeight = 1.5f;
+
+    /// <summary>The radius of the round rock on its cell, in meters, as in its scene.</summary>
+    private const float RockRadius = 0.95f;
+
     /// <summary>Whether the middle of a tank may drive from one point to another past the circle.</summary>
     public static bool IsClear(Vector2 from, Vector2 to, Circle circle) =>
         DistanceToSegment(circle.Center, from, to)
@@ -40,6 +46,53 @@ public static class Clearance
     /// </summary>
     public static bool IsClearOfWalls(MapData map, float cellSize, Vector2 from, Vector2 to, float room) =>
         IsClear(map, cellSize, from, to, room, Obstacles.WallsAndRocks);
+
+    /// <summary>
+    /// Whether no wall or rock is in the straight line from one point to another. From a hill it can lead over them.
+    /// Heights are above level ground. Hills, fences and trees are left out.
+    /// </summary>
+    /// <param name="room">A line that comes this close to a wall is blocked, unless it starts there.</param>
+    public static bool IsInSight(MapData map, float cellSize, Vector3 from, Vector3 to, float room)
+    {
+        if (from.Y > CoverHeight && to.Y > CoverHeight)
+        {
+            return true;
+        }
+
+        // Only the part of the line that is lower than walls and rocks matters.
+        float share = (CoverHeight - from.Y) / (to.Y - from.Y);
+        Vector2 start = new(from.X, from.Z);
+        Vector2 low = from.Y > CoverHeight ? Vector2.Lerp(start, new(to.X, to.Z), share) : start;
+        Vector2 end = to.Y > CoverHeight ? Vector2.Lerp(start, new(to.X, to.Z), share) : new(to.X, to.Z);
+
+        float half = cellSize / 2f;
+        (int fromColumn, int fromRow) = map.CellAt(low.X, low.Y, cellSize);
+        (int toColumn, int toRow) = map.CellAt(end.X, end.Y, cellSize);
+        for (int row = Math.Min(fromRow, toRow) - 1; row <= Math.Max(fromRow, toRow) + 1; row++)
+        {
+            for (int column = Math.Min(fromColumn, toColumn) - 1; column <= Math.Max(fromColumn, toColumn) + 1; column++)
+            {
+                if (!IsWallOrRock(map, column, row))
+                {
+                    continue;
+                }
+
+                (float x, float z) = map.CenterOf(column, row, cellSize);
+                var center = new Vector2(x, z);
+                bool isRock = column >= 0 && column < map.Width && row >= 0 && row < map.Height && map.Cells[column, row] == Cell.Rock;
+                bool blocks = isRock
+                    ? DistanceToSegment(center, low, end) < RockRadius
+                    : DistanceToSquare(center, half, low, end)
+                        < Math.Min(room, DistanceToSquare(center, half, start, start)) - Tolerance;
+                if (blocks)
+                {
+                    return false;
+                }
+            }
+        }
+
+        return true;
+    }
 
     /// <summary>Whether the cell is filled up, so that no part of a tank fits in. True outside the map.</summary>
     internal static bool IsWallOrRock(MapData map, int column, int row) =>

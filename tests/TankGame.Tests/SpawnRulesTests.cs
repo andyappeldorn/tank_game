@@ -98,6 +98,64 @@ public class SpawnRulesTests
     public void ANewEnemyIsFarAwayAndBehindAWall() =>
         Assert.Equal([(5, 2), (6, 2)], Places("P......\n.######\n.......", 10f));
 
+    [Theory]
+    [InlineData('#', true)]
+    [InlineData('O', true)]
+    [InlineData('Y', false)]
+    [InlineData('=', false)]
+    public void OnlyWallsAndRocksAreCover(char cell, bool isCover)
+    {
+        string map = $"P......\n.{new string(cell, 6)}\n.......";
+        (int Column, int Row)[] places = Places(map, 10f);
+        (int Column, int Row)[] behind = [(5, 2), (6, 2)];
+        Assert.Equal(isCover ? behind : [(5, 0), (5, 2), (6, 0), (6, 2)], places);
+    }
+
+    /// <summary>A hill 3 m high and 14 m wide in the middle of open ground.</summary>
+    private static readonly MapData Hill = MapParser.Parse(
+        "hill: 15, 15, 7, 3\n" + string.Join('\n', Enumerable.Repeat(new string('.', 31), 30).Prepend("P" + new string('.', 30))));
+
+    private static HashSet<(int Column, int Row)> PlacesAround(Vector2 player, float leastDistance) =>
+        [.. Enumerable.Range(0, 300).Select(seed => SpawnRules.ChoosePlace(
+            Hill, CellSize, player, leastDistance, [], new Random(seed))!.Value)];
+
+    [Fact]
+    public void AHillHidesWhatIsBehindIt()
+    {
+        HashSet<(int Column, int Row)> places = PlacesAround(Center(Hill, (4, 15)), 12f);
+        Assert.True(places.Count > 20);
+        Assert.All(places, place => Assert.True(place.Column > 15));
+        Assert.Contains(places, place => place.Row == 15);
+    }
+
+    [Fact]
+    public void TheEdgeOfAHillHidesNothing()
+    {
+        // The line of sight leads over cells of the hill where the ground is lower than the eyes.
+        Vector2 player = Center(Hill, (4, 9));
+        Assert.False(Hill.IsPassable(15, 9));
+        Assert.DoesNotContain((27, 9), PlacesAround(player, 12f));
+        Assert.Contains((27, 14), PlacesAround(player, 12f));
+    }
+
+    [Fact]
+    public void FromTheTopOfAHillNothingOnOpenGroundIsHidden()
+    {
+        // Then every place far enough away comes up, on all sides.
+        HashSet<(int Column, int Row)> places = PlacesAround(Center(Hill, (15, 15)), 24f);
+        Assert.Contains(places, place => place.Column < 5);
+        Assert.Contains(places, place => place.Column > 25);
+        Assert.Contains(places, place => place.Row < 5);
+        Assert.Contains(places, place => place.Row > 25);
+
+        // A wall on the far side is cover, and the hill beside the wall is not.
+        MapData walled = MapParser.Parse(
+            "hill: 15, 15, 7, 3\n" + string.Join('\n', Enumerable.Range(0, 31).Select(row =>
+                (row == 0 ? "P" : ".") + new string('.', 25) + (row is >= 10 and <= 20 ? "#" : ".") + "....")));
+        Assert.All(Enumerable.Range(0, 100), seed => Assert.True(SpawnRules.ChoosePlace(
+            walled, CellSize, Center(walled, (15, 15)), 20f, [], new Random(seed))!.Value.Column > 26));
+    }
+
     [Fact]
     public void HalfATankInSightIsNotHidden()
     {
