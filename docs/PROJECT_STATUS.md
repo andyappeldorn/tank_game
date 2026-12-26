@@ -39,13 +39,14 @@ In `main`, confirmed by Andy to stay, and being checked by `game-tester` since 2
 
 **Direction (Andy, 2026-12-24):** the current balance, including the enemy starts on `basic.txt`, is fine for now. Once the gameplay works, Andy will take the game in a new direction, not yet described. Until then: finish the approved work, fix bugs, do no difficulty tuning, and start neither M7 nor other large features. Andy confirmed on 2026-12-25 that three changes made by Jenny stay in the game: mines, survival mode, and enemies that see farther and chase longer.
 
-**Now being worked on:** Andy's priority since 2026-12-25: the proving map and its terrain go into `main` before everything else, so that other developers can continue from there. It is a large test map, only in the admin panel: press `P` in the game and choose it in the map list.
+**Now being worked on:** Andy's priority since 2026-12-25: the proving map and its terrain go into `main` before everything else, so that other developers can continue from there. Both are there now. It is a large test map, only in the admin panel: press `P` in the game and choose it in the map list.
 
-1. **In `main` since 2026-12-25 (dbb4ef3):** the flat map (`proving-map`) with rocks, trees and fences (`proving-objects`). 23 of 25 checks passed. One failed: in survival on this map, new enemies can appear in plain sight behind trees and fences (`fix-survival-spawn-cover`, after the hills). Loading time and frame rate are still to be measured. Ready for Andy to play.
-2. **Being built:** hills for the player (`hills-player`). First a trial with one hill. A second hill and enemies whose sight a hill blocks follow without waiting for Andy's test drive (Andy, 2026-12-25). It then goes into `main` by the same rules. Already in `main`: an enemy in a blocked cell finds its way out (`fix-enemy-in-object-cell`). Before the hills, a fix for a crash that sometimes happens while the game closes goes in (`fix-crash-on-closing`). The ground height is calculated; there is no gravity. Only maps with a `hill:` line change. Enemies stay off hills and aim level (`hills-enemies`, an idea to raise after this stage).
+1. **In `main` since 2026-12-25 (dbb4ef3):** the flat map (`proving-map`) with rocks, trees and fences (`proving-objects`). 23 of 25 checks passed. One failed and has been fixed since: in survival on this map, new enemies appeared in plain sight behind trees and fences (`fix-survival-spawn-cover`, in `main` since 2026-12-25). Loading time and frame rate are still to be measured. Andy played it on 2026-12-25 and was happy with it.
+2. **In `main` since 2026-12-25 (3f11bcd):** two hills for the player (`hills-player`), which also block an enemy's sight and shots. 24 of 25 checks passed and none failed; loading time and frame rate are still to be measured. Andy has not driven on them yet, so the questions about how they feel stay open. In `main` with them: an enemy in a blocked cell finds its way out (`fix-enemy-in-object-cell`), and the game no longer crashes now and then while it closes (`fix-crash-on-closing`). The ground height is calculated; there is no gravity. Only maps with a `hill:` line change. Enemies stay off hills and aim level, so near a hill they often wait without firing (`hills-enemies`, an idea to raise with Andy once they have driven the hills).
 
-`admin-settings-shells` is built and waits on its branch for its check. That check, `admin-settings-sight` and the remaining checks of power-ups, mines, survival and enemy sight wait until then. Jenny's found power-ups (speed, shield, power, fire rate and repair) are in `main` behind a switch in the admin panel, off by default, and wait for a playtest and Andy's decision. See `docs/powerups.md`.
+**Admin panel settings:** `admin-settings-shells` (2d5e475, 14 of 15 checks passed) and `admin-settings-sight` (b554398, 9 of 10) are in `main` since 2026-12-25, and none failed. With them, the order that Andy set on 2026-12-25 is worked off. Now `game-tester` runs the remaining checks of mines, survival and enemy sight. After that come the checks that need a window, in one session while the computer is free: loading time and frame rate on the proving map, the power-ups on the screen, and the panel.
 
+**Power-ups:** Andy decided on 2026-12-25 that the found power-ups built by Jenny (speed, shield, power, fire rate and repair) are part of normal play, on by default. In `main` since that day (105026b): 14 of 15 checks passed and none failed; the display in a window is still to be checked. The switch in the admin panel stays. The practice range has them too, larger maps have more, 8 on the proving map (`power-ups-by-map-size`, in `main` since 2026-12-25), and Reset enemies removes only the enemies' effects. See `docs/powerups.md`.
 
 **Known issue:** the hull's corners can overlap a wall by up to 0.22 m (Heavy 0.34 m, Scout 0.09 m), and a shell can visibly graze a corner without hitting it, because the collision shapes are simpler than the visible ones. Decide after the playtest whether it matters.
 
@@ -61,7 +62,8 @@ In `main`, confirmed by Andy to stay, and being checked by `game-tester` since 2
 - Three shell types, a fixed amount of each per round, and ammunition pickups around the map.
 - Mines, the first earned power-up (asked for by Jenny, confirmed by Andy, 2026-12-25).
 - A second mode, survival, with points for each type of tank and a list of the best scores (asked for by Jenny, confirmed by Andy, 2026-12-25).
-- Later, not in development now: two kinds of power-ups, found at random places around the map or earned by destroying enemies (speed, shield, power, fire rate, and others to be decided).
+- Power-ups found at random places around the map, in normal play: speed, shield, power, fire rate and repair (built by Jenny, confirmed by Andy, 2026-12-25).
+- Later, not in development now: more power-ups, found or earned by destroying enemies, to be decided.
 - Later, as one of the power-ups: a drone that hovers within a short range of the player, discovers map features and locates enemies.
 - Later, with the drone: its discoveries populate an overhead map that the player can toggle during a session.
 
@@ -91,7 +93,7 @@ Proposals, free to change:
 | Enemies on the map | Live marker while scanned, faded last-known marker afterward | Encourages hunting |
 | Overhead map | Drawn from discovery data, toggled with M, game keeps running | Decide later whether it turns with the view |
 | Enemy AI | Patrol, chase, attack, then search the last-known position | Simple states that are easy to test |
-| Extra power-up | Repair | One of the power-ups still to be decided |
+| Extra power-up | Repair | Built by Jenny, part of normal play (Andy, 2026-12-25) |
 | Aiming power-up | A longer barrel, or an aiming line projected a short distance (Andy's idea) | Makes aiming help something to find. Discuss before starting power-ups |
 
 **Values in use, all exported on the scenes:** speed 8 m/s, hull turn 150°/s, mouse 0.1° per pixel, reload 0.5 s, shell 22 m/s. The camera is 7 m back, 4 m up and tilted down 18°. Andy playtested the mouse sensitivity and camera and is happy with them for now (2026-12-24).
@@ -133,7 +135,7 @@ Andy playtests from `main`. A milestone is ticked only after Andy has confirmed 
 - [x] **M6 More maps:** at least three with different layouts, and progression between them. *Done when every enemy and open area is reachable on each map.* A unit test checks this for every map, `game-tester` checks passed, and Andy confirmed the playtest (2026-12-24).
 - [ ] **M7 Polish:** art, sound, menus, difficulty, Windows export. On hold until Andy explains the new direction (see section 1).
 
-**Later, after M7.** Andy put power-ups on hold and made the drone one of them (2026-12-24), so M3 to M5 are no longer used. Ammunition pickups are the exception and come with M2b. So are the power-ups that Jenny built and merged into `main` on 2026-12-25, off by default; the milestone below stays open until Andy has played them and decided. In this order:
+**Later, after M7.** Andy put power-ups on hold and made the drone one of them (2026-12-24), so M3 to M5 are no longer used. Ammunition pickups are the exception and come with M2b. So are the power-ups that Jenny built and merged into `main` on 2026-12-25. Andy decided the same day that they are part of normal play; the milestone below stays open until Andy has played them. In this order:
 
 - [ ] **Power-ups:** random placement on reachable ground, effects, timers, HUD. *Done when every effect applies and expires correctly.*
 - [ ] **Drone power-up and discovery:** leash, scan radius, discovery grid, enemy spotting. *Done when unscanned areas stay hidden and spotted enemies are tracked.*
@@ -238,5 +240,5 @@ enum RoundState { Playing, Won, Lost }  // the first result is final; a round wi
 
 - **Unit tests** cover `scripts/core/`. They are in `tests/`, which Godot ignores and the game's `.csproj` excludes.
 - **Smoke test** after every change.
-- **Engine checks** by `game-tester` after behavior changes.
+- **Engine checks** by `game-tester` after behavior changes. Rounds with the same seed show whether normal play has changed. A few have two possible courses (lanes, seed 4), so repeat a round that differs, on both versions, before calling it a change.
 - **Human playtest** at each milestone for feel, difficulty and readability. Claude lists what needs checking.
