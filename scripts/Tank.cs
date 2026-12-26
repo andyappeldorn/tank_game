@@ -1,3 +1,4 @@
+using System;
 using Godot;
 using TankGame.Core;
 
@@ -65,6 +66,14 @@ public abstract partial class Tank : CharacterBody3D, IDamageable
     /// <summary>A frozen tank cannot drive or turn its hull. It can still aim and fire.</summary>
     public bool IsFrozen => _frozenSeconds > 0d;
 
+    /// <summary>The largest error of a shot fired now to the left or right, in degrees. Zero while the spread is off.</summary>
+    public float SpreadDegrees => _spread.Degrees(AdminPanel.Settings.ShotSpread);
+
+    /// <summary>Decides the errors of the shots and nothing else, so that they do not change the rest of a round.</summary>
+    public Random ShotRandom { get; set; } = new();
+
+    private readonly ShotSpread _spread = new();
+    private float _turnShare;
     private readonly ReloadTimer _reload = new();
     private double _frozenSeconds;
     private Health _health = null!;
@@ -107,6 +116,10 @@ public abstract partial class Tank : CharacterBody3D, IDamageable
         Thaw(delta);
         Act((float)delta);
         PointTurret();
+
+        // Last, so that the next shot has the spread that is shown until then.
+        float speedShare = Speed > 0f ? (GetRealVelocity() with { Y = 0f }).Length() / Speed : 0f;
+        _spread.Update(speedShare, _turnShare, AdminPanel.Settings.ShotSpread, (float)delta);
     }
 
     /// <summary>
@@ -219,6 +232,7 @@ public abstract partial class Tank : CharacterBody3D, IDamageable
             turn = 0f;
         }
 
+        _turnShare = Mathf.Abs(turn);
         RotateY(turn * Mathf.DegToRad(TurnRateDegrees) * delta);
         Velocity = -GlobalBasis.Z * throttle * Speed * PowerUps.SpeedFactor;
 
@@ -268,9 +282,18 @@ public abstract partial class Tank : CharacterBody3D, IDamageable
 
         // The hull or the aim may have turned since the turret was last placed.
         PointTurret();
-        EmitSignal(SignalName.Fired, BarrelLineStart(), _muzzle.GlobalPosition);
+        Vector3 muzzle = _muzzle.GlobalPosition;
+        float error = _spread.ChooseError(AdminPanel.Settings.ShotSpread, ShotRandom);
+        EmitSignal(SignalName.Fired, TurnShot(BarrelLineStart(), muzzle, Mathf.DegToRad(error)), muzzle);
         return true;
     }
+
+    /// <summary>
+    /// The start of the line for a shot that leaves the same muzzle turned to the left by an angle in radians. It stays
+    /// inside the turret, so a barrel poking into a wall still cannot fire through it.
+    /// </summary>
+    public static Vector3 TurnShot(Vector3 pivot, Vector3 muzzle, float turn) =>
+        turn == 0f ? pivot : muzzle + (pivot - muzzle).Rotated(Vector3.Up, turn);
 
     /// <summary>
     /// The start of the barrel's line and the barrel tip as they are drawn in this frame, between two physics ticks.

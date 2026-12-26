@@ -168,6 +168,7 @@ public partial class AdminPanel : CanvasLayer
             () => Settings.EnemiesHoldFire, on => Settings.EnemiesHoldFire = on);
         AddToggle(live, "Player cannot be destroyed",
             () => Settings.PlayerInvulnerable, on => Settings.PlayerInvulnerable = on);
+        AddShotSpread(live);
 
         var nextRound = GetNode<Container>("%NextRound");
         AddSlider(nextRound, "Enemies (elimination)", 0f, () => EnemyCounts.Starts,
@@ -426,6 +427,22 @@ public partial class AdminPanel : CanvasLayer
             slider.Value = read();
             value.Text = format(read());
         });
+    }
+
+    /// <summary>Adds the random error of the shots, the same for the player and the enemies.</summary>
+    private void AddShotSpread(Container rows)
+    {
+        AddToggle(rows, "Shots spread",
+            () => Settings.ShotSpread.IsOn, on => Settings.ShotSpread.IsOn = on);
+        AddSlider(rows, "Spread standing still", 0f, () => 5f,
+            () => Settings.ShotSpread.StillDegrees, value => Settings.ShotSpread.StillDegrees = value,
+            value => $"{value}\u00b0", step: 0.25f);
+        AddSlider(rows, "Spread at full speed", 0f, () => 15f,
+            () => Settings.ShotSpread.MovingDegrees, value => Settings.ShotSpread.MovingDegrees = value,
+            value => $"{value}\u00b0", step: 0.5f);
+        AddSlider(rows, "Spread narrows in", 0f, () => 3f,
+            () => Settings.ShotSpread.SettleSeconds, value => Settings.ShotSpread.SettleSeconds = value,
+            value => $"{value} s", step: 0.25f);
     }
 
     /// <summary>Adds the player's shells and the values that count for the next shot or pickup.</summary>

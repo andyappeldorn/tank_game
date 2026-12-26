@@ -23,6 +23,8 @@ public class GameSettingsTests
         Assert.False(new GameSettings { PowerUps = { ShieldHits = 4 } }.IsNormal);
         Assert.False(new GameSettings { PowerUps = { OnMap = 2 } }.IsNormal);
         Assert.False(new GameSettings { Mines = { MostHeld = 4 } }.IsNormal);
+        Assert.False(new GameSettings { ShotSpread = { IsOn = true } }.IsNormal);
+        Assert.False(new GameSettings { ShotSpread = { MovingDegrees = 4f } }.IsNormal);
         Assert.False(new GameSettings { Survival = { KeepsCondition = true } }.IsNormal);
         Assert.False(new GameSettings { MapPath = "res://maps/range.txt" }.IsNormal);
         Assert.False(new GameSettings { Enemies = 0 }.IsNormal);
