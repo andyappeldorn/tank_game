@@ -154,6 +154,9 @@ public sealed class PathGrid
         Godot.Collections.Array<Vector2I> cells = _grid.GetIdPath(
             new Vector2I(start.Column, start.Row), new Vector2I(destination.Column, destination.Row));
         SetSolid(avoided, false);
+
+        // Every route makes one of these, and the garbage collector would leave many until the game closes.
+        using var cellsToFree = (Godot.Collections.Array)cells;
         if (cells.Count == 0)
         {
             return null;

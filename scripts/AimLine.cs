@@ -44,12 +44,19 @@ public partial class AimLine : MeshInstance3D
     private List<Vector3> _left = [];
     private List<Vector3> _right = [];
     private PlayerTank? _player;
+
+    /// <summary>What the ray queries leave out. Kept, because a new list for each of them is left to the garbage collector.</summary>
+    private Godot.Collections.Array<Rid> _ignored = [];
     private ShellType? _type;
     private ShellValues _shell;
 
     public override void _Ready() => Mesh = _mesh;
 
-    public void Follow(PlayerTank player) => _player = player;
+    public void Follow(PlayerTank player)
+    {
+        _player = player;
+        _ignored = [player.GetRid()];
+    }
 
     /// <summary>Main moves the camera first, because a parent is processed before its children.</summary>
     public override void _Process(double delta)
@@ -125,7 +132,7 @@ public partial class AimLine : MeshInstance3D
 
     private (Vector3 Position, Vector3 Normal)? Strike(Vector3 from, Vector3 to)
     {
-        using var query = PhysicsRayQueryParameters3D.Create(from, to, _shell.HitMask, [_player!.GetRid()]);
+        using var query = PhysicsRayQueryParameters3D.Create(from, to, _shell.HitMask, _ignored);
         using Godot.Collections.Dictionary hit = GetWorld3D().DirectSpaceState.IntersectRay(query);
         return hit.Count == 0 ? null : (hit["position"].AsVector3(), hit["normal"].AsVector3());
     }
