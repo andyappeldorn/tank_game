@@ -6,6 +6,10 @@ config/name="Tank Game"
 run/main_scene="res://scenes/MainMenu.tscn"
 config/features=PackedStringArray("4.8", "C#")
 
+[autoload]
+
+CleanEnd="*res://scripts/CleanEnd.cs"
+
 [display]
 
 window/size/viewport_width=1280

@@ -155,6 +155,10 @@ public partial class EnemyTank : Tank
     /// <summary>The sight outside a chase, as set on the scene.</summary>
     private SightValues _normalSight = null!;
     private Node3D _turret = null!;
+
+    /// <summary>What the ray queries leave out. Kept, because a query without its own list makes a new one each time and leaves it to the garbage collector.</summary>
+    private Godot.Collections.Array<Rid> _self = null!;
+    private readonly Godot.Collections.Array<Rid> _nothing = [];
     private EnemyState _lastState;
     private float _replan;
     private bool _isWaiting;
@@ -205,6 +209,7 @@ public partial class EnemyTank : Tank
         _sight = new Sight(_normalSight);
         _blockedLine = new BlockedLineWatch(BlockedLineSeconds);
         _turret = GetNode<Node3D>("Turret");
+        _self = [GetRid()];
         var bar = GetNode<HealthBar>("HealthBar");
         bar.Display(CurrentHitPoints, HitPoints);
         Damaged += () => bar.Display(CurrentHitPoints, HitPoints);
@@ -323,7 +328,7 @@ public partial class EnemyTank : Tank
     {
         Vector3 pivot = _turret.GlobalPosition;
         Vector3 end = pivot + Vector3.Forward.Rotated(Vector3.Up, AimYaw) * distance;
-        using var query = PhysicsRayQueryParameters3D.Create(pivot, end, WallLayer | TankLayer, [GetRid()]);
+        using var query = PhysicsRayQueryParameters3D.Create(pivot, end, WallLayer | TankLayer, _self);
         using Godot.Collections.Dictionary hit = GetWorld3D().DirectSpaceState.IntersectRay(query);
         return (hit.Count == 0 || hit["collider"].AsGodotObject() == _player)
             && ShotPassesHills(MapPosition, new Point(end.X, end.Z));
@@ -383,7 +388,7 @@ public partial class EnemyTank : Tank
 
         Vector3 height = Vector3.Up * SightHeight;
         using var query = PhysicsRayQueryParameters3D.Create(
-            GlobalPosition + height, _player.GlobalPosition + height, WallLayer);
+            GlobalPosition + height, _player.GlobalPosition + height, WallLayer, _nothing);
         using Godot.Collections.Dictionary wall = GetWorld3D().DirectSpaceState.IntersectRay(query);
         return wall.Count == 0 && !SightGround.Hides(query.From, query.To);
     }

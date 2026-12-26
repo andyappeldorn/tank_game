@@ -33,7 +33,7 @@ public partial class Shell : Node3D
     private float _gravity;
     private Vector3 _sweepStart;
     private Hit _hit;
-    private Godot.Collections.Array<Rid> _ignored = [];
+    private readonly Godot.Collections.Array<Rid> _ignored = [];
 
     /// <summary>
     /// Starts the shell at the muzzle. The first sweep begins at the gun's pivot, so a barrel
@@ -46,9 +46,12 @@ public partial class Shell : Node3D
         _sweepStart = pivot;
         _velocity = pivot.DirectionTo(muzzle) * Speed;
         _gravity = Gravity;
-        _ignored = [shooter.GetRid()];
+        _ignored.Add(shooter.GetRid());
         _hit = new Hit(shooter.PowerUps.Strengthen(Damage), shooter.Team, pivot);
     }
+
+    /// <summary>A shell is never put back into the tree, so its list can go with it.</summary>
+    public override void _ExitTree() => ((Godot.Collections.Array)_ignored).Dispose();
 
     public override void _PhysicsProcess(double delta)
     {
