@@ -5,7 +5,10 @@ using TankGame.Core;
 
 namespace TankGame;
 
-/// <summary>Keeps power-ups on the map, each of a random kind. The admin panel sets how many and how soon they come back.</summary>
+/// <summary>
+/// Keeps power-ups on the map, each of a random kind. Larger maps have more. The admin panel can set how many and how
+/// soon they come back.
+/// </summary>
 public partial class PowerUpSpawner : ItemSpawner
 {
     /// <summary>One scene for each kind, in any order.</summary>
@@ -16,9 +19,6 @@ public partial class PowerUpSpawner : ItemSpawner
 
     /// <summary>Keeps one repair on the map besides the random power-ups, also when those are off. Set it before the round begins.</summary>
     public bool AlwaysHasRepair { get; set; }
-
-    /// <summary>The random ones on the map, which come after the repair.</summary>
-    private static int RandomCount => AdminPanel.Settings.PowerUpsOn ? AdminPanel.Settings.PowerUps.OnMap : 0;
 
     /// <summary>Which scene each power-up on the map was made from, by number.</summary>
     private readonly Dictionary<int, int> _kinds = [];
@@ -32,8 +32,15 @@ public partial class PowerUpSpawner : ItemSpawner
     }
 
     protected override PickupSchedule CreateSchedule(MapData map) => new(
-        PowerUpScenes.Count == 0 ? 0 : RandomCount + (AlwaysHasRepair ? 1 : 0),
+        PowerUpScenes.Count == 0 ? 0 : RandomCount(map) + (AlwaysHasRepair ? 1 : 0),
         () => AdminPanel.Settings.PowerUps.ReturnSeconds);
+
+    /// <summary>The random ones on the map, which come after the repair.</summary>
+    private static int RandomCount(MapData map)
+    {
+        GameSettings settings = AdminPanel.Settings;
+        return settings.PowerUpsOn ? settings.PowerUps.OnMap ?? PowerUpValues.NormalOnMap(map.Width * map.Height) : 0;
+    }
 
     protected override Node3D CreateItem(int number, Action taken)
     {

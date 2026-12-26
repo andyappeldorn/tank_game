@@ -14,6 +14,7 @@ public class GameSettingsTests
         Assert.False(new GameSettings { PlayerInvulnerable = true }.IsNormal);
         Assert.False(new GameSettings { PowerUpsOn = false }.IsNormal);
         Assert.False(new GameSettings { PowerUps = { ShieldHits = 4 } }.IsNormal);
+        Assert.False(new GameSettings { PowerUps = { OnMap = 2 } }.IsNormal);
         Assert.False(new GameSettings { Mines = { MostHeld = 4 } }.IsNormal);
         Assert.False(new GameSettings { Survival = { KeepsCondition = true } }.IsNormal);
         Assert.False(new GameSettings { MapPath = "res://maps/range.txt" }.IsNormal);
@@ -23,12 +24,15 @@ public class GameSettingsTests
     [Fact]
     public void AreNormalAgainOnceEverythingIsSetBack()
     {
-        var settings = new GameSettings { SightRange = 20f, EnemiesHoldFire = true, Enemies = 1 };
+        var settings = new GameSettings { SightRange = 20f, EnemiesHoldFire = true, Enemies = 1, PowerUps = { OnMap = 8 } };
         settings.SightRange = null;
         settings.EnemiesHoldFire = false;
         Assert.False(settings.IsNormal);
 
         settings.Enemies = null;
+        Assert.False(settings.IsNormal);
+
+        settings.PowerUps.OnMap = null;
         Assert.True(settings.IsNormal);
     }
 

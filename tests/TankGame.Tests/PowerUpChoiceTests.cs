@@ -15,7 +15,32 @@ public class PowerUpChoiceTests
     public void TakesOnlyKindsThatAreNotOnTheMap() => Assert.Equal([0, 2, 4], ChooseMany(5, [3, 1]));
 
     [Fact]
-    public void TakesAnyKindWhenAllAreOnTheMap() => Assert.Equal([0, 1, 2], ChooseMany(3, [0, 1, 2, 1]));
+    public void TakesTheRarestKindsWhenAllAreOnTheMap()
+    {
+        Assert.Equal([0, 1, 2], ChooseMany(3, [2, 0, 1]));
+        Assert.Equal([0, 2], ChooseMany(3, [0, 1, 2, 1]));
+        Assert.Equal([2], ChooseMany(3, [0, 1, 2, 1, 0]));
+    }
+
+    [Theory]
+    [InlineData(5)]
+    [InlineData(8)]
+    [InlineData(12)]
+    public void KindsRepeatAsEvenlyAsPossible(int number)
+    {
+        for (int seed = 0; seed < 50; seed++)
+        {
+            var random = new Random(seed);
+            var onMap = new List<int>();
+            for (int i = 0; i < number; i++)
+            {
+                onMap.Add(PowerUpChoice.Choose(5, onMap, random));
+            }
+
+            int[] counts = [.. Enumerable.Range(0, 5).Select(kind => onMap.Count(other => other == kind))];
+            Assert.InRange(counts.Max() - counts.Min(), 0, 1);
+        }
+    }
 
     private static List<int> ChooseMany(int kinds, int[] onMap)
     {

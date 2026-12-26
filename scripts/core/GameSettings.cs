@@ -18,7 +18,7 @@ public sealed record GameSettings
     /// <summary>Puts power-ups on the map. Survival has its one repair without this too.</summary>
     public bool PowerUpsOn { get; set; } = true;
 
-    public PowerUpValues PowerUps { get; } = new();
+    public PowerUpValues PowerUps { get; init; } = new();
     public MineValues Mines { get; } = new();
     public SurvivalValues Survival { get; } = new();
 
