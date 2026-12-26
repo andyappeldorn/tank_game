@@ -54,11 +54,14 @@ public sealed record MapData(
         column >= 0 && column < Width && row >= 0 && row < Height && Cells[column, row] == Cell.Hill;
 
     /// <summary>
-    /// Whether enemies can drive on the cell and things can lie there. False outside the map and on hills, which
-    /// only the player can drive on.
+    /// Whether the cell is open level ground, where things can lie and new enemies can stand. False outside the map
+    /// and on hills. For driving, ask <see cref="IsDrivable"/>.
     /// </summary>
     public bool IsPassable(int column, int row) =>
         column >= 0 && column < Width && row >= 0 && row < Height && Cells[column, row] == Cell.Ground;
+
+    /// <summary>Whether tanks can drive on the cell, which they can also do on hills. False outside the map.</summary>
+    public bool IsDrivable(int column, int row) => IsPassable(column, row) || IsHill(column, row);
 
     /// <summary>
     /// Whether shells cannot get past the cell. True outside the map. Fences are too low, and trees fall. A hill does

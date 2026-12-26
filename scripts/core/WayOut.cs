@@ -85,7 +85,7 @@ public static class WayOut
                         continue;
                     }
 
-                    if (map.IsPassable(column, row))
+                    if (map.IsDrivable(column, row))
                     {
                         exits.Add((column, row));
                     }

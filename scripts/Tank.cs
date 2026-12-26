@@ -34,13 +34,17 @@ public abstract partial class Tank : CharacterBody3D, IDamageable
     [Export] public float TurnRateDegrees { get; set; } = 150f;
     [Export] public float ReloadSeconds { get; set; } = 0.5f;
 
+    /// <summary>Limits of the gun, also on a slope. Zero is level.</summary>
+    [Export] public float LowestGunDegrees { get; set; } = -10f;
+    [Export] public float HighestGunDegrees { get; set; } = 12f;
+
     /// <summary>Repaints the model. Leave empty to keep the model's own paint. Read once, in _Ready.</summary>
     [Export] public Material? Paint { get; set; }
 
     /// <summary>Where the gun points, in radians. Kept in world space, so turning the hull does not move the aim.</summary>
     public float AimYaw { get; protected set; }
 
-    /// <summary>How far the gun is raised, in radians. Zero is level and negative is lowered. Needs a turret with a Gun node.</summary>
+    /// <summary>How far the gun is raised, in radians. Zero is level and negative is lowered. Without a Gun node, the whole turret tilts.</summary>
     public float AimPitch { get; protected set; }
 
     public abstract Team Team { get; }
@@ -50,8 +54,9 @@ public abstract partial class Tank : CharacterBody3D, IDamageable
     /// </summary>
     public Terrain Ground { get; set; } = Terrain.Flat;
 
-    /// <summary>Radius of the round collision shape, in meters.</summary>
+    /// <summary>Radius and height of the round collision shape, in meters.</summary>
     public float Radius { get; private set; }
+    public float Height { get; private set; }
     public int CurrentHitPoints => _health.Current;
     protected Vector3 MuzzlePosition => _muzzle.GlobalPosition;
     public bool IsDestroyed => _health.IsDestroyed;
@@ -72,7 +77,7 @@ public abstract partial class Tank : CharacterBody3D, IDamageable
     private Node3D _turret = null!;
     private Node3D _muzzle = null!;
 
-    /// <summary>The part of the turret that tilts, placed at the point it tilts about. Null on turrets with a level gun.</summary>
+    /// <summary>The part of the turret that tilts, placed at the point it tilts about. Null when the whole turret does.</summary>
     private Node3D? _gun;
 
     /// <summary>The hull and the place of the turret on level ground.</summary>
@@ -92,7 +97,9 @@ public abstract partial class Tank : CharacterBody3D, IDamageable
         _gun = _turret.GetNodeOrNull<Node3D>("Gun");
         _muzzle = (_gun ?? _turret).GetNode<Node3D>("Muzzle");
         AimYaw = _turret.GlobalRotation.Y;
-        Radius = ((CylinderShape3D)GetNode<CollisionShape3D>("CollisionShape3D").Shape).Radius;
+        var shape = (CylinderShape3D)GetNode<CollisionShape3D>("CollisionShape3D").Shape;
+        Radius = shape.Radius;
+        Height = shape.Height;
         ApplyPaint();
     }
 
@@ -291,13 +298,23 @@ public abstract partial class Tank : CharacterBody3D, IDamageable
     }
 
     /// <summary>Where the barrel's line passes the middle of the turret. For a level gun this is the turret's pivot.</summary>
-    private Vector3 BarrelLineStart() =>
+    protected Vector3 BarrelLineStart() =>
         _gun is null ? _turret.GlobalPosition : _gun.ToGlobal(Vector3.Back * -_gun.Position.Z);
+
+    /// <summary>Where the pivot of the turret would be if the tank stood at a place on the map, whose height does not matter.</summary>
+    protected Vector3 TurretPlaceAt(Vector3 place) =>
+        (place with { Y = Ground.HeightBelow(place) }) + Ground.FacingAt(place) * _levelTurret.Y;
 
     /// <summary>The barrel points along <see cref="AimYaw"/> and <see cref="AimPitch"/> in the world, also from a tilted hull.</summary>
     private void PointTurret()
     {
-        if (_gun is not null && _up != Vector3.Up)
+        if (_gun is null)
+        {
+            _turret.GlobalRotation = new Vector3(AimPitch, AimYaw, 0f);
+            return;
+        }
+
+        if (_up != Vector3.Up)
         {
             Vector3 aim = Vector3.Forward.Rotated(Vector3.Right, AimPitch).Rotated(Vector3.Up, AimYaw);
             (_turret.GlobalBasis, float gunPitch) = GroundGeometry.PointFrom(_up, aim);
@@ -306,10 +323,7 @@ public abstract partial class Tank : CharacterBody3D, IDamageable
         }
 
         _turret.GlobalRotation = new Vector3(0f, AimYaw, 0f);
-        if (_gun is not null)
-        {
-            _gun.Rotation = new Vector3(AimPitch, 0f, 0f);
-        }
+        _gun.Rotation = new Vector3(AimPitch, 0f, 0f);
     }
 
     /// <summary>Overrides the paint on this tank's own mesh nodes, because tanks share meshes and materials.</summary>

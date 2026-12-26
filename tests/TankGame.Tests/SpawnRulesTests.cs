@@ -83,6 +83,25 @@ public class SpawnRulesTests
         Assert.All(places, place => Assert.True(map.IsPassable(place.Column, place.Row)));
     }
 
+    [Fact]
+    public void ANewEnemyCanComeFromTheOtherSideOfAHillButNotFromOnTopOfIt()
+    {
+        // The hill fills the way between the walls.
+        MapData map = MapParser.Parse("hill: 3, 1, 1.5, 1\nP#...##\n.....#.\n.#...#.\n.......");
+        map = map with { Cells = (Cell[,])map.Cells.Clone() };
+        map.Cells[1, 3] = map.Cells[2, 3] = map.Cells[3, 3] = Cell.Wall;
+        Assert.False(map.IsPassable(3, 1));
+        Assert.True(map.IsDrivable(3, 1));
+        Assert.False(map.IsDrivable(1, 0));
+        Assert.False(map.IsDrivable(-1, 1));
+        var places = Enumerable.Range(0, 100).Select(seed => SpawnRules.ChoosePlace(
+            map, CellSize, Center(map, (0, 0)), 4f, [], new Random(seed))!.Value).Order().Distinct();
+        Assert.Equal([(4, 3), (5, 3), (6, 1), (6, 2), (6, 3)], places);
+
+        HashSet<(int, int)> taken = [(0, 0), (0, 1), (0, 2), (0, 3), (1, 1)];
+        Assert.Equal((4, 3), SearchRules.NearestFree(map, (0, 0), taken));
+    }
+
     /// <summary>All places that come up over many seeds, in order.</summary>
     private static (int Column, int Row)[] Places(
         string map, float leastDistance, params (int Column, int Row)[] tanks) =>

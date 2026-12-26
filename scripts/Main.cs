@@ -467,7 +467,7 @@ public partial class Main : Node3D
         enemy.Destroyed += () => _survival?.Run.EnemyDestroyed(enemy.DisplayName, enemy.Points);
         enemy.Destroyed += OnEnemyDestroyed;
         enemy.Prepare(_paths, _tanks, _enemyShell, start.Seed);
-        enemy.SightGround = _ground;
+        enemy.Ground = _ground;
         _enemies.Add((enemy, enemy.SightRange, enemy.SightShrinkSeconds, enemy.ChaseBlindSeconds, enemy.HoldFire));
         _builder.AddChild(enemy);
         MoveToFreeCell(enemy);

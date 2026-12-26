@@ -56,14 +56,14 @@ public static class SearchRules
 
     /// <summary>
     /// The cell itself unless it is taken, otherwise the first one not taken by driving distance, also past
-    /// taken ones. The cell itself when all are taken.
+    /// taken ones and hills. Never one on a hill. The cell itself when all are taken.
     /// </summary>
     public static (int Column, int Row) NearestFree(
         MapData map, (int Column, int Row) cell, IReadOnlySet<(int Column, int Row)> taken)
     {
         foreach ((int Column, int Row) free in ReachableFrom(map, cell, new HashSet<(int Column, int Row)>(), int.MaxValue))
         {
-            if (!taken.Contains(free))
+            if (!taken.Contains(free) && map.IsPassable(free.Column, free.Row))
             {
                 return free;
             }
@@ -72,11 +72,11 @@ public static class SearchRules
         return cell;
     }
 
-    /// <summary>The cell of a point, or the nearest open one when that cell is not passable. X and Y stand for the world's X and Z.</summary>
+    /// <summary>The cell of a point, or the nearest drivable one when that cell is not. X and Y stand for the world's X and Z.</summary>
     public static (int Column, int Row) NearestOpen(MapData map, float cellSize, Vector2 point)
     {
         (int Column, int Row) nearest = map.CellAt(point.X, point.Y, cellSize);
-        if (map.IsPassable(nearest.Column, nearest.Row))
+        if (map.IsDrivable(nearest.Column, nearest.Row))
         {
             return nearest;
         }
@@ -88,7 +88,7 @@ public static class SearchRules
             {
                 (float x, float z) = map.CenterOf(column, row, cellSize);
                 float distanceSquared = Vector2.DistanceSquared(point, new Vector2(x, z));
-                if (map.IsPassable(column, row) && distanceSquared < nearestSquared)
+                if (map.IsDrivable(column, row) && distanceSquared < nearestSquared)
                 {
                     nearest = (column, row);
                     nearestSquared = distanceSquared;
@@ -147,7 +147,7 @@ public static class SearchRules
 
         void Visit(int column, int row)
         {
-            if (map.IsPassable(column, row) && !closed[row * width + column])
+            if (map.IsDrivable(column, row) && !closed[row * width + column])
             {
                 closed[row * width + column] = true;
                 cells.Add((column, row));

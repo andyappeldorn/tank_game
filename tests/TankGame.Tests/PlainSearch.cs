@@ -47,7 +47,7 @@ internal static class PlainSearch
 
         void Visit(int column, int row)
         {
-            if (map.IsPassable(column, row) && !occupied.Contains((column, row)) && reached.Add((column, row)))
+            if (map.IsDrivable(column, row) && !occupied.Contains((column, row)) && reached.Add((column, row)))
             {
                 toVisit.Enqueue((column, row));
             }
@@ -94,7 +94,7 @@ internal static class PlainSearch
             foreach ((int Column, int Row) cell in
                 (ReadOnlySpan<(int, int)>)[(column + 1, row), (column - 1, row), (column, row + 1), (column, row - 1)])
             {
-                if (map.IsPassable(cell.Column, cell.Row) && !occupied.Contains(cell) && steps.TryAdd(cell, next))
+                if (map.IsDrivable(cell.Column, cell.Row) && !occupied.Contains(cell) && steps.TryAdd(cell, next))
                 {
                     cells.Add(cell);
                 }

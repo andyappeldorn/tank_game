@@ -37,7 +37,7 @@ public sealed class PathGrid
         {
             for (int column = 0; column < map.Width; column++)
             {
-                _grid.SetPointSolid(new Vector2I(column, row), !map.IsPassable(column, row));
+                _grid.SetPointSolid(new Vector2I(column, row), !map.IsDrivable(column, row));
             }
         }
     }
@@ -56,7 +56,7 @@ public sealed class PathGrid
 
     public (int Column, int Row) CellAt(Point position) => Map.CellAt(position.X, position.Y, _cellSize);
 
-    /// <summary>The cell containing a point, or the nearest open one when that cell is not passable.</summary>
+    /// <summary>The cell containing a point, or the nearest drivable one when that cell is not.</summary>
     public (int Column, int Row) OpenCellAt(Point position) => SearchRules.NearestOpen(Map, _cellSize, position);
 
     /// <summary>The open cells whose middle a tank cannot stand on because of the circles.</summary>
@@ -72,7 +72,7 @@ public sealed class PathGrid
             {
                 for (int column = left; column <= right; column++)
                 {
-                    if (Map.IsPassable(column, row)
+                    if (Map.IsDrivable(column, row)
                         && Point.DistanceSquared(CenterOf(column, row), circle.Center) < circle.Radius * circle.Radius)
                     {
                         cells.Add((column, row));
@@ -92,7 +92,7 @@ public sealed class PathGrid
         Point from, (int Column, int Row)? destination, float radius, IReadOnlyList<Circle> circles, Func<Point, bool> canDrive)
     {
         (int Column, int Row) own = CellAt(from);
-        return Map.IsPassable(own.Column, own.Row)
+        return Map.IsDrivable(own.Column, own.Row)
             ? own
             : WayOut.Choose(Map, _cellSize, from, radius, CellsWithin(circles), destination, canDrive) ?? own;
     }
@@ -110,7 +110,7 @@ public sealed class PathGrid
     {
         (int Column, int Row) start = CellAt(from);
         HashSet<(int Column, int Row)> occupied = CellsWithin(circles);
-        if (!Map.IsPassable(start.Column, start.Row))
+        if (!Map.IsDrivable(start.Column, start.Row))
         {
             // The way to the open cell stays as it is, because a shorter one could lead through what blocks this cell.
             (int Column, int Row) exit = StartOf(from, destination, radius, circles, canDrive);
@@ -132,7 +132,7 @@ public sealed class PathGrid
         {
             for (int column = start.Column - 1; column <= start.Column + 1; column++)
             {
-                if ((column, row) != start && Map.IsPassable(column, row)
+                if ((column, row) != start && Map.IsDrivable(column, row)
                     && !Clearance.IsClear(Map, _cellSize, from, CenterOf(column, row), radius))
                 {
                     avoided.Add((column, row));

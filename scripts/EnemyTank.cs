@@ -125,12 +125,6 @@ public partial class EnemyTank : Tank
     /// <summary>How far around the last known position the tank looks, in cells driven.</summary>
     [Export] public int SearchCells { get; set; } = 3;
 
-    /// <summary>
-    /// The hills that hide the player and stop shots. The tank itself keeps driving on level ground, so
-    /// <see cref="Tank.Ground"/> stays flat.
-    /// </summary>
-    public Terrain SightGround { get; set; } = Terrain.Flat;
-
     public const float NormalSightRange = 24f;
 
     /// <summary>The normal <see cref="ChaseBlindSeconds"/>, as <see cref="NormalSightRange"/>.</summary>
@@ -143,7 +137,7 @@ public partial class EnemyTank : Tank
 
     public EnemyState State => _mind.State;
 
-    /// <summary>Lines of sight run level at this height, below the top of the walls.</summary>
+    /// <summary>Lines of sight run at this height above the ground, below the top of the walls. On hills the gun aims at it too.</summary>
     private const float SightHeight = 0.7f;
 
     /// <summary>A waiting tank drives on when the player is this much farther away than the chase distance.</summary>
@@ -160,7 +154,6 @@ public partial class EnemyTank : Tank
 
     /// <summary>The sight outside a chase, as set on the scene.</summary>
     private SightValues _normalSight = null!;
-    private Node3D _turret = null!;
 
     /// <summary>What the ray queries leave out. Kept, because a query without its own list makes a new one each time and leaves it to the garbage collector.</summary>
     private Godot.Collections.Array<Rid> _self = null!;
@@ -214,7 +207,6 @@ public partial class EnemyTank : Tank
         };
         _sight = new Sight(_normalSight);
         _blockedLine = new BlockedLineWatch(BlockedLineSeconds);
-        _turret = GetNode<Node3D>("Turret");
         _self = [GetRid()];
         var bar = GetNode<HealthBar>("HealthBar");
         bar.Display(CurrentHitPoints, HitPoints);
@@ -228,7 +220,6 @@ public partial class EnemyTank : Tank
 
     protected override void Act(float delta)
     {
-        LeaveHill();
         UpdateSight(delta);
         bool seesPlayer = SeesPlayer();
         bool wasBlind = _mind.IsBlind;
@@ -275,8 +266,9 @@ public partial class EnemyTank : Tank
 
         if (AimTarget() is { } yaw)
         {
-            TurnTurret(yaw, delta);
-            Attack(seesPlayer, yaw, delta);
+            float pitch = Watches ? PitchTo(BarrelLineStart(), _mind.LastKnown) : 0f;
+            TurnTurret(yaw, pitch, delta);
+            Attack(seesPlayer, yaw, pitch, delta);
         }
     }
 
@@ -299,15 +291,17 @@ public partial class EnemyTank : Tank
         }
     }
 
+    /// <summary>Whether the turret points at the last known position rather than along the route.</summary>
+    private bool Watches => State == EnemyState.Chase || (State == EnemyState.Search && !_mind.IsLookingAround);
+
     /// <summary>
     /// Where the turret should point: a little beside the player while it is in sight, at the last known position on
     /// the way there, and otherwise along the route. Null leaves it where it is.
     /// </summary>
     private float? AimTarget()
     {
-        bool watches = State == EnemyState.Chase || (State == EnemyState.Search && !_mind.IsLookingAround);
         Point toTarget = _mind.LastKnown - MapPosition;
-        if (watches && toTarget.LengthSquared() > 1f)
+        if (Watches && toTarget.LengthSquared() > 1f)
         {
             float error = State == EnemyState.Chase && !_mind.IsBlind ? _gunner.AimError : 0f;
             return Mathf.Atan2(-toTarget.X, -toTarget.Y) + error;
@@ -316,13 +310,29 @@ public partial class EnemyTank : Tank
         return _route is null ? null : _routeYaw;
     }
 
-    /// <summary>Fires when the tank is ready to, the turret points where it should and nothing is in the way.</summary>
-    private void Attack(bool seesPlayer, float yaw, float delta)
+    /// <summary>
+    /// How far to raise the gun so that a shell from this pivot hits the player at a point, or as near to that as the
+    /// gun goes. Level when both tanks are on level ground.
+    /// </summary>
+    private float PitchTo(Vector3 pivot, Point target)
+    {
+        float height = Ground.HeightAt(target.X, target.Y);
+        return height == 0f && Ground.HeightBelow(pivot) == 0f ? 0f : ShotFrom(pivot).PitchTo(
+            new System.Numerics.Vector3(target.X, height + SightHeight, target.Y),
+            Mathf.DegToRad(LowestGunDegrees), Mathf.DegToRad(HighestGunDegrees));
+    }
+
+    private GunShot ShotFrom(Vector3 pivot) => new(
+        new System.Numerics.Vector3(pivot.X, pivot.Y, pivot.Z), BarrelLineStart().DistanceTo(MuzzlePosition), _shell.Speed, _shell.Gravity);
+
+    /// <summary>Fires when the tank is ready to, the turret and the gun point where they should and nothing is in the way.</summary>
+    private void Attack(bool seesPlayer, float yaw, float pitch, float delta)
     {
         float distance = Point.Distance(MapPositionOf(_player), MapPosition);
         bool isClear = seesPlayer && HasClearShot(distance);
         _gunner.Reach = ShotReach();
-        if (_gunner.Update(State, seesPlayer, distance, Mathf.AngleDifference(AimYaw, yaw), isClear, HoldFire, delta)
+        float offAim = Mathf.Max(Mathf.Abs(Mathf.AngleDifference(AimYaw, yaw)), Mathf.Abs(pitch - AimPitch));
+        if (_gunner.Update(State, seesPlayer, distance, offAim, isClear, HoldFire, delta)
             && _mind.IsReadyToFire && TryFire())
         {
             _gunner.ChooseError();
@@ -331,12 +341,12 @@ public partial class EnemyTank : Tank
     }
 
     /// <summary>
-    /// How far from the middle of the tank a shell fired now would land on open ground. The gun is level. Without a
-    /// limit on a map with hills, where <see cref="HasClearShot"/> follows the shell over the real ground.
+    /// How far from the middle of the tank a shell fired now would land on open ground, where the gun is level. Without
+    /// a limit on a map with hills, where <see cref="HasClearShot"/> follows the shell over the real ground.
     /// </summary>
     private float ShotReach()
     {
-        if (!SightGround.IsFlat)
+        if (!Ground.IsFlat)
         {
             return float.PositiveInfinity;
         }
@@ -349,48 +359,29 @@ public partial class EnemyTank : Tank
     /// <summary>Whether a shell fired now would meet no wall, hill or other enemy before it is as far away as the player.</summary>
     private bool HasClearShot(float distance)
     {
-        Vector3 pivot = _turret.GlobalPosition;
+        Vector3 pivot = BarrelLineStart();
         Vector3 end = pivot + Vector3.Forward.Rotated(Vector3.Up, AimYaw) * distance;
+        if (!Ground.IsFlat)
+        {
+            end.Y = ShotFrom(pivot).HeightAt(distance, AimPitch);
+        }
+
         using var query = PhysicsRayQueryParameters3D.Create(pivot, end, WallLayer | TankLayer, _self);
         using Godot.Collections.Dictionary hit = GetWorld3D().DirectSpaceState.IntersectRay(query);
         return (hit.Count == 0 || hit["collider"].AsGodotObject() == _player)
-            && ShotPassesHills(MapPosition, new Point(end.X, end.Z));
+            && HitsPlayerAt(new Point(end.X, end.Z), pivot, AimPitch);
     }
 
-    /// <summary>Whether a level shot that this tank fires from a place would get past the hills to the player at a point.</summary>
+    /// <summary>Whether a shot that this tank aims from a place would get past the hills to the player at a point.</summary>
     private bool ShotPassesHills(Point from, Point target)
     {
-        if (SightGround.IsFlat || from == target)
-        {
-            return true;
-        }
-
-        float barrel = Point.Distance(new Point(MuzzlePosition.X, MuzzlePosition.Z), MapPosition);
-        Point muzzle = from + Point.Normalize(target - from) * barrel;
-        return SightGround.LetsLevelShotPass(
-            new System.Numerics.Vector3(muzzle.X, MuzzlePosition.Y, muzzle.Y), target, _player.Radius, _shell.Speed, _shell.Gravity);
+        Vector3 pivot = TurretPlaceAt(new Vector3(from.X, 0f, from.Y));
+        return HitsPlayerAt(target, pivot, PitchTo(pivot, target));
     }
 
-    /// <summary>
-    /// The bodies that keep enemies off a hill would hold a tank that is on it all the same, so while its middle is on
-    /// a hill they do not count.
-    /// </summary>
-    private void LeaveHill()
-    {
-        if (SightGround.IsFlat)
-        {
-            return;
-        }
-
-        (int column, int row) = _paths.CellAt(MapPosition);
-        uint mask = _paths.Map.IsHill(column, row)
-            ? CollisionMask & ~MapBuilder.HillEdgeLayer
-            : CollisionMask | MapBuilder.HillEdgeLayer;
-        if (mask != CollisionMask)
-        {
-            CollisionMask = mask;
-        }
-    }
+    /// <summary>Whether a shell gets past the hills to the player at a point. Leaves out all else in the way.</summary>
+    private bool HitsPlayerAt(Point target, Vector3 pivot, float pitch) =>
+        Ground.IsFlat || ShotFrom(pivot).Reaches(Ground, target, _player.Radius, _player.Height, pitch);
 
     /// <summary>Uses the speed that the last move really had, so a tank that is waiting or blocked counts as still.</summary>
     private void UpdateSight(float delta)
@@ -413,7 +404,7 @@ public partial class EnemyTank : Tank
         using var query = PhysicsRayQueryParameters3D.Create(
             GlobalPosition + height, _player.GlobalPosition + height, WallLayer, _nothing);
         using Godot.Collections.Dictionary wall = GetWorld3D().DirectSpaceState.IntersectRay(query);
-        return wall.Count == 0 && !SightGround.Hides(query.From, query.To);
+        return wall.Count == 0 && !Ground.Hides(query.From, query.To);
     }
 
     private void Chase(float delta)
@@ -456,9 +447,12 @@ public partial class EnemyTank : Tank
         && FiringPlaces.IsBlocked(MapPosition, _mind.LastKnown, OtherEnemies()
             .Select(enemy => new Circle(enemy.MapPosition, enemy.Radius)));
 
-    /// <summary>Whether the tank stands still and sees the player, but its level gun cannot hit the player because of a hill.</summary>
+    /// <summary>
+    /// Whether the tank stands still and sees the player, but its gun cannot hit the player because of a hill, which is
+    /// in the way or too steep.
+    /// </summary>
     private bool StandsBehindHill() =>
-        !SightGround.IsFlat && !_mind.IsBlind && GetRealVelocity().Length() <= StillSpeed
+        !Ground.IsFlat && !_mind.IsBlind && GetRealVelocity().Length() <= StillSpeed
         && !ShotPassesHills(MapPosition, _mind.LastKnown);
 
     /// <summary>
@@ -500,7 +494,7 @@ public partial class EnemyTank : Tank
             [.. OtherEnemies().Select(enemy => new Circle(enemy._firingPlace ?? enemy.MapPosition, enemy.Radius))],
             [.. OtherEnemies().Where(enemy => enemy.State == EnemyState.Chase)
                 .Select(enemy => enemy._firingPlace ?? enemy.MapPosition)],
-            SightGround.IsFlat ? null : from => ShotPassesHills(from, _mind.LastKnown));
+            Ground.IsFlat ? null : from => ShotPassesHills(from, _mind.LastKnown));
         if (place is not { } cell || !SetDestination(cell))
         {
             return false;
@@ -580,7 +574,7 @@ public partial class EnemyTank : Tank
             {
                 // Finding a way off a blocked cell takes long, so do not try it on every tick.
                 (int column, int row) = _paths.CellAt(MapPosition);
-                _pause = _paths.Map.IsPassable(column, row) ? 0f : ReplanSeconds;
+                _pause = _paths.Map.IsDrivable(column, row) ? 0f : ReplanSeconds;
                 Drive(0f, 0f, delta);
                 return;
             }
@@ -728,8 +722,12 @@ public partial class EnemyTank : Tank
         return Progress.Driving;
     }
 
-    private void TurnTurret(float yaw, float delta) =>
-        AimYaw = Mathf.RotateToward(AimYaw, yaw, Mathf.DegToRad(TurretTurnRateDegrees) * delta);
+    private void TurnTurret(float yaw, float pitch, float delta)
+    {
+        float most = Mathf.DegToRad(TurretTurnRateDegrees) * delta;
+        AimYaw = Mathf.RotateToward(AimYaw, yaw, most);
+        AimPitch = Mathf.MoveToward(AimPitch, pitch, most);
+    }
 
     /// <summary>Looks no further than the next point of the route, so a tank beyond a turn does not count.</summary>
     private bool IsTankAhead(float distance)

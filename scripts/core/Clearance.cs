@@ -116,7 +116,7 @@ public static class Clearance
             {
                 bool isOpen = obstacles switch
                 {
-                    Obstacles.ForTanks => map.IsPassable(column, row),
+                    Obstacles.ForTanks => map.IsDrivable(column, row),
                     Obstacles.ForShells => !map.StopsShells(column, row),
                     _ => !IsWallOrRock(map, column, row),
                 };

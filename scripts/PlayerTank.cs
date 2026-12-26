@@ -33,10 +33,6 @@ public partial class PlayerTank : Tank
     /// <summary>Slower than sideways, so that a sideways sweep hardly changes the range.</summary>
     [Export] public float MouseVerticalDegreesPerPixel { get; set; } = 0.05f;
 
-    /// <summary>Limits of the gun. Zero is level.</summary>
-    [Export] public float LowestGunDegrees { get; set; } = -10f;
-    [Export] public float HighestGunDegrees { get; set; } = 12f;
-
     /// <summary>The shells to choose from, strongest first. Their reload times replace <see cref="Tank.ReloadSeconds"/>.</summary>
     [Export] public Godot.Collections.Array<ShellType> ShellTypes { get; set; } = [];
 

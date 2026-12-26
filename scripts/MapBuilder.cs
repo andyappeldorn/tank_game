@@ -12,9 +12,6 @@ public partial class MapBuilder : Node3D
 
     private const uint WallLayer = 1;
 
-    /// <summary>Only enemies collide with it. The rest of the game asks the <see cref="Terrain"/> for the height of a hill.</summary>
-    public const uint HillEdgeLayer = 1 << 5;
-
     [Export] public float CellSize { get; set; } = 2f;
     [Export] public float WallHeight { get; set; } = 1.5f;
     [Export] public Color GroundColor { get; set; } = new(0.42f, 0.5f, 0.32f);
@@ -90,27 +87,6 @@ public partial class MapBuilder : Node3D
                 Mesh = HillMesh(terrain, CellCenter(map, hill.Column, hill.Row), hill.Radius * CellSize),
                 MaterialOverride = material,
             });
-        }
-
-        // Without these, another tank could push an enemy onto a hill, where it finds no route.
-        var size = new Vector3(CellSize, WallHeight, CellSize);
-        var shape = new BoxShape3D { Size = size };
-        for (int row = 0; row < map.Height; row++)
-        {
-            for (int column = 0; column < map.Width; column++)
-            {
-                if (map.Cells[column, row] == Cell.Hill)
-                {
-                    var edge = new StaticBody3D
-                    {
-                        Position = CellCenter(map, column, row) + Vector3.Up * (WallHeight / 2f),
-                        CollisionLayer = HillEdgeLayer,
-                        CollisionMask = 0,
-                    };
-                    edge.AddChild(new CollisionShape3D { Shape = shape });
-                    AddChild(edge);
-                }
-            }
         }
     }
 
