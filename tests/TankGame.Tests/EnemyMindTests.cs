@@ -16,6 +16,56 @@ public class EnemyMindTests
     private readonly EnemyMind _stubborn = new(reactionSeconds: 0.5f, chaseSeconds: 1f, lookSeconds: 2f, searchSeconds: 6f);
 
     [Fact]
+    public void AShorterChaseTimeCountsInTheMiddleOfAChase()
+    {
+        EnemyMind mind = ChasingBlind(chaseSeconds: 5f, blindTicks: 30);
+        mind.ChaseSeconds = 1f;
+        mind.Update(null, Tick);
+        Assert.Equal(EnemyState.Search, mind.State);
+        Assert.Equal(Seen, mind.LastKnown);
+    }
+
+    [Fact]
+    public void ALongerChaseTimeCountsInTheMiddleOfAChase()
+    {
+        EnemyMind mind = ChasingBlind(chaseSeconds: 1f, blindTicks: 9);
+        mind.ChaseSeconds = 20f;
+        Repeat(mind, null, 190);
+        Assert.Equal(EnemyState.Chase, mind.State);
+        mind.Update(null, Tick);
+        Assert.Equal(EnemyState.Search, mind.State);
+    }
+
+    [Fact]
+    public void TheShortestChaseSurvivesAPlayerWhoKeepsDisappearing()
+    {
+        EnemyMind mind = ChasingBlind(chaseSeconds: 1f, blindTicks: 0);
+        for (int i = 0; i < 50; i++)
+        {
+            Repeat(mind, null, 1 + i % 9);
+            Assert.Equal(EnemyState.Chase, mind.State);
+            mind.Update(Seen, Tick);
+        }
+    }
+
+    private static EnemyMind ChasingBlind(float chaseSeconds, int blindTicks)
+    {
+        var mind = new EnemyMind(reactionSeconds: 0.5f, chaseSeconds, lookSeconds: 2f, searchSeconds: 6f);
+        Repeat(mind, Seen, 5);
+        Repeat(mind, null, blindTicks);
+        Assert.Equal(EnemyState.Chase, mind.State);
+        return mind;
+    }
+
+    private static void Repeat(EnemyMind mind, Vector2? player, int ticks)
+    {
+        for (int i = 0; i < ticks; i++)
+        {
+            mind.Update(player, Tick);
+        }
+    }
+
+    [Fact]
     public void KeepsPatrollingWhenNothingIsSeen()
     {
         Update(null, ticks: 100);

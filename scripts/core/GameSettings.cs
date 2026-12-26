@@ -13,6 +13,12 @@ public sealed record GameSettings
     /// <summary>How far enemies see, in meters.</summary>
     public float? SightRange { get; set; }
 
+    /// <summary>How long enemies chase without sight of the player.</summary>
+    public float? ChaseBlindSeconds { get; set; }
+
+    /// <summary>How long moving enemies take to lose all of their longer sight.</summary>
+    public float? SightShrinkSeconds { get; set; }
+
     public bool EnemiesHoldFire { get; set; }
     public bool PlayerInvulnerable { get; set; }
     /// <summary>Puts power-ups on the map. Survival has its one repair without this too.</summary>

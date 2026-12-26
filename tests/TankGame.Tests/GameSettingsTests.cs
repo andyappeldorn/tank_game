@@ -10,6 +10,8 @@ public class GameSettingsTests
     {
         Assert.True(new GameSettings().IsNormal);
         Assert.False(new GameSettings { SightRange = 12f }.IsNormal);
+        Assert.False(new GameSettings { ChaseBlindSeconds = 1f }.IsNormal);
+        Assert.False(new GameSettings { SightShrinkSeconds = 0f }.IsNormal);
         Assert.False(new GameSettings { EnemiesHoldFire = true }.IsNormal);
         Assert.False(new GameSettings { PlayerInvulnerable = true }.IsNormal);
         Assert.False(new GameSettings { PowerUpsOn = false }.IsNormal);

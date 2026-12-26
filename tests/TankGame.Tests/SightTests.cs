@@ -51,6 +51,38 @@ public class SightTests
         Assert.Equal(6f, _sight.Reach);
     }
 
+    [Theory]
+    [InlineData(0f, 1, 6f)] // all of it at once
+    [InlineData(1f, 30, 11f)]
+    [InlineData(10f, 300, 11f)]
+    [InlineData(10f, 600, 6f)]
+    public void ShrinksInTheTimeThatIsSet(float seconds, int ticks, float reach)
+    {
+        Extend();
+        _sight.Values = _sight.Values with { ShrinkSeconds = seconds };
+        for (int i = 0; i < ticks; i++)
+        {
+            _sight.Update(Driving, Tick);
+        }
+
+        Assert.Equal(reach, _sight.Reach, 0.01f);
+
+        // Growing takes its own time whatever this is.
+        Update(0f, seconds: 3f);
+        Assert.Equal(16f, _sight.Reach, 0.01f);
+    }
+
+    [Fact]
+    public void ANewShrinkTimeGoesOnFromWhereTheSightIs()
+    {
+        Extend();
+        Update(Driving, seconds: 0.5f);
+        _sight.Values = _sight.Values with { ShrinkSeconds = 10f };
+        Assert.Equal(11f, _sight.Reach, 0.001f);
+        Update(Driving, seconds: 1f);
+        Assert.Equal(10f, _sight.Reach, 0.001f);
+    }
+
     [Fact]
     public void GrowsOnFromWhereAShortDriveLeftIt()
     {

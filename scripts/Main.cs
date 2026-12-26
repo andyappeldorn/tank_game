@@ -44,7 +44,7 @@ public partial class Main : Node3D
     private bool _ending;
 
     /// <summary>The enemies of this round, with the values that the test settings replace.</summary>
-    private readonly List<(EnemyTank Tank, float SightRange, bool HoldFire)> _enemies = [];
+    private readonly List<(EnemyTank Tank, float SightRange, float ShrinkSeconds, float BlindSeconds, bool HoldFire)> _enemies = [];
 
     /// <summary>What each enemy of this round was made from, so that a reset can make it again.</summary>
     private readonly List<EnemyStart> _starts = [];
@@ -291,9 +291,11 @@ public partial class Main : Node3D
 
         _player.IsInvulnerable = settings.PlayerInvulnerable;
         ShowMines();
-        foreach ((EnemyTank enemy, float sightRange, bool holdFire) in _enemies)
+        foreach ((EnemyTank enemy, float sightRange, float shrinkSeconds, float blindSeconds, bool holdFire) in _enemies)
         {
             enemy.SightRange = settings.SightRange ?? sightRange;
+            enemy.SightShrinkSeconds = settings.SightShrinkSeconds ?? shrinkSeconds;
+            enemy.ChaseBlindSeconds = settings.ChaseBlindSeconds ?? blindSeconds;
             enemy.HoldFire = settings.EnemiesHoldFire || holdFire;
         }
     }
@@ -466,7 +468,7 @@ public partial class Main : Node3D
         enemy.Destroyed += OnEnemyDestroyed;
         enemy.Prepare(_paths, _tanks, _enemyShell, start.Seed);
         enemy.SightGround = _ground;
-        _enemies.Add((enemy, enemy.SightRange, enemy.HoldFire));
+        _enemies.Add((enemy, enemy.SightRange, enemy.SightShrinkSeconds, enemy.ChaseBlindSeconds, enemy.HoldFire));
         _builder.AddChild(enemy);
         MoveToFreeCell(enemy);
         _tanks.Add(enemy);
@@ -520,7 +522,7 @@ public partial class Main : Node3D
         ApplySettings();
         _round = new Round(_starts.Count);
         _hud.ShowEnemiesLeft(_round.EnemiesLeft);
-        foreach ((EnemyTank enemy, _, _) in _enemies)
+        foreach (EnemyTank enemy in _enemies.Select(enemy => enemy.Tank))
         {
             // The bar follows its tank in _Process, which does not run while the panel pauses the game.
             enemy.GetNode<HealthBar>("HealthBar")._Process(0d);

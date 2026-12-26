@@ -156,6 +156,14 @@ public partial class AdminPanel : CanvasLayer
             () => Settings.SightRange ?? EnemyTank.NormalSightRange,
             value => Settings.SightRange = value == EnemyTank.NormalSightRange ? null : value,
             value => $"{value} m");
+        AddSlider(live, "Chase without sight", 1f, () => 20f,
+            () => Settings.ChaseBlindSeconds ?? EnemyTank.NormalChaseBlindSeconds,
+            value => Settings.ChaseBlindSeconds = value == EnemyTank.NormalChaseBlindSeconds ? null : value,
+            value => $"{value} s");
+        AddSlider(live, "Sight shrinks in", 0f, () => 10f,
+            () => Settings.SightShrinkSeconds ?? EnemyTank.NormalSightShrinkSeconds,
+            value => Settings.SightShrinkSeconds = value == EnemyTank.NormalSightShrinkSeconds ? null : value,
+            value => $"{value} s", step: 0.5f);
         AddToggle(live, "Enemies hold fire",
             () => Settings.EnemiesHoldFire, on => Settings.EnemiesHoldFire = on);
         AddToggle(live, "Player cannot be destroyed",

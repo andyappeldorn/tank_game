@@ -61,7 +61,7 @@ public partial class EnemyTank : Tank
     [Export] public float SightExtendSeconds { get; set; } = 1.5f;
 
     /// <summary>How long a moving tank takes to lose all of its longer sight. May change at any time.</summary>
-    [Export] public float SightShrinkSeconds { get; set; } = 1f;
+    [Export] public float SightShrinkSeconds { get; set; } = NormalSightShrinkSeconds;
 
     /// <summary>The full width of the longer sight along the turret.</summary>
     [Export] public float SightConeDegrees { get; set; } = 45f;
@@ -88,7 +88,7 @@ public partial class EnemyTank : Tank
     [Export] public float ReactionSeconds { get; set; } = 0.5f;
 
     /// <summary>How long a chase goes on without sight of the player before the tank searches. May change at any time.</summary>
-    [Export] public float ChaseBlindSeconds { get; set; } = 5f;
+    [Export] public float ChaseBlindSeconds { get; set; } = NormalChaseBlindSeconds;
 
     /// <summary>
     /// How long a chasing tank must have the player back in sight, without a break, before it fires. May change at any time.
@@ -132,6 +132,12 @@ public partial class EnemyTank : Tank
     public Terrain SightGround { get; set; } = Terrain.Flat;
 
     public const float NormalSightRange = 24f;
+
+    /// <summary>The normal <see cref="ChaseBlindSeconds"/>, as <see cref="NormalSightRange"/>.</summary>
+    public const float NormalChaseBlindSeconds = 5f;
+
+    /// <summary>The normal <see cref="SightShrinkSeconds"/>, as <see cref="NormalSightRange"/>.</summary>
+    public const float NormalSightShrinkSeconds = 1f;
 
     public override Team Team => Team.Enemy;
 
