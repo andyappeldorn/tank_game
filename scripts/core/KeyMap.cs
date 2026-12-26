@@ -57,6 +57,25 @@ public sealed class KeyMap
         }
     }
 
+    /// <summary>
+    /// For keys that were saved before these actions existed: a normal key that the player already uses for
+    /// something else stays with that, and the new action starts without it.
+    /// </summary>
+    public void GiveWay(IEnumerable<string> newActions)
+    {
+        foreach (string action in newActions)
+        {
+            foreach (InputSlot slot in Slots)
+            {
+                if (Get(action, slot) == _normal.GetValueOrDefault((action, slot))
+                    && Actions.Any(other => other != action && IsShared(action, other, slot)))
+                {
+                    Set(action, slot, None);
+                }
+            }
+        }
+    }
+
     public void Reset()
     {
         foreach (((string, InputSlot) place, int code) in _normal)

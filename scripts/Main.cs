@@ -35,6 +35,7 @@ public partial class Main : Node3D
 
     private PlayerTank _player = null!;
     private ChaseCamera _camera = null!;
+    private AimLine _aimLine = null!;
     private SoundEffects _sounds = null!;
     private Hud _hud = null!;
     private Round _round = null!;
@@ -71,6 +72,7 @@ public partial class Main : Node3D
         UseChosenTank();
         _player = GetNode<PlayerTank>("PlayerTank");
         _camera = GetNode<ChaseCamera>("ChaseCamera");
+        _aimLine = GetNode<AimLine>("AimLine");
         _sounds = GetNode<SoundEffects>("SoundEffects");
         _hud = GetNode<Hud>("Hud");
         _builder = GetNode<MapBuilder>("Map");
@@ -119,7 +121,8 @@ public partial class Main : Node3D
         _player.Fired += (pivot, muzzle) => SpawnShell(_player.LoadedShell.Scene, _player, pivot, muzzle);
         _player.MineDropped += SpawnMine;
         _player.Destroyed += () => _sounds.PlayExplosion(_player.GlobalPosition);
-        GetNode<AimLine>("AimLine").Follow(_player, _ground);
+        _aimLine.Follow(_player, _ground);
+        _player.ShotRandom = EnemySeed == 0 ? new Random() : ShotSpread.RandomFor(EnemySeed);
         SetMouseCaptured(true);
     }
 
@@ -145,6 +148,12 @@ public partial class Main : Node3D
         {
             SetMouseCaptured(false);
         }
+        else if (what == NotificationApplicationFocusIn && IsNodeReady()
+            && !_player.GunEnabled && !_isPointerMode && !GetTree().Paused)
+        {
+            // The keys work at once. The mouse waits for its click.
+            SetMouseCaptured(false, keysOnly: true);
+        }
         else if (what == NotificationWMCloseRequest)
         {
             // Closing the game ends a run too, and its score counts.
@@ -155,12 +164,14 @@ public partial class Main : Node3D
     public override void _Process(double delta)
     {
         _camera.Follow(_player.GetGlobalTransformInterpolated().Origin, _player.AimYaw, (float)delta);
+        _aimLine.SpreadDegrees = _player.SpreadDegrees;
     }
 
-    private void SetMouseCaptured(bool captured)
+    private void SetMouseCaptured(bool captured, bool keysOnly = false)
     {
         Input.MouseMode = captured ? Input.MouseModeEnum.Captured : Input.MouseModeEnum.Visible;
         _player.GunEnabled = captured;
+        _player.KeysOnly = keysOnly;
     }
 
     private void JoinSurvivalRun()
@@ -204,7 +215,7 @@ public partial class Main : Node3D
         {
             _isPointerMode = false;
             GetTree().Paused = _isFrozen;
-            SetMouseCaptured(!_isFrozen && !keepPointerFree);
+            SetMouseCaptured(!_isFrozen && !keepPointerFree, keysOnly: !_isFrozen && keepPointerFree);
         };
         panel.SettingsChanged += ApplySettings;
         panel.NewRoundRequested += Restart;

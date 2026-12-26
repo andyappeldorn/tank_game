@@ -101,7 +101,8 @@ public partial class AimLine : MeshInstance3D
     private Vector3? FindPath(Vector3 pivot, Vector3 muzzle, float turn, List<Vector3> points)
     {
         points.Clear();
-        Vector3 velocity = pivot.DirectionTo(muzzle).Rotated(Vector3.Up, turn) * _shell.Speed;
+        pivot = Tank.TurnShot(pivot, muzzle, turn);
+        Vector3 velocity = pivot.DirectionTo(muzzle) * _shell.Speed;
         double landing = SecondsToLanding(muzzle, velocity);
         double end = Mathf.Min(landing, _shell.LifetimeSeconds);
 

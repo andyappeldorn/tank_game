@@ -34,6 +34,7 @@ public sealed record GameSettings
 
     public PowerUpValues PowerUps { get; init; } = new();
     public MineValues Mines { get; } = new();
+    public SpreadValues ShotSpread { get; } = new();
     public SurvivalValues Survival { get; } = new();
 
     public string? MapPath { get; set; }
