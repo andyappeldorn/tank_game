@@ -196,6 +196,7 @@ public partial class EnemyTank : Tank
         _tanks = tanks;
         _player = tanks.First(tank => tank.Team != Team);
         _random = new Random(seed);
+        ShotRandom = ShotSpread.RandomFor(seed);
     }
 
     public override void _Ready()
@@ -309,7 +310,9 @@ public partial class EnemyTank : Tank
         Point toTarget = _mind.LastKnown - MapPosition;
         if (watches && toTarget.LengthSquared() > 1f)
         {
-            float error = State == EnemyState.Chase && !_mind.IsBlind ? _gunner.AimError : 0f;
+            // The spread of the shots takes the place of this error.
+            bool errs = State == EnemyState.Chase && !_mind.IsBlind && !AdminPanel.Settings.ShotSpread.IsOn;
+            float error = errs ? _gunner.AimError : 0f;
             return Mathf.Atan2(-toTarget.X, -toTarget.Y) + error;
         }
 
