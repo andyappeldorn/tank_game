@@ -3,7 +3,7 @@ using System;
 namespace TankGame.Core;
 
 /// <summary>
-/// Changes to the game's behavior for testing. Null or false means as the game normally is.
+/// Changes to the game's behavior for testing. The values of a new one are how the game normally is.
 /// A record, so that <see cref="IsNormal"/> covers every property without listing them.
 /// </summary>
 public sealed record GameSettings
@@ -15,8 +15,8 @@ public sealed record GameSettings
 
     public bool EnemiesHoldFire { get; set; }
     public bool PlayerInvulnerable { get; set; }
-    /// <summary>Puts power-ups on the map. Normal play has none for now.</summary>
-    public bool PowerUpsOn { get; set; }
+    /// <summary>Puts power-ups on the map. Survival has its one repair without this too.</summary>
+    public bool PowerUpsOn { get; set; } = true;
 
     public PowerUpValues PowerUps { get; } = new();
     public MineValues Mines { get; } = new();

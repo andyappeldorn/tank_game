@@ -12,7 +12,7 @@ public class GameSettingsTests
         Assert.False(new GameSettings { SightRange = 12f }.IsNormal);
         Assert.False(new GameSettings { EnemiesHoldFire = true }.IsNormal);
         Assert.False(new GameSettings { PlayerInvulnerable = true }.IsNormal);
-        Assert.False(new GameSettings { PowerUpsOn = true }.IsNormal);
+        Assert.False(new GameSettings { PowerUpsOn = false }.IsNormal);
         Assert.False(new GameSettings { PowerUps = { ShieldHits = 4 } }.IsNormal);
         Assert.False(new GameSettings { Mines = { MostHeld = 4 } }.IsNormal);
         Assert.False(new GameSettings { Survival = { KeepsCondition = true } }.IsNormal);

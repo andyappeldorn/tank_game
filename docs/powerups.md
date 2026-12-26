@@ -1,6 +1,6 @@
 # Power-ups
 
-Every power-up considered so far, for Andy to edit. **Built for testing (2026-12-24):** speed, shield, power, fire rate and repair work, in `main`. A switch in the admin panel, off by default, puts them on the map. Andy decides whether they become part of normal play. Mines are built too and are always on. Andy confirmed on 2026-12-25 that they stay. The rest waits.
+Every power-up considered so far, for Andy to edit. **Built:** speed, shield, power, fire rate and repair. They are part of normal play (Andy, 2026-12-25). Two are on the map at a time, and in survival one more, which is always a repair. A switch in the admin panel turns them off. Mines are built too and are always on. Andy confirmed on 2026-12-25 that they stay. The rest waits.
 
 ## Two kinds
 
@@ -70,7 +70,7 @@ Chosen by Jenny and confirmed by Andy (2026-12-25). The numbers have sliders in 
 
 ## To decide
 
-1. Do the built ones become part of normal play, and with which values?
+1. Are the values of the built ones right? Andy decided on 2026-12-25 that they are part of normal play.
 2. Drone: does it fly by itself or does the player steer it? Can enemies shoot it down? What happens to the revealed map when it runs out?
 3. Which other power-ups are found, which are earned, and can any be both?
 4. How are others earned (a mine takes 2 kills): a number of enemies destroyed, points by enemy type, or destroying several in a row?
