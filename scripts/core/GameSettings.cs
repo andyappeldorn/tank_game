@@ -26,7 +26,7 @@ public sealed record GameSettings
     /// <summary>The pull on all shells, in percent of each one's own gravity.</summary>
     public int? ShellGravityPercent { get; set; }
 
-    public PowerUpValues PowerUps { get; } = new();
+    public PowerUpValues PowerUps { get; init; } = new();
     public MineValues Mines { get; } = new();
     public SurvivalValues Survival { get; } = new();
 

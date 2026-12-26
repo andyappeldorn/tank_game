@@ -1,6 +1,6 @@
 # Power-ups
 
-Every power-up considered so far, for Andy to edit. **Built:** speed, shield, power, fire rate and repair. They are part of normal play (Andy, 2026-12-25). Two are on the map at a time, and in survival one more, which is always a repair. A switch in the admin panel turns them off. Mines are built too and are always on. Andy confirmed on 2026-12-25 that they stay. The rest waits.
+Every power-up considered so far, for Andy to edit. **Built:** speed, shield, power, fire rate and repair. They are part of normal play (Andy, 2026-12-25). Two are on the map at a time, more on larger maps, and in survival one more, which is always a repair. A switch in the admin panel turns them off. Mines are built too and are always on. Andy confirmed on 2026-12-25 that they stay. The rest waits.
 
 ## Two kinds
 
@@ -46,7 +46,7 @@ A "?" means it is not decided.
 
 Chosen by Jenny (2026-12-24) as starting values to try. All numbers have sliders in the admin panel. The normal values are in `scripts/core/PowerUpValues.cs`.
 
-- Two lie on the map at a time, of different random kinds. A taken one is replaced somewhere else after 20 s, never where ammunition lies.
+- Two lie on the map at a time on basic, town and lanes. Larger maps have more, in step with their size, up to 8 (Andy, 2026-12-25). The slider in the admin panel sets an exact number instead. The kinds are random. One repeats only when all five are on the map, and then as evenly as possible. A taken one is replaced somewhere else after 20 s, never where ammunition lies.
 - The player and enemies can take them. Enemies do so when they happen to drive over one and do not look for them.
 - Different kinds work together. Taking an active one again restarts its time and does not make it stronger.
 - The player sees a bar with the time left for each. Enemies show small icons above their health bars.

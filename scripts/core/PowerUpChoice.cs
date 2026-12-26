@@ -7,10 +7,15 @@ namespace TankGame.Core;
 /// <summary>Decides which kind of power-up appears next.</summary>
 public static class PowerUpChoice
 {
-    /// <summary>A random kind, counted from zero, that is not on the map, or any kind when all of them are.</summary>
+    /// <summary>
+    /// A random one of the kinds, counted from zero, that are on the map least often. So kinds repeat only when all
+    /// are on the map, and then as evenly as possible.
+    /// </summary>
     public static int Choose(int kinds, IReadOnlyCollection<int> onMap, Random random)
     {
-        int[] missing = [.. Enumerable.Range(0, kinds).Except(onMap)];
-        return missing.Length > 0 ? missing[random.Next(missing.Length)] : random.Next(kinds);
+        int[] counts = [.. Enumerable.Range(0, kinds).Select(kind => onMap.Count(other => other == kind))];
+        int least = counts.Min();
+        int[] rarest = [.. Enumerable.Range(0, kinds).Where(kind => counts[kind] == least)];
+        return rarest[random.Next(rarest.Length)];
     }
 }

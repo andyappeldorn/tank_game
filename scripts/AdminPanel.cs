@@ -85,6 +85,9 @@ public partial class AdminPanel : CanvasLayer
     /// <summary>The normal number of enemies and the number of enemy starts on each map that can be read.</summary>
     private readonly Dictionary<string, (int Normal, int Starts)> _enemyCounts = [];
 
+    /// <summary>The normal number of power-ups on each map that can be read.</summary>
+    private readonly Dictionary<string, int> _powerUpCounts = [];
+
     /// <summary>Show the current settings in the controls, one for each control.</summary>
     private readonly List<Action> _refreshers = [];
 
@@ -125,6 +128,9 @@ public partial class AdminPanel : CanvasLayer
 
     private (int Normal, int Starts) EnemyCounts => _enemyCounts.GetValueOrDefault(Settings.MapPath ?? NormalMap);
     private int EnemiesToPlace => Settings.EnemiesToPlace(EnemyCounts.Normal, EnemyCounts.Starts);
+
+    private int NormalPowerUps => _powerUpCounts.GetValueOrDefault(Settings.MapPath ?? NormalMap);
+    private int PowerUpsToPlace => Settings.PowerUps.OnMap ?? NormalPowerUps;
 
     public override void _Ready()
     {
@@ -363,7 +369,12 @@ public partial class AdminPanel : CanvasLayer
     {
         // A number chosen on another map can be the normal one here.
         int? enemies = EnemiesToPlace == EnemyCounts.Normal ? null : Settings.Enemies;
-        bool isNormal = (Settings with { Enemies = enemies }).IsNormal;
+        int? powerUps = PowerUpsToPlace == NormalPowerUps ? null : Settings.PowerUps.OnMap;
+        bool isNormal = (Settings with
+        {
+            Enemies = enemies,
+            PowerUps = Settings.PowerUps with { OnMap = powerUps },
+        }).IsNormal;
         _handleText.Text = isNormal ? "P" : "Test\nsettings\non (P)";
         _handleText.Modulate = isNormal ? HandleColor : ReminderColor;
     }
@@ -442,8 +453,9 @@ public partial class AdminPanel : CanvasLayer
         var nextRound = GetNode<Container>("%PowerUpsNextRound");
         AddToggle(nextRound, "Power-ups on the map",
             () => Settings.PowerUpsOn, on => Settings.PowerUpsOn = on);
-        AddSlider(nextRound, "Number on the map", 0f, () => 5f,
-            () => Settings.PowerUps.OnMap, value => Settings.PowerUps.OnMap = (int)value,
+        AddSlider(nextRound, "Number on the map", 0f, () => PowerUpValues.MostOnMap,
+            () => PowerUpsToPlace,
+            value => Settings.PowerUps.OnMap = value == NormalPowerUps ? null : (int)value,
             value => $"{value}");
 
         var nextTaken = GetNode<Container>("%PowerUpsNextTaken");
@@ -564,6 +576,7 @@ public partial class AdminPanel : CanvasLayer
     {
         _maps.Clear();
         _enemyCounts.Clear();
+        _powerUpCounts.Clear();
         IEnumerable<string> paths = DirAccess.GetFilesAt(MapFolder)
             .Where(file => file.EndsWith(".txt"))
             .Select(file => $"{MapFolder}/{file}")
@@ -579,6 +592,7 @@ public partial class AdminPanel : CanvasLayer
             {
                 MapData map = MapParser.Parse(FileAccess.GetFileAsString(path));
                 _enemyCounts[path] = (map.NormalEnemies, map.Enemies.Count);
+                _powerUpCounts[path] = PowerUpValues.NormalOnMap(map.Width * map.Height);
             }
             catch (FormatException)
             {
