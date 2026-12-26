@@ -108,6 +108,67 @@ public class PickupPlacesTests
         }
     }
 
+    /// <summary>The cells come from the first, simpler version of the search. They change if it visits cells in another order.</summary>
+    [Theory]
+    [InlineData(1, 8f, 6, 0)]
+    [InlineData(2, 8f, 15, 0)]
+    [InlineData(3, 8f, 10, 8)]
+    [InlineData(4, 8f, 17, 1)]
+    [InlineData(1, 0f, 2, 0)]
+    [InlineData(2, 0f, 13, 0)]
+    [InlineData(1, 100f, 19, 0)] // all cells are nearer, so the farthest one
+    public void TheSameSeedGivesTheSameCellAsBefore(int seed, float leastDistance, int column, int row)
+    {
+        MapData map = MapParser.Parse(
+            """
+            ....................
+            .P.....##......E....
+            .......##...........
+            ...##.......####....
+            ...##..T....#..#....
+            ............#..#....
+            .....####...........
+            ........#......##...
+            ....................
+            """);
+        Vector2[] enemies = [Center(map, (15, 1)), Center(map, (5, 8)) + new Vector2(0.7f, -0.4f)];
+        Vector2 player = Center(map, (2, 5)) + new Vector2(0.5f, 0.3f);
+
+        (int Column, int Row)? cell = Places(map, leastDistance)
+            .Choose(player, enemies, [(9, 4), (18, 7)], [(10, 0)], new Random(seed));
+
+        Assert.Equal((column, row), cell);
+    }
+
+    [Theory]
+    [InlineData("=")]
+    [InlineData("Y")]
+    public void APlayerOnAFenceOrTreeCellHasThePlacesItCanReachFromItsStart(string cell)
+    {
+        // The cell at (4, 1) is a gap that no tank can leave, and nearest to the player.
+        MapData map = MapParser.Parse($"P..{cell}###\n...{cell}.##\nT..{cell}###\n.######");
+        Assert.Equal([(0, 1), (1, 0), (1, 1), (1, 2), (2, 0), (2, 1), (2, 2)], ChooseMany(map, (3, 1)));
+    }
+
+    [Fact]
+    public void APlayerOnAHillHasPlacesAllAroundItAlsoWhenEnemiesStandAtItsFoot()
+    {
+        MapData map = MapParser.Parse("hill: 5, 3, 2, 1\n" + string.Join('\n', Enumerable.Repeat("..........", 6).Prepend("P.........")));
+        Assert.False(map.IsPassable(5, 3));
+        List<(int Column, int Row)> cells = ChooseMany(map, (5, 3), enemies: [(1, 0), (0, 1)], leastDistance: 6f);
+        Assert.Contains((0, 6), cells);
+        Assert.Contains((9, 0), cells);
+        Assert.All(cells, cell => Assert.True(map.IsPassable(cell.Column, cell.Row)));
+        Assert.All(cells, cell => Assert.True(Vector2.Distance(Center(map, cell), Center(map, (5, 3))) >= 6f));
+    }
+
+    [Fact]
+    public void HasNoPlaceForAPlayerOutsideTheMap()
+    {
+        MapData map = MapParser.Parse("P..\n...");
+        Assert.Null(Places(map, 0f).Choose(new Vector2(100f, 0f), [], [], [], new Random(1)));
+    }
+
     [Theory]
     [MemberData(nameof(MapFilesTests.MapNames), MemberType = typeof(MapFilesTests))]
     public void EveryMapHasRoomFarFromThePlayerAndTheOtherPickups(string name)

@@ -6,10 +6,10 @@ public sealed record SiegeValues
     /// <summary>How many tanks the player has for the whole run.</summary>
     public int Lives { get; set; } = 3;
 
-    public int EnemiesPerSection { get; set; } = 3;
+    public int EnemiesPerSection { get; set; } = 4;
 
     /// <summary>A hidden enemy wakes when the player is this near, also without seeing it, in meters.</summary>
-    public int WakeMeters { get; set; } = 18;
+    public int WakeMeters { get; set; } = 24;
 
     /// <summary>How far most enemies go from their hiding place, in meters.</summary>
     public int StayMeters { get; set; } = 12;
@@ -31,13 +31,16 @@ public sealed record SiegeValues
     /// <summary>How far ahead of the player items lie at most, in meters.</summary>
     public int AheadMeters { get; set; } = 80;
 
+    /// <summary>How many times its normal points a destroyed enemy is worth.</summary>
+    public int KillFactor { get; set; } = 2;
+
     public int GoalPoints { get; set; } = 500;
 
     /// <summary>Points at the goal for each life beside the one in use.</summary>
     public int LifePoints { get; set; } = 200;
 
     /// <summary>Points at the goal for each full second below <see cref="ParSeconds"/>.</summary>
-    public int SecondPoints { get; set; } = 2;
+    public int SecondPoints { get; set; } = 1;
 
     public int ParSeconds { get; set; } = 480;
 }

@@ -19,7 +19,7 @@ public static class AmbushPlaces
 
     /// <summary>
     /// The map as one hiding enemy may drive on it: red strips and all cells too far from its hiding place count as
-    /// walls. The hiding place itself stays open.
+    /// walls. The hiding place itself stays open. Trees near by stay trees, so that they can be felled.
     /// </summary>
     public static MapData Surroundings(SiegeRoute route, float cellSize, (int Column, int Row) home, float mostMeters)
     {
@@ -30,9 +30,9 @@ public static class AmbushPlaces
         {
             for (int column = 0; column < map.Width; column++)
             {
-                bool isOpen = map.IsPassable(column, row) && !route.IsStrip(column, row)
+                bool isNear = !route.IsStrip(column, row)
                     && Vector2.Distance(CenterOf(map, cellSize, (column, row)), center) <= mostMeters;
-                cells[column, row] = isOpen || (column, row) == home ? Cell.Ground : Cell.Wall;
+                cells[column, row] = (column, row) == home ? Cell.Ground : isNear ? map.Cells[column, row] : Cell.Wall;
             }
         }
 
@@ -40,7 +40,7 @@ public static class AmbushPlaces
     }
 
     /// <summary>
-    /// The point that a hidden enemy looks at: down the route, or past the nearest end of the wall that it hides behind.
+    /// The point that a hidden enemy looks at: down the route, or past the nearest end of the wall or hill that it hides behind.
     /// </summary>
     /// <param name="map">The map without the red strips, because the player seldom comes from there.</param>
     public static Vector2 WatchPoint(MapData map, float cellSize, (int Column, int Row) home)
@@ -59,7 +59,7 @@ public static class AmbushPlaces
             for (int side = 0; side < 2; side++)
             {
                 int beside = column + (side == 0 ? inward : -inward) * step;
-                isCut[side] |= !map.IsPassable(beside, row);
+                isCut[side] |= Blocks(beside, row);
                 if (!isCut[side] && IsOpenDown(beside))
                 {
                     // All that shows past the corner is above the line to its lower cell.
@@ -70,13 +70,17 @@ public static class AmbushPlaces
 
         return CenterOf(map, cellSize, (column, row + 1));
 
-        bool IsOpenDown(int at) => map.IsPassable(at, row + 1) && map.IsPassable(at, row + 2);
+        bool IsOpenDown(int at) => !Blocks(at, row + 1) && !Blocks(at, row + 2);
+
+        bool Blocks(int atColumn, int atRow) => map.StopsShells(atColumn, atRow) || map.IsHill(atColumn, atRow);
     }
 
     /// <summary>
     /// A cell with a clear line to the player, close to cover where there is any. Null when there is none.
     /// </summary>
     /// <param name="map">The whole map, for the lines of sight.</param>
+    /// <param name="ground">The hills of the map, for the same.</param>
+    /// <param name="passesHills">Whether a shot from a place gets past the hills to the player.</param>
     /// <param name="reachable">Where the enemy can drive, nearest first.</param>
     /// <param name="range">How far the enemy fires, in meters.</param>
     /// <param name="room">Room to leave beside the line of fire, in meters, because aim is not exact.</param>
@@ -85,6 +89,8 @@ public static class AmbushPlaces
     public static (int Column, int Row)? ChooseFiringPlace(
         MapData map,
         float cellSize,
+        Terrain ground,
+        Func<Vector2, bool> passesHills,
         IReadOnlyList<(int Column, int Row)> reachable,
         Vector2 player,
         float range,
@@ -100,8 +106,9 @@ public static class AmbushPlaces
             {
                 Vector2 place = CenterOf(map, cellSize, cell);
                 return Vector2.Distance(place, player) <= range
-                    && Clearance.IsClear(map, cellSize, place, player, room)
-                    && !FiringPlaces.IsBlocked(place, player, wide);
+                    && Clearance.IsClearForShells(map, cellSize, place, player, room)
+                    && !FiringPlaces.IsBlocked(place, player, wide)
+                    && passesHills(place);
             }),
         ];
         if (last is { } before && clear.Remove(before) && clear.Count == 0)
@@ -126,7 +133,7 @@ public static class AmbushPlaces
         {
             if (!hidden.TryGetValue(cell, out bool isHidden))
             {
-                isHidden = SpawnRules.IsHidden(map, cellSize, player, CenterOf(map, cellSize, cell));
+                isHidden = SpawnRules.IsHidden(map, cellSize, player, CenterOf(map, cellSize, cell), ground);
                 hidden.Add(cell, isHidden);
             }
 
@@ -136,9 +143,11 @@ public static class AmbushPlaces
 
     /// <summary>A cell near by that the player does not see. Null when there is none.</summary>
     /// <param name="reachable">Where the enemy can drive, nearest first.</param>
+    /// <param name="ground">The hills of the map.</param>
     public static (int Column, int Row)? ChooseCover(
-        MapData map, float cellSize, IReadOnlyList<(int Column, int Row)> reachable, Vector2 player, Random random) =>
-        PickNear(reachable.Where(cell => SpawnRules.IsHidden(map, cellSize, player, CenterOf(map, cellSize, cell))), random);
+        MapData map, float cellSize, Terrain ground, IReadOnlyList<(int Column, int Row)> reachable, Vector2 player, Random random) =>
+        PickNear(reachable.Where(cell => SpawnRules.IsHidden(
+            map, cellSize, player, CenterOf(map, cellSize, cell), ground)), random);
 
     private static (int Column, int Row)? PickNear(IEnumerable<(int Column, int Row)> cells, Random random)
     {

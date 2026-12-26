@@ -16,14 +16,17 @@ public class SiegeRouteFileTests
     private const int FirstOpenColumn = 2;
     private const int LastOpenColumn = 15;
 
-    /// <summary>How far a hiding place is from a start at least, in rows. 24 m.</summary>
-    private const int CalmRows = 12;
+    /// <summary>How far a hiding place is from a start at least, in rows. 36 m.</summary>
+    private const int CalmRows = 18;
 
     /// <summary>The longest straight view between the strips, in rows. 60 m.</summary>
     private const int LongestViewRows = 30;
 
     /// <summary>The largest corner that something in the way may cut off, in places for a block of 2x2 cells.</summary>
     private const int CornerBlocks = 12;
+
+    /// <summary>How high above flat ground the enemies look, in meters.</summary>
+    private const float SightHeight = 0.7f;
 
     /// <summary>Half the width of the widest tank, in meters.</summary>
     private const float TankHalfWidth = 0.95f;
@@ -32,6 +35,8 @@ public class SiegeRouteFileTests
         File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "maps", "siege", "route.txt")));
 
     private static readonly MapData Map = Route.Map;
+
+    private static readonly Terrain Ground = Map.TerrainFor(CellSize);
 
     [Fact]
     public void HasItsSizeAndIsEnclosed()
@@ -152,6 +157,15 @@ public class SiegeRouteFileTests
         }
     }
 
+    /// <summary>The player can drive over a hill, but enemies need the way around it, and a strip must stay flat.</summary>
+    [Fact]
+    public void HillsStandBetweenTheStripsAndSomeHideAnEnemy()
+    {
+        Assert.InRange(Map.Hills.Count, 3, 8);
+        Assert.All(Route.Strips, strip => Assert.False(Map.IsHill(strip.Column, strip.Row)));
+        Assert.InRange(Route.HidingPlaces.Count(place => Map.IsHill(place.Column, place.Row + 1)), 2, 8);
+    }
+
     [Fact]
     public void HidingPlacesKeepAwayFromTheStrips() =>
         AssertNone(Route.HidingPlaces.Where(place => place.Column is <= FirstOpenColumn or >= LastOpenColumn));
@@ -159,7 +173,7 @@ public class SiegeRouteFileTests
     [Fact]
     public void HidingPlacesHaveCoverInFrontAndRoomToLeaveOnBothSides() =>
         AssertNone(Route.HidingPlaces.Where(place => !(
-            !Map.IsPassable(place.Column, place.Row + 1)
+            (Map.StopsShells(place.Column, place.Row + 1) || Map.IsHill(place.Column, place.Row + 1))
             && IsOpen(place.Column - 1, place.Row) && IsOpen(place.Column + 1, place.Row)
             && IsOpen(place.Column, place.Row - 1))));
 
@@ -273,7 +287,7 @@ public class SiegeRouteFileTests
         return reached;
     }
 
-    /// <summary>Whether walls hide a tank: its middle and both of its sides.</summary>
+    /// <summary>Whether walls, rocks and hills hide a tank: its middle and both of its sides.</summary>
     private static bool IsHidden((int Column, int Row) viewer, (int Column, int Row) tank)
     {
         Vector2 from = CenterOf(viewer);
@@ -283,7 +297,10 @@ public class SiegeRouteFileTests
         return !IsClear(from, to) && !IsClear(from, to + side) && !IsClear(from, to - side);
     }
 
-    private static bool IsClear(Vector2 from, Vector2 to) => Clearance.IsClear(Map, CellSize, from, to, 0.01f);
+    /// <summary>Hills block the view, but trees and fences hide nothing.</summary>
+    private static bool IsClear(Vector2 from, Vector2 to) =>
+        Clearance.IsClearForShells(Map, CellSize, from, to, 0.01f)
+        && Ground.Strike(new Vector3(from.X, SightHeight, from.Y), new Vector3(to.X, SightHeight, to.Y)) is null;
 
     private static Vector2 CenterOf((int Column, int Row) cell)
     {

@@ -57,6 +57,8 @@ public partial class Main : Node3D
 
     private MapBuilder _builder = null!;
     private PathGrid _paths = null!;
+    private ShellValues _enemyShell;
+    private Terrain _ground = Terrain.Flat;
 
     /// <summary>The result is shown and the game stays paused until the next round.</summary>
     private bool _isFrozen;
@@ -92,6 +94,9 @@ public partial class Main : Node3D
         string text = Godot.FileAccess.GetFileAsString(_playedMap);
         MapData map = _siege?.ReadRoute(text) ?? MapParser.Parse(text);
         _builder.Build(map);
+        _ground = map.TerrainFor(_builder.CellSize);
+        _player.Ground = _ground;
+        _camera.Ground = _ground;
 
         // Physics moves the tank on the next tick, and until then sees it where the scene has it: far below the
         // map, so that it cannot take a pickup there.
@@ -113,14 +118,14 @@ public partial class Main : Node3D
         pickups.Begin(_builder, map, _player);
         if (AdminPanel.Settings.PowerUpsOn || _survival is not null || _siege is not null)
         {
-            powerUps.AlwaysHasRepair = _survival is not null;
+            powerUps.AlwaysHasRepair = _survival is not null || _siege is not null;
             powerUps.Begin(_builder, map, _player, pickups);
         }
 
         _player.Fired += (pivot, muzzle) => SpawnShell(_player.LoadedShell.Scene, _player, pivot, muzzle);
         _player.MineDropped += SpawnMine;
         _player.Destroyed += () => _sounds.PlayExplosion(_player.GlobalPosition);
-        GetNode<AimLine>("AimLine").Follow(_player);
+        GetNode<AimLine>("AimLine").Follow(_player, _ground);
         SetMouseCaptured(true);
     }
 
@@ -489,6 +494,8 @@ public partial class Main : Node3D
         var random = EnemySeed == 0 ? new Random() : new Random(EnemySeed);
         random.Shuffle(types);
         _paths = new PathGrid(map, _builder.CellSize);
+        _enemyShell = ShellValues.Read(ShellScene);
+        _builder.TreeFelled += _paths.Open;
         Vector3 start = _builder.CellCenter(map, map.PlayerColumn, map.PlayerRow);
         int count = _siege is not null ? 0 : _survival?.EnemiesAtOnce ?? AdminPanel.Settings.EnemiesToPlace(map.NormalEnemies, map.Enemies.Count);
         foreach ((int index, (int column, int row)) in SpawnRules.ChooseStarts(map.Enemies, count, random).Index())
@@ -528,7 +535,8 @@ public partial class Main : Node3D
         enemy.Destroyed += () => _survival?.Run.EnemyDestroyed(enemy.DisplayName, enemy.Points);
         enemy.Destroyed += () => _siege?.Run.EnemyDestroyed(enemy.DisplayName, enemy.Points);
         enemy.Destroyed += OnEnemyDestroyed;
-        enemy.Prepare(_paths, _tanks, start.Seed);
+        enemy.Prepare(_paths, _tanks, _enemyShell, start.Seed);
+        enemy.SightGround = _ground;
         prepare?.Invoke(enemy);
         _enemies.Add((enemy, enemy.SightRange, enemy.HoldFire));
         _builder.AddChild(enemy);
@@ -600,6 +608,7 @@ public partial class Main : Node3D
             shell.AddToGroup(EnemyShells);
         }
 
+        shell.Ground = _ground;
         AddChild(shell);
         shell.Launch(pivot, muzzle, shooter);
         _sounds.PlayShot(muzzle);
@@ -610,6 +619,11 @@ public partial class Main : Node3D
     {
         var mine = MineScene.Instantiate<Mine>();
         mine.Position = _builder.ToLocal(position);
+        if (!_ground.IsFlat)
+        {
+            mine.Basis = GroundGeometry.StandOn(_ground.FacingAt(position), Vector3.Forward);
+        }
+
         mine.Exploded += _sounds.PlayExplosion;
         _builder.AddChild(mine);
     }

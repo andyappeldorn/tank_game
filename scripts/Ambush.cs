@@ -18,8 +18,9 @@ internal sealed class Ambush(EnemyTank tank, SiegeRoute route, float mostMeters,
     /// <summary>How much farther than it is noticed the player must be to count as away.</summary>
     private const float AwaySlack = 2f;
 
-    /// <summary>How far away it looks for a place, in cells driven.</summary>
-    private const int PlaceCells = 10;
+    /// <summary>How far away it looks for a place, in cells driven. One that may go far looks farther, so that it can come around a hill.</summary>
+    private const int LeastPlaceCells = 10;
+    private const float PlaceCellsPerMeter = 0.65f;
 
     /// <summary>How long it waits when the way back is blocked, before it tries again.</summary>
     private const float RetrySeconds = 0.7f;
@@ -40,6 +41,11 @@ internal sealed class Ambush(EnemyTank tank, SiegeRoute route, float mostMeters,
 
     /// <summary>The part of the map that the tank may drive on. Its hiding place is where it stands when this is made.</summary>
     public PathGrid Paths { get; private set; } = null!;
+
+    /// <summary>
+    /// At this distance the tank already takes up a firing place, and waits there for the player to come into range.
+    /// </summary>
+    private float WaitRange => MathF.Max(tank.AttackRange, wakeMeters);
 
     public AmbushStep Step => _mind?.Step ?? AmbushStep.Hidden;
 
@@ -77,6 +83,9 @@ internal sealed class Ambush(EnemyTank tank, SiegeRoute route, float mostMeters,
 
     public void FeelHit() => _mind?.FeelHit();
 
+    /// <summary>Before it has begun there is nothing to do, because the map it copies then has the tree felled.</summary>
+    public void OpenTree(int column, int row) => Paths?.Open(column, row);
+
     /// <summary>Decides and drives for one tick.</summary>
     /// <param name="player">Where the player really is. Used only to notice it when it is near, and when it is gone.</param>
     /// <param name="sensesNear">Called when the tank notices where the player is without seeing it.</param>
@@ -86,7 +95,7 @@ internal sealed class Ambush(EnemyTank tank, SiegeRoute route, float mostMeters,
         float distance = Point.Distance(player, tank.MapPlace);
         AmbushStep before = Step;
         var senses = new AmbushSenses(
-            isAlert, seesPlayer, distance <= tank.AttackRange,
+            isAlert, seesPlayer, distance <= WaitRange,
             distance <= wakeMeters + (_mind.IsFighting ? AwaySlack : 0f), IsGone(player));
         if (_mind.Update(senses, delta))
         {
@@ -162,15 +171,19 @@ internal sealed class Ambush(EnemyTank tank, SiegeRoute route, float mostMeters,
 
     private (int Column, int Row)? ChoosePlace(Point lastKnown)
     {
-        HashSet<(int Column, int Row)> occupied = Paths.CellsWithin(tank.RoomOfOthers());
+        List<Circle> others = tank.RoomOfOthers();
+        HashSet<(int Column, int Row)> occupied = Paths.CellsWithin(others);
         List<(int Column, int Row)> reachable =
-            SearchRules.ReachableFrom(Paths.Map, Paths.CellAt(tank.MapPlace), occupied, PlaceCells);
+            SearchRules.ReachableFrom(Paths.Map, tank.StartCell(others), occupied,
+            Math.Max(LeastPlaceCells, (int)(mostMeters * PlaceCellsPerMeter)));
         reachable.RemoveAll(cell => occupied.Contains(cell) || !Paths.Map.IsPassable(cell.Column, cell.Row));
         return Step == AmbushStep.GoingToFire
-            ? AmbushPlaces.ChooseFiringPlace(
-                route.Map, CellSizeOf(Paths), reachable, lastKnown, tank.AttackRange, tank.FiringLineRoom,
-                tank.OthersInLine(), _lastFiringPlace, _random)
-            : AmbushPlaces.ChooseCover(route.Map, CellSizeOf(Paths), reachable, lastKnown, _random);
+            ? FiringPlace(tank.AttackRange) ?? FiringPlace(WaitRange)
+            : AmbushPlaces.ChooseCover(route.Map, CellSizeOf(Paths), tank.SightGround, reachable, lastKnown, _random);
+
+        (int Column, int Row)? FiringPlace(float range) => AmbushPlaces.ChooseFiringPlace(
+            route.Map, CellSizeOf(Paths), tank.SightGround, place => tank.ShotPassesHills(place, lastKnown), reachable, lastKnown, range, tank.FiringLineRoom,
+            tank.OthersInLine(), _lastFiringPlace, _random);
     }
 
     /// <summary>Goes to the hiding place, or as near as others allow, and stays there if it does not become free soon.</summary>
@@ -186,8 +199,9 @@ internal sealed class Ambush(EnemyTank tank, SiegeRoute route, float mostMeters,
             }
 
             (int Column, int Row) own = Paths.CellAt(tank.MapPlace);
+            List<Circle> others = tank.RoomOfOthers();
             (int Column, int Row) nearest = SearchRules.NearestReachable(
-                Paths.Map, own, _home, Paths.CellsWithin(tank.RoomOfOthers()));
+                Paths.Map, tank.StartCell(others, _home), _home, Paths.CellsWithin(others));
             if ((nearest == own && own != _home) || !tank.PlanRoute(nearest))
             {
                 WaitToTryAgain();

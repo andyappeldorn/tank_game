@@ -25,10 +25,10 @@ public class SiegeRunTests
         Assert.True(_run.Mines.TryUse());
         _run.Advance(30d);
         _run.PlayerDestroyed();
-        Assert.Equal((RoundState.Lost, 2, true, 110), (_run.State, _run.Lives, _run.CanGoOn, _run.Score));
+        Assert.Equal((RoundState.Lost, 2, true, 220), (_run.State, _run.Lives, _run.CanGoOn, _run.Score));
 
         _run.GoOn();
-        Assert.Equal((RoundState.Playing, 1, 40, 30d), (_run.State, _run.Section, _run.Score, _run.Seconds));
+        Assert.Equal((RoundState.Playing, 1, 80, 30d), (_run.State, _run.Section, _run.Score, _run.Seconds));
         Assert.Equal((1, 0), (_run.Mines.Held, _run.Mines.Kills));
         Assert.Equal(2, _run.KillsByType["Scout"]);
         Assert.False(_run.KillsByType.ContainsKey("Heavy"));
@@ -46,7 +46,7 @@ public class SiegeRunTests
             Kill("Heavy", 70);
             _run.PlayerDestroyed();
             _run.GoOn();
-            Assert.Equal((40, 1, 1), (_run.Score, _run.Mines.Held, _run.KillsByType.Count));
+            Assert.Equal((80, 1, 1), (_run.Score, _run.Mines.Held, _run.KillsByType.Count));
         }
     }
 
@@ -70,7 +70,7 @@ public class SiegeRunTests
 
         _run.EnemyDestroyed("Scout", 20);
         _run.PlayerDestroyed();
-        Assert.Equal((0, false, 20), (_run.Lives, _run.CanGoOn, _run.Score));
+        Assert.Equal((0, false, 40), (_run.Lives, _run.CanGoOn, _run.Score));
         Assert.Throws<InvalidOperationException>(_run.GoOn);
     }
 
@@ -89,8 +89,8 @@ public class SiegeRunTests
         _run.EnemyDestroyed("Heavy", 70);
         _run.Advance(300.5d);
         _run.ReachGoal();
-        Assert.Equal((500, 400, 358), _run.Bonus);
-        Assert.Equal(1328, _run.Score);
+        Assert.Equal((500, 400, 179), _run.Bonus);
+        Assert.Equal(1219, _run.Score);
     }
 
     [Fact]

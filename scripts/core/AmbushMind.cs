@@ -26,7 +26,7 @@ public enum AmbushStep
 /// <summary>What a hiding enemy notices in one tick.</summary>
 /// <param name="IsAlert">Whether it has seen the player or was hit, and has not given up on it since.</param>
 /// <param name="SeesPlayer">Whether the player is in sight.</param>
-/// <param name="CanReach">Whether the player is near enough to fire at.</param>
+/// <param name="CanReach">Whether the player is near enough to fire at, or soon will be when it drives on.</param>
 /// <param name="IsNear">Whether the player is near enough to be noticed without sight.</param>
 /// <param name="IsGone">Whether the player has driven past and away.</param>
 public readonly record struct AmbushSenses(bool IsAlert, bool SeesPlayer, bool CanReach, bool IsNear, bool IsGone);

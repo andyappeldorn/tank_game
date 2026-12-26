@@ -1,6 +1,6 @@
 # Tank Game: Project Status
 
-Requirements, design decisions, plan and progress. Commands, code structure and conventions are in `CLAUDE.md`. The ordered feature list with current status is in `docs/features.json`, shown in the web dashboard. Last updated 2026-12-24.
+Requirements, design decisions, plan and progress. Commands, code structure and conventions are in `CLAUDE.md`. The ordered feature list with current status is in `docs/features.json`, shown in the web dashboard. Last updated 2026-12-25.
 
 ## 1. Where things stand
 
@@ -20,7 +20,7 @@ M0, M1, M2 and M6 are done. All other finished work is merged into `main` too, a
 - **Enemies:** three on `basic.txt`, four on `town.txt` and five on `lanes.txt`, at starts chosen at random from five on each map. Their types are chosen at random from five, and they have health bars. They patrol the map, chase and shoot at the player when they see it, and search when they lose it. They see 10 m all around, and up to 24 m along the turret in a 45° cone after standing still for 1.5 s. While chasing they see 30 m all around, and a chase goes on for 5 s without sight. All tanks and their values are in `docs/vehicles.md`.
 - **Round:** the player's hit points are at the bottom left and the enemies left at the top right. About a second after a win or loss the game freezes and shows the result, and R starts a new round on the same map. After a win, T continues to the next map: basic, town, lanes, then basic again.
 - **Modes:** the main menu offers Elimination, described above, Survival and Siege. A survival run goes through basic, town and lanes, and starts over one level higher. Level 1 has 3 enemies at once and 10 kills finish a map. Each level adds 1 enemy, up to 8, and 5 kills. About 2 s after a kill a tank of a random type appears away from the player. Scouts are worth 20 points, half-tracks 30, crawlers 40, standard tanks 50 and heavy ones 70. Mines carry over to the next map, while health and shells are refilled. A switch in the admin panel makes damage and shells carry over too. One repair is always on the map. The best five runs are saved in `user://scores.cfg`, but not those played with test settings.
-- **Siege** (asked for by Jenny, 2026-12-25; on branch `siege-mode`, not in `main`, waits for Andy): drive a fixed route of 640 m, `maps/siege/route.txt`, from the start to the goal. It has 5 sections with 4 checkpoints between them. Three enemies hide in each section, at places chosen at random. They wake when they see the player, when it comes within 18 m or when they are hit, and then fight from cover within 12 m of their place, or 25 m for about a third of them. The player has 3 lives and goes on at the last checkpoint with a full tank. Staying on the red strips at the sides costs hit points after 3 s. Power-ups and ammunition always lie ahead of the player. Points come from kills, the goal, lives left and time, and the best five runs are saved in `user://siege_scores.cfg`. The values are in `scripts/core/SiegeValues.cs`, with sliders in the admin panel. The buildings are to be replaced in part by rocks, trees and hills when those are in `main`.
+- **Siege** (asked for by Jenny, 2026-12-25; on branch `siege-mode`, not in `main`, waits for Andy): drive a fixed route of 640 m, `maps/siege/route.txt`, from the start to the goal. It has 5 sections with 4 checkpoints between them. Rocks, trees, fences and four hills stand along it beside buildings. Four enemies hide in each section, behind walls, rocks or hills, at places chosen at random and at least 36 m past a checkpoint. They wake when they see the player, when it comes within 24 m or when they are hit, and then fight from cover within 12 m of their place, or 25 m for about a third of them and for all behind a hill, so that they can come around it. Their guns are level, so they cannot hit a player on top of a hill. The player has 3 lives and goes on at the last checkpoint with a full tank. Staying on the red strips at the sides costs hit points after 3 s. Power-ups and ammunition always lie ahead of the player, and one of the power-ups is always a repair. Points come from kills (twice their survival value), the goal, lives left and time, and the best five runs are saved in `user://siege_scores.cfg`. The values are in `scripts/core/SiegeValues.cs`, with sliders in the admin panel.
 - **Sound:** engines and tracks that follow speed, shots, separate tank and wall hits, and explosions. Andy is happy with them for now (2026-12-24).
 - **Admin panel:** P frees the mouse, and a handle at the left edge opens settings for testing, such as the map, 0 to 5 enemies, power-ups, mines and survival and their values, and a button that resets the enemies. Not in a released game.
 - **Mines:** every 2 kills earn one, up to 3. M drops one behind the tank. An enemy that drives over it loses 1 hit point and cannot drive for 5 s, but still aims and fires. The player cannot set it off. The mines held and the kills toward the next one are above the shells.
@@ -36,9 +36,17 @@ In `main`, checked by `game-tester`, and waiting for Andy's playtest:
 3. The main menu, the pause menu and the Controls page.
 4. The three player tanks.
 
+In `main`, confirmed by Andy to stay, and being checked by `game-tester` since 2026-12-25: mines, survival mode, and the farther enemy sight.
+
 **Direction (Andy, 2026-12-24):** the current balance, including the enemy starts on `basic.txt`, is fine for now. Once the gameplay works, Andy will take the game in a new direction, not yet described. Until then: finish the approved work, fix bugs, do no difficulty tuning, and start neither M7 nor other large features. Andy confirmed on 2026-12-25 that three changes made by Jenny stay in the game: mines, survival mode, and enemies that see farther and chase longer.
 
-**Now being worked on:** Andy ended the pause on new features (2026-12-24). `fix-enemy-queueing` and `controls-small-fixes` are in `main` since 2026-12-25. Next, in this order: `admin-settings-shells`, `admin-settings-sight`. Each is built on its own branch, brought up to date with `origin/main`, tested, and merged after Andy agrees. Beside them, the proving map is being built in three stages, and Andy plays each one: the flat map (`proving-map`, ready to play), rocks, trees and fences (`proving-objects`, tested, now being checked together with the power-ups, and still to be combined with mines, survival and the farther enemy sight), then hills for the player (`hills-player`). It is a test map, only in the admin panel. Jenny merged working power-ups (speed, shield, power, fire rate and repair) into `main` on 2026-12-25, behind a switch in the admin panel, off by default. They wait for a playtest and Andy's decision. See `docs/powerups.md`.
+**Now being worked on:** Andy's priority since 2026-12-25: the proving map and its terrain go into `main` before everything else, so that other developers can continue from there. It is a large test map, only in the admin panel: press `P` in the game and choose it in the map list.
+
+1. **In `main` since 2026-12-25 (dbb4ef3):** the flat map (`proving-map`) with rocks, trees and fences (`proving-objects`). 23 of 25 checks passed. One failed: in survival on this map, new enemies can appear in plain sight behind trees and fences (`fix-survival-spawn-cover`, after the hills). Loading time and frame rate are still to be measured. Ready for Andy to play.
+2. **Being built:** hills for the player (`hills-player`). First a trial with one hill. A second hill and enemies whose sight a hill blocks follow without waiting for Andy's test drive (Andy, 2026-12-25). It then goes into `main` by the same rules. Already in `main`: an enemy in a blocked cell finds its way out (`fix-enemy-in-object-cell`). Before the hills, a fix for a crash that sometimes happens while the game closes goes in (`fix-crash-on-closing`). The ground height is calculated; there is no gravity. Only maps with a `hill:` line change. Enemies stay off hills and aim level (`hills-enemies`, an idea to raise after this stage).
+
+`admin-settings-shells` is built and waits on its branch for its check. That check, `admin-settings-sight` and the remaining checks of power-ups, mines, survival and enemy sight wait until then. Jenny's found power-ups (speed, shield, power, fire rate and repair) are in `main` behind a switch in the admin panel, off by default, and wait for a playtest and Andy's decision. See `docs/powerups.md`.
+
 
 **Known issue:** the hull's corners can overlap a wall by up to 0.22 m (Heavy 0.34 m, Scout 0.09 m), and a shell can visibly graze a corner without hitting it, because the collision shapes are simpler than the visible ones. Decide after the playtest whether it matters.
 
@@ -104,7 +112,19 @@ To revisit later: other options for aiming. For now a dim line shows the exact p
 
 ## 5. Milestones
 
-Finish and playtest each one before starting the next.
+**When a feature goes into `main`** (Andy, 2026-12-25; also in `CLAUDE.md`, section "Getting features into main"):
+
+1. Combined with the latest `main`, it builds with no warnings.
+2. All unit tests and both smoke tests pass.
+3. A normal round still plays from start to finish, and nothing that worked before is broken.
+4. At least 60% of the feature's `game-tester` checklist passes. Checks not run count as not passed.
+5. No open failure is a crash, a freeze or lost saved data.
+6. An unfinished feature that would change normal play is off by default, with its switch in the admin panel.
+
+Once it is in `main`, the feature stays `testing`, with open failures and unfinished checks in its notes. Testing goes on in the feature branch, which regularly takes in `main`. Each fix goes into `main` as a small patch after rules 1 to 3 and its own retest. The feature is `done` when the whole checklist passes.
+
+Andy playtests from `main`. A milestone is ticked only after Andy has confirmed its playtest, and work on a later milestone does not start before that unless Andy asks for it.
+
 
 - [x] **M0 Project:** scaffold, git, `CLAUDE.md`, VS Code build and debug. *Done when F5 in VS Code runs the game and hits a breakpoint.* Confirmed by Andy (2026-12-24).
 - [x] **M1 Drive and shoot:** one map from a text file, chase camera, tank movement, turret aim, shells. *Done when shells stop at walls and driving feels good.* Playtest and `game-tester` check passed (2026-12-24).

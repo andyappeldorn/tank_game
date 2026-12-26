@@ -70,6 +70,13 @@ public partial class SiegeRound : Node
         _types = types;
         _random = random;
         _warning = new BorderWarning(Run.Values.WarningSeconds, Run.Values.HarmSeconds);
+        builder.TreeFelled += (column, row) =>
+        {
+            foreach ((EnemyTank enemy, _) in _enemies)
+            {
+                enemy.OpenTree(column, row);
+            }
+        };
         SiegeScenery.Build(builder, Route);
         for (int checkpoint = 0; checkpoint < Run.Section; checkpoint++)
         {
@@ -184,7 +191,8 @@ public partial class SiegeRound : Node
             IEnumerable<(int Column, int Row)> free = Route.HidingPlacesIn(_nextSection).Where(IsFree);
             foreach ((int column, int row) in SiegeStarts.Choose(free, Run.Values.EnemiesPerSection, _random))
             {
-                bool follows = _random.Next(100) < Run.Values.FollowPercent;
+                // From behind a hill the shorter way does not reach a place to fire from.
+                bool follows = _random.Next(100) < Run.Values.FollowPercent || Route.Map.IsHill(column, row + 1);
                 EnemyTank enemy = PlaceEnemy(
                     _types[_random.Next(_types.Count)],
                     _builder.CellCenter(Route.Map, column, row),

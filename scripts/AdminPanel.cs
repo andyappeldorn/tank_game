@@ -494,6 +494,9 @@ public partial class AdminPanel : CanvasLayer
         AddSlider(rows, "Share of followers", 0f, () => 100f,
             () => Settings.Siege.FollowPercent, value => Settings.Siege.FollowPercent = (int)value,
             value => $"{value} %");
+        AddSlider(rows, "Points for kills", 0f, () => 5f,
+            () => Settings.Siege.KillFactor, value => Settings.Siege.KillFactor = (int)value,
+            value => $"x{value}");
         AddSlider(rows, "Red strip: warning", 0f, () => 10f,
             () => Settings.Siege.WarningSeconds, value => Settings.Siege.WarningSeconds = (int)value,
             value => $"{value} s");

@@ -22,7 +22,9 @@ public partial class PowerUp : Area3D
     /// </summary>
     public override void _PhysicsProcess(double delta)
     {
-        if (GetOverlappingBodies().OfType<Tank>().Any(tank => tank.TakePowerUp(Kind, AdminPanel.Settings.PowerUps)))
+        // Asked first, because the list of bodies would be a new one on every tick.
+        if (HasOverlappingBodies()
+            && GetOverlappingBodies().OfType<Tank>().Any(tank => tank.TakePowerUp(Kind, AdminPanel.Settings.PowerUps)))
         {
             SetPhysicsProcess(false);
             QueueFree();

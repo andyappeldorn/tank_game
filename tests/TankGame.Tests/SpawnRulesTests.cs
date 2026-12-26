@@ -56,6 +56,33 @@ public class SpawnRulesTests
             [new Circle(player, 1.8f), .. tanks.Select(tank => new Circle(Center(data, tank), 1.8f))], new Random(seed));
     }
 
+    [Fact]
+    public void PlacesNobodyInAGapWhenThePlayerIsOnABlockedCell()
+    {
+        // The gap at (4, 2) is the nearest open cell to the player.
+        MapData map = MapParser.Parse("P.......\n.YYYYY..\n.YYY.Y..\n.YYYYY..\n........");
+        for (int seed = 0; seed < 50; seed++)
+        {
+            foreach (float leastDistance in new[] { 0f, 5f, 100f })
+            {
+                (int Column, int Row) place = SpawnRules.ChoosePlace(
+                    map, CellSize, Center(map, (3, 2)), leastDistance, [], new Random(seed))!.Value;
+                Assert.True(map.IsPassable(place.Column, place.Row));
+                Assert.NotEqual((4, 2), place);
+            }
+        }
+    }
+
+    [Fact]
+    public void FindsPlacesWhileThePlayerIsOnAHill()
+    {
+        MapData map = MapParser.Parse("hill: 5, 3, 2, 1\n" + string.Join('\n', Enumerable.Repeat("..........", 6).Prepend("P.........")));
+        var places = Enumerable.Range(0, 100).Select(seed => SpawnRules.ChoosePlace(
+            map, CellSize, Center(map, (5, 3)), 6f, [], new Random(seed))!.Value).ToHashSet();
+        Assert.True(places.Count > 10);
+        Assert.All(places, place => Assert.True(map.IsPassable(place.Column, place.Row)));
+    }
+
     /// <summary>All places that come up over many seeds, in order.</summary>
     private static (int Column, int Row)[] Places(
         string map, float leastDistance, params (int Column, int Row)[] tanks) =>

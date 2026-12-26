@@ -42,7 +42,7 @@ public class AmbushPlacesTests
 
     private static (int Column, int Row)? FiringPlace(
         int seed, float range = 14f, (int, int)? last = null, IReadOnlyList<Circle>? others = null, Vector2? player = null) =>
-        AmbushPlaces.ChooseFiringPlace(Map, CellSize, Reachable(), player ?? Player, range, 0.5f, others ?? [], last, new Random(seed));
+        AmbushPlaces.ChooseFiringPlace(Map, CellSize, Terrain.Flat, _ => true, Reachable(), player ?? Player, range, 0.5f, others ?? [], last, new Random(seed));
 
     [Fact]
     public void SurroundingsLeaveOutStripsWallsAndWhatIsTooFar()
@@ -110,7 +110,7 @@ public class AmbushPlacesTests
     {
         Assert.Null(FiringPlace(1, player: Player + new Vector2(0f, 40f)));
         Assert.Null(AmbushPlaces.ChooseFiringPlace(
-            Map, CellSize, Reachable(5f), Player, 6f, 0.5f, [], null, new Random(1)));
+            Map, CellSize, Terrain.Flat, _ => true, Reachable(5f), Player, 6f, 0.5f, [], null, new Random(1)));
     }
 
     [Fact]
@@ -123,7 +123,7 @@ public class AmbushPlacesTests
         }
 
         Assert.Equal(first, AmbushPlaces.ChooseFiringPlace(
-            Map, CellSize, [first], Player, 14f, 0.5f, [], first, new Random(1)));
+            Map, CellSize, Terrain.Flat, _ => true, [first], Player, 14f, 0.5f, [], first, new Random(1)));
     }
 
     [Fact]
@@ -144,7 +144,7 @@ public class AmbushPlacesTests
         var used = new HashSet<(int Column, int Row)>();
         for (int seed = 0; seed < 50; seed++)
         {
-            (int Column, int Row) cover = AmbushPlaces.ChooseCover(Map, CellSize, Reachable(), Player, new Random(seed))!.Value;
+            (int Column, int Row) cover = AmbushPlaces.ChooseCover(Map, CellSize, Terrain.Flat, Reachable(), Player, new Random(seed))!.Value;
             used.Add(cover);
             Assert.True(SpawnRules.IsHidden(Map, CellSize, Player, At(cover)));
         }
@@ -156,12 +156,88 @@ public class AmbushPlacesTests
     public void FindsNoCoverOnOpenGround()
     {
         List<(int Column, int Row)> open = [(3, 6), (4, 6), (5, 6)];
-        Assert.Null(AmbushPlaces.ChooseCover(Map, CellSize, open, Player, new Random(1)));
-        Assert.Null(AmbushPlaces.ChooseCover(Map, CellSize, [], Player, new Random(1)));
+        Assert.Null(AmbushPlaces.ChooseCover(Map, CellSize, Terrain.Flat, open, Player, new Random(1)));
+        Assert.Null(AmbushPlaces.ChooseCover(Map, CellSize, Terrain.Flat, [], Player, new Random(1)));
     }
 
     [Fact]
     public void TheSameSeedChoosesTheSame() => Assert.Equal(
         Enumerable.Range(0, 20).Select(seed => FiringPlace(seed)),
         Enumerable.Range(0, 20).Select(seed => FiringPlace(seed)));
+
+    [Fact]
+    public void FiresPastFencesAndTreesButDoesNotHideBehindThem()
+    {
+        SiegeRoute route = SiegeRoute.Parse("""
+            #!GGG!#
+            #!...!#
+            #!.H.!#
+            #!=Y=!#
+            #!...!#
+            #!.P.!#
+            """);
+        (float x, float z) = route.Map.CenterOf(3, 5, CellSize);
+        var player = new Vector2(x, z);
+        List<(int Column, int Row)> behind = [(3, 2), (3, 1)];
+        Assert.Null(AmbushPlaces.ChooseCover(route.Map, CellSize, Terrain.Flat, behind, player, new Random(1)));
+        Assert.NotNull(AmbushPlaces.ChooseFiringPlace(
+            route.Map, CellSize, Terrain.Flat, _ => true, behind, player, 14f, 0.5f, [], null, new Random(1)));
+    }
+
+    [Fact]
+    public void ATreeNearByCanBeFelledAndOneTooFarCannot()
+    {
+        SiegeRoute route = SiegeRoute.Parse("""
+            #!GGG!#
+            #!..Y!#
+            #!...!#
+            #!.H.!#
+            #!.Y.!#
+            #!.P.!#
+            """);
+        MapData map = AmbushPlaces.Surroundings(route, CellSize, (3, 3), 3f);
+        Assert.False(map.IsPassable(3, 4));
+        Assert.True(map.OpenTree(3, 4));
+        Assert.True(map.IsPassable(3, 4));
+        Assert.False(map.OpenTree(4, 1));
+        Assert.False(route.Map.IsPassable(3, 4));
+    }
+
+    [Fact]
+    public void HidesBehindAHillAndFiresPastIt()
+    {
+        SiegeRoute route = SiegeRoute.Parse("""
+            hill: 6, 5, 3, 3
+            #!GGGGGGGGG!#
+            #!....H....!#
+            #!.........!#
+            #!.........!#
+            #!.........!#
+            #!.........!#
+            #!.........!#
+            #!.........!#
+            #!.........!#
+            #!.........!#
+            #!....P....!#
+            """);
+        MapData map = route.Map;
+        Terrain ground = map.TerrainFor(CellSize);
+        Vector2 player = Middle((6, 10));
+        Assert.Equal((6, 1), AmbushPlaces.ChooseCover(map, CellSize, ground, [(6, 1)], player, new Random(1)));
+        Assert.Null(AmbushPlaces.ChooseCover(map, CellSize, Terrain.Flat, [(6, 1)], player, new Random(1)));
+
+        // From the top of the hill it is in plain sight.
+        Assert.Null(AmbushPlaces.ChooseCover(map, CellSize, ground, [(6, 1)], Middle((6, 5)), new Random(1)));
+        Assert.Equal((2, 1), AmbushPlaces.ChooseFiringPlace(
+            map, CellSize, ground, place => place.X < -7f, [(6, 1), (2, 1)], player, 30f, 0.5f, [], null, new Random(1)));
+
+        // It watches the side of the hill, not the hill itself.
+        Assert.NotEqual(Middle((6, 2)), AmbushPlaces.WatchPoint(map, CellSize, (6, 1)));
+
+        Vector2 Middle((int Column, int Row) cell)
+        {
+            (float x, float z) = map.CenterOf(cell.Column, cell.Row, CellSize);
+            return new Vector2(x, z);
+        }
+    }
 }

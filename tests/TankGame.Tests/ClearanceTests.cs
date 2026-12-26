@@ -77,6 +77,18 @@ public class ClearanceTests
         Assert.Equal([around[0], around[2], around[4]], Clearance.Straighten(open, CellSize, around, [circle]));
     }
 
+    [Theory]
+    [InlineData('=', true)]
+    [InlineData('Y', true)]
+    [InlineData('O', false)]
+    [InlineData('#', false)]
+    public void ShellsGetPastFencesAndTreesButTanksDoNot(char obstacle, bool clear)
+    {
+        MapData map = MapParser.Parse($".....\n..{obstacle}..\nP....");
+        Assert.Equal(clear, Clearance.IsClearForShells(map, CellSize, Center(map, 0, 1), Center(map, 4, 1), 0.5f));
+        Assert.False(Clearance.IsClear(map, CellSize, Center(map, 0, 1), Center(map, 4, 1), 0.5f));
+    }
+
     private static Vector2 Center(MapData map, int column, int row)
     {
         (float x, float z) = map.CenterOf(column, row, CellSize);

@@ -34,7 +34,7 @@ public partial class PowerUpSpawner : ItemSpawner
         Begin(builder, map, player);
     }
 
-    protected override PickupSchedule CreateSchedule() => new(
+    protected override PickupSchedule CreateSchedule(MapData map) => new(
         PowerUpScenes.Count == 0 ? 0 : RandomCount + (AlwaysHasRepair ? 1 : 0),
         () => AdminPanel.Settings.PowerUps.ReturnSeconds);
 

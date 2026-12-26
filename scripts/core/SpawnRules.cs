@@ -11,6 +11,9 @@ public static class SpawnRules
     /// <summary>A line of sight that comes this close to a wall is blocked, in meters.</summary>
     private const float SightRoom = 0.01f;
 
+    /// <summary>Lines of sight run this far above the ground, in meters, as those of the enemies do.</summary>
+    private const float SightHeight = 0.7f;
+
     /// <summary>How much of the half cell beside its middle a tank fills, as the largest ones do.</summary>
     private const float TankShare = 0.95f;
 
@@ -27,6 +30,7 @@ public static class SpawnRules
     /// A random cell for a new enemy that is far enough from the player and out of its sight. If there is none,
     /// a far enough one in sight, and then the farthest there is. Null when no cell is free.
     /// Other tanks do not cut off a cell, because they move. Practice targets do, even after they are destroyed.
+    /// While the player is on a hill or on the cell of a fence or tree, the cells count that can be reached from its start.
     /// </summary>
     /// <param name="player">Where the player is. X and Y stand for the world's X and Z.</param>
     /// <param name="leastDistance">Distance to keep from the player where the map allows, in meters.</param>
@@ -34,11 +38,18 @@ public static class SpawnRules
     public static (int Column, int Row)? ChoosePlace(
         MapData map, float cellSize, Vector2 player, float leastDistance, IReadOnlyCollection<Circle> tanks, Random random)
     {
+        (int Column, int Row) start = map.CellAt(player.X, player.Y, cellSize);
+        if (!map.IsPassable(start.Column, start.Row))
+        {
+            // Not the nearest open cell, because that can be a gap that no tank can leave.
+            start = (map.PlayerColumn, map.PlayerRow);
+        }
+
         var farEnough = new List<(int Column, int Row)>();
         (int Column, int Row)? farthest = null;
         float farthestDistance = 0f;
         foreach ((int Column, int Row) cell in SearchRules.ReachableFrom(
-            map, map.CellAt(player.X, player.Y, cellSize), map.Targets.ToHashSet(), int.MaxValue))
+            map, start, map.Targets.ToHashSet(), int.MaxValue))
         {
             Vector2 place = CenterOf(cell);
             if (tanks.Any(tank => Vector2.Distance(tank.Center, place) < tank.Radius))
@@ -100,12 +111,18 @@ public static class SpawnRules
     }
 
     /// <summary>Whether walls hide a tank from the player: its middle and both of its sides.</summary>
-    internal static bool IsHidden(MapData map, float cellSize, Vector2 player, Vector2 place)
+    /// <param name="ground">Makes it as for the sight of the enemies: hills hide a tank too, but trees and fences do not.</param>
+    internal static bool IsHidden(MapData map, float cellSize, Vector2 player, Vector2 place, Terrain? ground = null)
     {
         Vector2 along = Vector2.Normalize(place - player);
         Vector2 side = new Vector2(-along.Y, along.X) * (cellSize / 2f * TankShare);
         return !IsClear(place) && !IsClear(place + side) && !IsClear(place - side);
 
-        bool IsClear(Vector2 point) => Clearance.IsClear(map, cellSize, player, point, SightRoom);
+        bool IsClear(Vector2 point) => ground is null
+            ? Clearance.IsClear(map, cellSize, player, point, SightRoom)
+            : Clearance.IsClearForShells(map, cellSize, player, point, SightRoom)
+                && ground.Strike(EyeAt(player), EyeAt(point)) is null;
+
+        Vector3 EyeAt(Vector2 point) => new(point.X, ground!.HeightAt(point.X, point.Y) + SightHeight, point.Y);
     }
 }

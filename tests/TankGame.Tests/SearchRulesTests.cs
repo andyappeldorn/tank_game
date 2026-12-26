@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Numerics;
 using TankGame.Core;
 using Xunit;
 
@@ -82,6 +83,27 @@ public class SearchRulesTests
     {
         MapData map = MapParser.Parse("P.#.");
         Assert.Equal((1, 0), SearchRules.NearestFree(map, (1, 0), Cells((0, 0), (1, 0))));
+    }
+
+    [Fact]
+    public void SeesTheGapOfAFelledTreeEverywhere()
+    {
+        MapData map = MapParser.Parse("P.Y..");
+        var from = new Vector2(-4f, 0f);
+        var to = new Vector2(4f, 0f);
+        (int, int)? FiringPlace() => FiringPlaces.Choose(map, 2f, (0, 0), to, Nobody, 12, 3f, 0.8f, 0.5f, [], []);
+
+        Assert.Equal((1, 0), SearchRules.NearestReachable(map, (0, 0), (4, 0), Nobody));
+        Assert.False(Clearance.IsClear(map, 2f, from, to, 0.8f));
+        Assert.Null(FiringPlace());
+
+        Assert.True(map.OpenTree(2, 0));
+
+        Assert.Equal((4, 0), SearchRules.NearestReachable(map, (0, 0), (4, 0), Nobody));
+        Assert.Equal((4, 0), PatrolRules.ChooseDestination(map, (0, 0), Nobody, 4f, new Random(1)));
+        Assert.True(Clearance.IsClear(map, 2f, from, to, 0.8f));
+        Assert.Equal([from, to], Clearance.Straighten(map, 2f, [from, new(-2f, 0f), new(0f, 0f), new(2f, 0f), to], []));
+        Assert.Equal((3, 0), FiringPlace());
     }
 
     private static HashSet<(int Column, int Row)> Cells(params (int, int)[] cells) => [.. cells];

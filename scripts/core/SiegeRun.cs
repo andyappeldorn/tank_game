@@ -60,6 +60,7 @@ public sealed class SiegeRun
         }
     }
 
+    /// <param name="points">What the type is worth in the other modes.</param>
     public void EnemyDestroyed(string type, int points)
     {
         if (State != RoundState.Playing)
@@ -67,7 +68,7 @@ public sealed class SiegeRun
             return;
         }
 
-        Score += points;
+        Score += points * Values.KillFactor;
         _killsByType[type] = _killsByType.GetValueOrDefault(type) + 1;
     }
 
