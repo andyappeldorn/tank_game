@@ -605,7 +605,7 @@
       "id": "m7-windows-export",
       "title": "Windows export",
       "milestone": "M7 Polish",
-      "status": "planned",
+      "status": "testing",
       "owner": "main session",
       "needs": [
         "m7-art",
@@ -613,7 +613,7 @@
         "m7-menus",
         "m7-difficulty"
       ],
-      "notes": "From game-tester (2026-12-24): the project has no export_presets.cfg yet, and the map files in maps/ may be left out of a first export, because .txt files must be listed there. Check that every map is in the released game."
+      "notes": "In main since 2026-12-26 (190228e), built by the main session ahead of the other M7 work: export_presets.cfg and the README section 'Make a Windows version to share'. The output goes to dist/, which git ignores, and is about 185 MB with .NET included. Checked by the main session in a real release build, headless, with neither Godot nor .NET on the path: all 5 maps are in it; the menu shows basic, town and lanes; 3 rounds won and one lost, with T and R; a survival score is kept after a new start; there is no admin panel and P does nothing. 586 unit tests, 0 warnings, both smoke tests pass. Not checked yet: starting it in a window, picture and sound (window session or Andy), and another computer. Open before sharing: the program icon, signing, a license and the credits. It has not been published. Export again after the needs listed here are finished."
     },
     {
       "id": "add-power-up-dots-to-test-hitting-a-power-up",
