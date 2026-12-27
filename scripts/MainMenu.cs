@@ -13,6 +13,9 @@ public partial class MainMenu : Control
 
     [Export(PropertyHint.File, "*.tscn")] public string GamePath { get; set; } = "res://scenes/Main.tscn";
 
+    /// <summary>The route of a siege. Its number of sections tells which of the saved runs reached the goal.</summary>
+    [Export(PropertyHint.File, "*.txt")] public string SiegeRoutePath { get; set; } = "res://maps/siege/route.txt";
+
     /// <summary>The tanks to choose from. The first is the normal one.</summary>
     [Export] public Godot.Collections.Array<PackedScene> TankScenes { get; set; } = [];
 
@@ -48,7 +51,6 @@ public partial class MainMenu : Control
 
         ListModes();
         ListMaps();
-        ListScores();
         ListTanks();
         play.GrabFocus();
     }
@@ -58,10 +60,12 @@ public partial class MainMenu : Control
         // The map chosen here wins over one left in the test settings.
         AdminPanel.Settings.MapPath = null;
         BattleChoice.Run = null;
+        BattleChoice.Siege = null;
         GetTree().ChangeSceneToFile(GamePath);
     }
 
-    /// <summary>One button for each mode. Survival always starts on the first map, so it shows the best runs instead of the maps.</summary>
+    /// <summary>One button for each mode. Survival always starts on the first map and a siege has its own,
+    /// so they show their best runs instead of the maps.</summary>
     private void ListModes()
     {
         var list = GetNode<Container>("%Modes");
@@ -82,24 +86,54 @@ public partial class MainMenu : Control
 
     private void ShowMode()
     {
-        bool isSurvival = BattleChoice.Mode == PlayMode.Survival;
-        GetNode<Label>("%ModeText").Text = isSurvival
-            ? "New enemies keep coming. Score points until you are destroyed."
-            : "Destroy all enemies on the map.";
-        GetNode<TabContainer>("%MapOrScores").CurrentTab = isSurvival ? 1 : 0;
+        GetNode<Label>("%ModeText").Text = BattleChoice.Mode switch
+        {
+            PlayMode.Survival => "New enemies keep coming. Score points until you are destroyed.",
+            PlayMode.Siege => "Drive to the goal. Enemies hide along the way.",
+            _ => "Destroy all enemies on the map.",
+        };
+        GetNode<TabContainer>("%MapOrScores").CurrentTab = BattleChoice.Mode == PlayMode.Elimination ? 0 : 1;
+        if (BattleChoice.Mode == PlayMode.Siege)
+        {
+            int sections = CountSections();
+            ListScores(ScoreStore.SiegeScores, "Reached", level => SiegeText.Describe(level, sections));
+        }
+        else
+        {
+            ListScores(ScoreStore.Scores, "Level", level => $"{level}");
+        }
     }
 
-    /// <summary>One row for each of the best survival runs.</summary>
-    private void ListScores()
+    private int CountSections()
     {
-        IReadOnlyList<HighScore> scores = ScoreStore.Scores.All;
+        try
+        {
+            return SiegeRoute.Parse(FileAccess.GetFileAsString(SiegeRoutePath)).Sections;
+        }
+        catch (FormatException error)
+        {
+            GD.PushError($"The route {SiegeRoutePath} cannot be read: {error.Message}");
+            return int.MaxValue;
+        }
+    }
+
+    /// <summary>One row for each of the best runs of a mode, in the place of those shown before.</summary>
+    private void ListScores(HighScores best, string levelTitle, Func<int, string> describeLevel)
+    {
+        IReadOnlyList<HighScore> scores = best.All;
         GetNode<Label>("%NoScores").Visible = scores.Count == 0;
-        var table = GetNode<Container>("%Scores");
+        GetNode<Label>("%LevelTitle").Text = levelTitle;
+        var table = GetNode<GridContainer>("%Scores");
         table.Visible = scores.Count > 0;
+        foreach (Node old in table.GetChildren().Skip(table.Columns))
+        {
+            old.Free();
+        }
+
         foreach (HighScore score in scores)
         {
             table.AddChild(new Label { Text = $"{score.Score}" });
-            table.AddChild(new Label { Text = $"{score.Level}" });
+            table.AddChild(new Label { Text = describeLevel(score.Level) });
             table.AddChild(new Label
             {
                 Text = score.Tank,

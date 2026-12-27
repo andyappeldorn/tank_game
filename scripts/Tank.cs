@@ -147,7 +147,26 @@ public abstract partial class Tank : CharacterBody3D, IDamageable
             return;
         }
 
-        _health.Damage(hit.Damage);
+        Harm(hit.Damage);
+        if (!IsDestroyed)
+        {
+            Freeze(hit.FreezeSeconds);
+            OnHit(hit);
+        }
+    }
+
+    /// <summary>Takes hit points that no shield can save, such as on the edge of a route.</summary>
+    public void LoseHitPoints(int count)
+    {
+        if (!IsDestroyed && !IsInvulnerable)
+        {
+            Harm(count);
+        }
+    }
+
+    private void Harm(int damage)
+    {
+        _health.Damage(damage);
         EmitSignal(SignalName.Damaged);
         if (IsDestroyed)
         {
@@ -157,11 +176,6 @@ public abstract partial class Tank : CharacterBody3D, IDamageable
             EmitSignal(SignalName.PowerUpsChanged);
             EmitSignal(SignalName.FrozenChanged);
             EmitSignal(SignalName.Destroyed);
-        }
-        else
-        {
-            Freeze(hit.FreezeSeconds);
-            OnHit(hit);
         }
     }
 

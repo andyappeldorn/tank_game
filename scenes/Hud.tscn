@@ -1,4 +1,4 @@
-[gd_scene load_steps=5 format=3]
+[gd_scene load_steps=7 format=3]
 
 [ext_resource type="Script" path="res://scripts/Hud.cs" id="1"]
 
@@ -30,11 +30,67 @@ content_margin_top = 1.0
 content_margin_right = 8.0
 content_margin_bottom = 1.0
 
+[sub_resource type="Gradient" id="edge"]
+offsets = PackedFloat32Array(0.6, 1)
+colors = PackedColorArray(1, 1, 1, 0, 1, 1, 1, 1)
+
+[sub_resource type="GradientTexture2D" id="edges"]
+gradient = SubResource("edge")
+width = 256
+height = 256
+fill = 1
+fill_from = Vector2(0.5, 0.5)
+fill_to = Vector2(1, 0.9)
+
 [node name="Hud" type="CanvasLayer"]
 process_mode = 3
 script = ExtResource("1")
 LoadedShellPlate = SubResource("loaded_shell")
 OtherShellPlate = SubResource("other_shell")
+
+[node name="WarningTint" type="TextureRect" parent="."]
+unique_name_in_owner = true
+visible = false
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture = SubResource("edges")
+expand_mode = 1
+
+[node name="Messages" type="VBoxContainer" parent="."]
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_top = 20.0
+grow_horizontal = 2
+mouse_filter = 2
+theme_override_constants/separation = 8
+
+[node name="Warning" type="PanelContainer" parent="Messages"]
+unique_name_in_owner = true
+visible = false
+size_flags_horizontal = 4
+mouse_filter = 2
+theme_override_styles/panel = SubResource("panel")
+
+[node name="WarningText" type="Label" parent="Messages/Warning"]
+unique_name_in_owner = true
+theme_override_colors/font_color = Color(1, 0.4, 0.3, 1)
+theme_override_font_sizes/font_size = 34
+
+[node name="Checkpoint" type="PanelContainer" parent="Messages"]
+unique_name_in_owner = true
+visible = false
+size_flags_horizontal = 4
+mouse_filter = 2
+theme_override_styles/panel = SubResource("panel")
+
+[node name="Label" type="Label" parent="Messages/Checkpoint"]
+theme_override_font_sizes/font_size = 26
+text = "Checkpoint reached"
 
 [node name="HitPoints" type="PanelContainer" parent="."]
 anchors_preset = 2
@@ -168,6 +224,54 @@ custom_minimum_size = Vector2(70, 0)
 theme_override_font_sizes/font_size = 22
 horizontal_alignment = 2
 
+[node name="Siege" type="GridContainer" parent="EnemyCount"]
+unique_name_in_owner = true
+visible = false
+mouse_filter = 2
+theme_override_constants/h_separation = 20
+theme_override_constants/v_separation = 0
+columns = 2
+
+[node name="ScoreTitle" type="Label" parent="EnemyCount/Siege"]
+theme_override_font_sizes/font_size = 22
+text = "Score"
+
+[node name="SiegeScore" type="Label" parent="EnemyCount/Siege"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(76, 0)
+theme_override_font_sizes/font_size = 22
+horizontal_alignment = 2
+
+[node name="LivesTitle" type="Label" parent="EnemyCount/Siege"]
+theme_override_font_sizes/font_size = 22
+text = "Lives"
+
+[node name="SiegeLives" type="Label" parent="EnemyCount/Siege"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(76, 0)
+theme_override_font_sizes/font_size = 22
+horizontal_alignment = 2
+
+[node name="TimeTitle" type="Label" parent="EnemyCount/Siege"]
+theme_override_font_sizes/font_size = 22
+text = "Time"
+
+[node name="SiegeTime" type="Label" parent="EnemyCount/Siege"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(76, 0)
+theme_override_font_sizes/font_size = 22
+horizontal_alignment = 2
+
+[node name="DistanceTitle" type="Label" parent="EnemyCount/Siege"]
+theme_override_font_sizes/font_size = 22
+text = "To the goal"
+
+[node name="SiegeDistance" type="Label" parent="EnemyCount/Siege"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(76, 0)
+theme_override_font_sizes/font_size = 22
+horizontal_alignment = 2
+
 [node name="Result" type="CenterContainer" parent="."]
 unique_name_in_owner = true
 visible = false
@@ -196,6 +300,11 @@ horizontal_alignment = 1
 unique_name_in_owner = true
 visible = false
 theme_override_font_sizes/font_size = 28
+horizontal_alignment = 1
+
+[node name="SiegeBonus" type="Label" parent="Result/Panel/Lines"]
+unique_name_in_owner = true
+visible = false
 horizontal_alignment = 1
 
 [node name="RunDetails" type="HBoxContainer" parent="Result/Panel/Lines"]
@@ -242,7 +351,8 @@ theme_override_colors/font_color = Color(1, 0.8, 0.3, 1)
 text = "Score"
 horizontal_alignment = 2
 
-[node name="Level" type="Label" parent="Result/Panel/Lines/RunDetails/Scores/TitleRow/ScoreTitles"]
+[node name="LevelTitle" type="Label" parent="Result/Panel/Lines/RunDetails/Scores/TitleRow/ScoreTitles"]
+unique_name_in_owner = true
 custom_minimum_size = Vector2(46, 0)
 theme_override_colors/font_color = Color(1, 0.8, 0.3, 1)
 text = "Level"

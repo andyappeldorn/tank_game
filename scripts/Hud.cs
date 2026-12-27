@@ -7,7 +7,7 @@ using TankGame.Core;
 namespace TankGame;
 
 /// <summary>
-/// Shows the player's hit points, shells, mines and power-ups, the enemies left or the survival run, and the result.
+/// Shows the player's hit points, shells, mines and power-ups, the enemies left or the run, and the result.
 /// It keeps running while the finished round is frozen, so it also listens for the keys that go on from there.
 /// </summary>
 public partial class Hud : CanvasLayer
@@ -43,6 +43,17 @@ public partial class Hud : CanvasLayer
     [Export] public Vector2 MineKillSize { get; set; } = new(22f, 10f);
     [Export] public Color MineKillColor { get; set; } = new(1f, 0.55f, 0.1f);
 
+    /// <summary>The edges of the screen on a red strip: at first, and once hit points are being lost.</summary>
+    [Export] public Color WarningTint { get; set; } = new(1f, 0.1f, 0.05f, 0.5f);
+    [Export] public Color HarmTint { get; set; } = new(1f, 0.05f, 0f, 0.9f);
+
+    /// <summary>How long a checkpoint is shown, with the time in which the text fades.</summary>
+    [Export] public float CheckpointSeconds { get; set; } = 2f;
+    [Export] public float CheckpointFadeSeconds { get; set; } = 0.4f;
+
+    /// <summary>Room for "Section 3" in the top five of a siege.</summary>
+    [Export] public float SectionWidth { get; set; } = 78f;
+
     private HBoxContainer _segments = null!;
     private HBoxContainer _shells = null!;
     private Control _powerUpPanel = null!;
@@ -53,15 +64,27 @@ public partial class Hud : CanvasLayer
     private HBoxContainer _mineKills = null!;
     private Label _enemies = null!;
     private Control _survival = null!;
+    private Control _siege = null!;
+    private Control _warning = null!;
+    private Control _warningTint = null!;
+    private Control _checkpoint = null!;
     private Control _result = null!;
     private Label _resultTitle = null!;
     private Label _nextMapHint = null!;
     private Label _restartHint = null!;
     private string _nextMapText = "";
+    private string _restartText = "to play again";
+    private string _restartWithoutKey = "Press Esc for the menu";
 
     private readonly List<PowerUpRow> _rows = [];
     private ActivePowerUps? _powerUps;
     private (MineSupply Supply, MineValues Values)? _mines;
+
+    /// <summary>What the siege shows now, so that its texts are only made anew when they change.</summary>
+    private (int Score, int Lives, string Time, string Distance)? _shownSiege;
+    private float _metersToGoal;
+    private (int Seconds, bool IsHarming)? _shownWarning;
+    private Tween? _checkpointFade;
 
     public override void _Ready()
     {
@@ -75,6 +98,10 @@ public partial class Hud : CanvasLayer
         _mineKills = GetNode<HBoxContainer>("%MineKills");
         _enemies = GetNode<Label>("%Enemies");
         _survival = GetNode<Control>("%Survival");
+        _siege = GetNode<Control>("%Siege");
+        _warning = GetNode<Control>("%Warning");
+        _warningTint = GetNode<Control>("%WarningTint");
+        _checkpoint = GetNode<Control>("%Checkpoint");
         _result = GetNode<Control>("%Result");
         _resultTitle = GetNode<Label>("%ResultTitle");
         _nextMapHint = GetNode<Label>("%NextMapHint");
@@ -233,14 +260,112 @@ public partial class Hud : CanvasLayer
         _restartHint.Visible = isLost;
         if (isLost)
         {
-            ListKills(run);
-            ListScores(scores, place);
-            GetNode<Control>("%RunDetails").Show();
-            GetNode<Control>("%NotSaved").Visible = run.WasTested;
+            ShowRunDetails(run.KillsByType, scores, place, level => $"{level}", run.WasTested);
         }
 
         ShowKeys();
         _result.Show();
+    }
+
+    /// <summary>The state of a siege, in the place of the enemies left. May be called every tick.</summary>
+    public void ShowSiege(SiegeRun run, float metersToGoal)
+    {
+        (int Score, int Lives, string Time, string Distance) state = (
+            run.Score, run.Lives, SiegeText.Time(run.Seconds), SiegeText.Distance(metersToGoal));
+        if (_shownSiege == state)
+        {
+            return;
+        }
+
+        _shownSiege = state;
+        _metersToGoal = metersToGoal;
+        GetNode<Label>("%SiegeScore").Text = $"{state.Score}";
+        GetNode<Label>("%SiegeLives").Text = $"{state.Lives}";
+        GetNode<Label>("%SiegeTime").Text = state.Time;
+        GetNode<Label>("%SiegeDistance").Text = state.Distance;
+        _enemies.Hide();
+        _siege.Show();
+    }
+
+    /// <summary>The warning on a red strip. May be called every tick.</summary>
+    /// <param name="secondsLeft">Until the next hit point is lost. Null hides the warning.</param>
+    /// <param name="isHarming">Whether a hit point has been lost already.</param>
+    public void ShowBorderWarning(double? secondsLeft, bool isHarming)
+    {
+        bool isShown = secondsLeft is not null && !_result.Visible;
+        _warning.Visible = isShown;
+        _warningTint.Visible = isShown;
+        if (!isShown)
+        {
+            return;
+        }
+
+        (int Seconds, bool IsHarming) warning = ((int)Math.Ceiling(secondsLeft!.Value), isHarming);
+        if (_shownWarning != warning)
+        {
+            _shownWarning = warning;
+            GetNode<Label>("%WarningText").Text = isHarming
+                ? "Losing hit points! Leave the red strip!"
+                : $"Leave the red strip! {warning.Seconds}";
+            _warningTint.Modulate = isHarming ? HarmTint : WarningTint;
+        }
+    }
+
+    /// <summary>Tells for a moment that a checkpoint is reached.</summary>
+    public void ShowCheckpoint()
+    {
+        _checkpointFade?.Kill();
+        _checkpoint.Modulate = Colors.White;
+        _checkpoint.Show();
+
+        // The HUD itself runs on while the game is paused, but this must not.
+        _checkpointFade = CreateTween().SetPauseMode(Tween.TweenPauseMode.Stop);
+        _checkpointFade.TweenProperty(_checkpoint, "modulate:a", 0f, CheckpointFadeSeconds)
+            .SetDelay(CheckpointSeconds - CheckpointFadeSeconds);
+        _checkpointFade.TweenCallback(Callable.From(_checkpoint.Hide));
+    }
+
+    /// <summary>The end of an attempt: destroyed with lives left, out of lives, or at the goal. Call it once. The key for a
+    /// new round emits <see cref="RestartRequested"/>, which goes on at the checkpoint or starts a new run.</summary>
+    /// <param name="sections">How many sections the route has.</param>
+    /// <param name="place">The place of the run in the top five, counted from zero, or null when it is not on it or not over.</param>
+    public void ShowSiegeResult(SiegeRun run, int sections, HighScores scores, int? place)
+    {
+        var line = GetNode<Label>("%RunScore");
+        if (run.CanGoOn)
+        {
+            _resultTitle.Text = "Tank destroyed";
+            line.Text = $"Lives left: {run.Lives}";
+            _restartText = run.Section == 0 ? "to go on from the start" : "to go on from the checkpoint";
+            _restartWithoutKey = "Press Esc and choose Go on";
+        }
+        else
+        {
+            bool isWon = run.State == RoundState.Won;
+            _resultTitle.Text = isWon ? "You made it" : "You lost";
+            line.Text = isWon
+                ? $"Score {run.Score}, time {SiegeText.Time(run.Seconds)}"
+                : $"Score {run.Score}, section {run.Section + 1} of {sections}";
+            _restartText = "to start a new run";
+
+            var bonus = GetNode<Label>("%SiegeBonus");
+            bonus.Text = $"With {run.Bonus.Goal} for the goal, {run.Bonus.Lives} for lives left and {run.Bonus.Time} for time";
+            bonus.Visible = isWon;
+
+            var title = GetNode<Label>("%LevelTitle");
+            title.Text = "Reached";
+            title.CustomMinimumSize = new Vector2(SectionWidth, 0f);
+            ShowRunDetails(run.KillsByType, scores, place, level => SiegeText.Describe(level, sections), run.WasTested);
+        }
+
+        line.Show();
+        _nextMapHint.Hide();
+        _restartHint.Show();
+        _checkpoint.Hide();
+        ShowKeys();
+        _result.Show();
+        ShowBorderWarning(null, false);
+        ShowSiege(run, run.State == RoundState.Won ? 0f : _metersToGoal);
     }
 
     /// <summary>For maps without enemies, such as the practice range.</summary>
@@ -262,7 +387,7 @@ public partial class Hud : CanvasLayer
     {
         _nextMapHint.Text = Hint("next_map", _nextMapText);
         string replayKeys = PlayerControls.Describe("restart", except: _nextMapHint.Visible ? "next_map" : null);
-        _restartHint.Text = replayKeys == "" ? "Press Esc for the menu" : $"Press {replayKeys} to play again";
+        _restartHint.Text = replayKeys == "" ? _restartWithoutKey : $"Press {replayKeys} {_restartText}";
         if (_mines is { } mines)
         {
             ShowMines(mines.Supply, mines.Values);
@@ -272,30 +397,40 @@ public partial class Hud : CanvasLayer
     private static string Hint(string action, string result) =>
         PlayerControls.Describe(action) is { Length: > 0 } keys ? $"Press {keys} {result}" : "Press Esc for the menu";
 
+    /// <summary>What a run that is over destroyed, and the best runs of its mode.</summary>
+    private void ShowRunDetails(
+        IReadOnlyDictionary<string, int> killsByType, HighScores scores, int? place, Func<int, string> describeLevel, bool wasTested)
+    {
+        ListKills(killsByType);
+        ListScores(scores, place, describeLevel);
+        GetNode<Control>("%RunDetails").Show();
+        GetNode<Control>("%NotSaved").Visible = wasTested;
+    }
+
     /// <summary>The most destroyed type first.</summary>
-    private void ListKills(SurvivalRun run)
+    private void ListKills(IReadOnlyDictionary<string, int> killsByType)
     {
         var list = GetNode<GridContainer>("%KillsByType");
-        foreach ((string type, int kills) in run.KillsByType.OrderByDescending(entry => entry.Value).ThenBy(entry => entry.Key))
+        foreach ((string type, int kills) in killsByType.OrderByDescending(entry => entry.Value).ThenBy(entry => entry.Key))
         {
             list.AddChild(new Label { Text = type, SizeFlagsHorizontal = Control.SizeFlags.ExpandFill });
             list.AddChild(new Label { Text = $"{kills}", HorizontalAlignment = HorizontalAlignment.Right });
         }
 
-        if (run.KillsByType.Count == 0)
+        if (killsByType.Count == 0)
         {
             list.AddChild(new Label { Text = "None" });
         }
     }
 
     /// <summary>The run at this place is marked like the loaded shell.</summary>
-    private void ListScores(HighScores scores, int? place)
+    private void ListScores(HighScores scores, int? place, Func<int, string> describeLevel)
     {
         var list = GetNode<Container>("%TopScores");
         foreach ((int index, HighScore score) in scores.All.Index())
         {
             AddScoreRow(list, index == place,
-                $"{index + 1}", $"{score.Score}", $"{score.Level}", score.Tank, score.Date);
+                $"{index + 1}", $"{score.Score}", describeLevel(score.Level), score.Tank, score.Date);
         }
 
         if (scores.All.Count == 0)

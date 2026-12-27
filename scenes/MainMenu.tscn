@@ -67,7 +67,7 @@ theme_override_constants/separation = 6
 
 [node name="Modes" type="HBoxContainer" parent="Window/Lines/Mode"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(340, 0)
+custom_minimum_size = Vector2(400, 0)
 layout_mode = 2
 size_flags_horizontal = 4
 theme_override_constants/separation = 6
@@ -84,7 +84,7 @@ layout_mode = 2
 theme_override_constants/separation = 24
 
 [node name="MapChoice" type="PanelContainer" parent="Window/Lines/Choices"]
-custom_minimum_size = Vector2(380, 220)
+custom_minimum_size = Vector2(410, 220)
 layout_mode = 2
 theme_override_styles/panel = SubResource("window")
 
@@ -105,7 +105,7 @@ layout_mode = 2
 text = "Map"
 
 [node name="TankChoice" type="PanelContainer" parent="Window/Lines/Choices"]
-custom_minimum_size = Vector2(380, 220)
+custom_minimum_size = Vector2(410, 220)
 layout_mode = 2
 theme_override_styles/panel = SubResource("window")
 
@@ -151,6 +151,7 @@ layout_mode = 2
 text = "Score"
 
 [node name="LevelTitle" type="Label" parent="Window/Lines/Choices/MapChoice/MapOrScores/ScoreLines/Scores"]
+unique_name_in_owner = true
 theme_override_colors/font_color = Color(1, 1, 1, 0.65)
 layout_mode = 2
 text = "Level"

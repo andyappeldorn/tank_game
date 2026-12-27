@@ -106,6 +106,13 @@ public sealed class EnemyMind(float reactionSeconds, float chaseSeconds, float l
         }
     }
 
+    /// <summary>Gives up on the player at once. It takes the reaction time again to notice it.</summary>
+    public void Forget()
+    {
+        State = EnemyState.Patrol;
+        _seen = 0f;
+    }
+
     /// <summary>Call when a search has got as near to the last known position as it can.</summary>
     public void ArriveAtLastKnown() => IsLookingAround = State == EnemyState.Search;
 
