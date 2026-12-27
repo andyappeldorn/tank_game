@@ -27,7 +27,7 @@ The game is developed on both systems and released for Windows. Keep code, paths
 
 ## Structure
 
-- `maps/`: text maps, 2 m per cell. `#` wall, `.` ground, `P` player start (exactly one), `E` enemy start, `T` practice target, `O` rock (stops everything), `Y` tree (blocks tanks until a shell fells it), `=` fence (blocks tanks, shells fly over). An optional first line `enemies: N` sets the normal number of enemies; without it, every start is used. Optional lines `hill: column, row, radius, height` add hills that only the player can drive on, with the radius in cells and the height in meters
+- `maps/`: text maps, 2 m per cell. `#` wall, `.` ground, `P` player start (exactly one), `E` enemy start, `T` practice target, `O` rock (stops everything), `Y` tree (blocks tanks until a shell fells it), `=` fence (blocks tanks, shells fly over). An optional first line `enemies: N` sets the normal number of enemies; without it, every start is used. Optional lines `hill: column, row, radius, height` add hills that tanks can drive on, with the radius in cells and the height in meters
 - `scenes/`: Godot scenes
 - `scripts/core/`: plain C# game rules with no Godot types, covered by unit tests
 - `scripts/`: Godot node classes
