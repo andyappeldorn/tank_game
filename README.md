@@ -6,11 +6,11 @@ A 3D tank shooter for Windows PCs, seen from a camera behind your tank. Drive ar
 
 ## What works now
 
-- A main menu where you choose a map and a tank, and a pause menu.
+- Siege, the main game and the first choice in the menu: drive a long route to the goal, past enemies that hide behind buildings, rocks and hills. All tanks can drive over the hills. Trees block the way until you shoot them down, and shells fly over fences. You have 3 lives, and checkpoints along the way. Keep off the red strips at the sides.
+- A main menu where you choose a mode, a map and a tank, and a pause menu.
 - Three tanks: Scout (3 hit points, fast), Standard (5) and Heavy (8, slow). All three have the same shells.
 - Play with the mouse, the keyboard or both, and change the keys on the Controls page.
-- Three maps, played in order: basic with 3 enemies, town with 4 and lanes with 5. Enemies are picked at random from five types.
-- Siege, a mode of its own in the main menu: drive a long route to the goal, past enemies that hide behind buildings, rocks and hills. All tanks can drive over the hills. Trees block the way until you shoot them down, and shells fly over fences. You have 3 lives, and checkpoints along the way. Keep off the red strips at the sides.
+- Three maps for the other modes, played in order: basic with 3 enemies, town with 4 and lanes with 5. Enemies are picked at random from five types.
 - Three types of shell that fall as they fly: heavy (4 damage, slowest), standard (2) and light (1, fastest). You start each round with 3, 10 and 20 of them, and pickups on the map add more.
 - Enemies have 2 to 7 hit points, depending on their type. A health bar above each one shows what is left.
 - Enemies patrol the map. When one sees you it chases you, and when it loses you for 5 seconds it searches where it last saw you.
@@ -91,7 +91,7 @@ This makes a copy of the game that runs without Godot or .NET. The settings are 
 
 3. Share the whole `dist` folder, for example as a ZIP. `TankGame.exe` needs the files beside it. It is about 185 MB.
 
-The test panel is not in this version. Windows may warn about an unknown publisher, because the game is not signed.
+The test settings are not in this version. Windows may warn about an unknown publisher, because the game is not signed.
 
 ## Controls
 
@@ -106,10 +106,9 @@ The test panel is not in this version. Windows may warn about an unknown publish
 | M | Drop a mine behind the tank. You earn one for every 2 enemies destroyed |
 | R | Play the same map again, once the result is shown |
 | T | Go to the next map, after a win |
-| Esc | Pause menu: go on, restart, change controls, main menu or quit |
-| P | Pause and open the test panel: hover over the tab at the left edge. P again plays on |
+| Esc | Pause menu: go on, restart, change controls, test settings, main menu or quit |
 
-These are the normal keys. You can change them, except Esc and P, under **Controls** in the main menu or the pause menu. Your changes are saved on your own computer, and **Reset to defaults** undoes them.
+These are the normal keys. You can change them, except Esc, under **Controls** in the main menu or the pause menu. Your changes are saved on your own computer, and **Reset to defaults** undoes them.
 
 A dim line shows the path of the loaded shell, and a dot shows where it would strike. Shells fall as they fly, so raise the gun for far targets. The line is gone while you have no shells of the loaded type. Turning the tank does not move your aim.
 
@@ -117,6 +116,7 @@ A dim line shows the path of the loaded shell, and a dot shows where it would st
 
 Choose one in the main menu.
 
+- **Siege:** drive to the goal at the end of a long route, with enemies hiding along the way. You have 3 lives and go on at the last checkpoint. The best five scores are saved on your own computer.
 - **Elimination:** destroy every enemy on the map.
 - **Survival:** destroyed enemies are replaced, and you score points until you are destroyed. Finish a map with 10 kills, then press T for the next one. After the last map the first one comes back at the next level, with one more enemy at once and more kills to finish. The best five scores are saved on your own computer.
 
@@ -141,7 +141,7 @@ Run the unit tests from the project folder:
 dotnet test tests/TankGame.Tests
 ```
 
-The test panel (P) changes how the game behaves: how far enemies see, whether they fire, whether you can be destroyed, the map (also a practice range without enemies), and the number of enemies (up to 5). It can also bring back all enemies in the middle of a round. Settings are not saved, and exported release builds leave the panel out.
+**Test settings** in the pause menu change how the game behaves: how far enemies see, whether they fire, whether you can be destroyed, the map (also a practice range without enemies), and the number of enemies (up to 5). In a siege, choosing a map and **New round** plays that map instead, and **Back to normal** returns to the siege. The page can also bring back all enemies in the middle of a round. Settings are not saved, and exported release builds leave them out.
 
 The feature dashboard is a local web page that shows and edits the feature list in [docs/features.json](docs/features.json). Start it, then open http://127.0.0.1:5080. Press Ctrl+C to stop it.
 

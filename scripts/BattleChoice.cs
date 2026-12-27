@@ -4,14 +4,14 @@ namespace TankGame;
 
 public enum PlayMode
 {
+    /// <summary>Drive a long route to the goal, past enemies that hide along it. The main game, so it comes first in the menu.</summary>
+    Siege,
+
     /// <summary>Destroy a fixed number of enemies.</summary>
     Elimination,
 
     /// <summary>Destroyed enemies are replaced. Score points until destroyed.</summary>
     Survival,
-
-    /// <summary>Drive a long route to the goal, past enemies that hide along it.</summary>
-    Siege,
 }
 
 /// <summary>

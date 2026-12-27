@@ -244,11 +244,6 @@ public partial class ControlsPage : Control
         }
 
         string[] others = [.. PlayerControls.Keys.SharedWith(action).Select(other => PlayerControls.Names[other])];
-        if (PlayerControls.OpensAdminPanel(action))
-        {
-            others = [.. others, "Admin panel"];
-        }
-
         return others.Length == 0 ? "" : $"Also used for: {string.Join(", ", others)}";
     }
 

@@ -64,9 +64,6 @@ public partial class Main : Node3D
     /// <summary>The result is shown and the game stays paused until the next round.</summary>
     private bool _isFrozen;
 
-    /// <summary>The admin panel has the pointer, so clicks must not take the mouse back.</summary>
-    private bool _isPointerMode;
-
     public override void _Ready()
     {
         // The pause belongs to the tree, so it outlasts the reload that starts a new round.
@@ -134,11 +131,6 @@ public partial class Main : Node3D
 
     public override void _Input(InputEvent @event)
     {
-        if (_isPointerMode)
-        {
-            return;
-        }
-
         if (!_player.GunEnabled && @event is InputEventMouseButton { Pressed: true })
         {
             // This click only takes the mouse back. It must not fire.
@@ -155,7 +147,7 @@ public partial class Main : Node3D
             SetMouseCaptured(false);
         }
         else if (what == NotificationApplicationFocusIn && IsNodeReady()
-            && !_player.GunEnabled && !_isPointerMode && !GetTree().Paused)
+            && !_player.GunEnabled && !GetTree().Paused)
         {
             // The keys work at once. The mouse waits for its click.
             SetMouseCaptured(false, keysOnly: true);
@@ -205,7 +197,8 @@ public partial class Main : Node3D
 
     private void JoinSiege()
     {
-        if (BattleChoice.Mode != PlayMode.Siege)
+        // A map chosen in the admin panel is played without the siege.
+        if (BattleChoice.Mode != PlayMode.Siege || AdminPanel.Settings.MapPath is not null)
         {
             return;
         }
@@ -227,22 +220,15 @@ public partial class Main : Node3D
     private void ConnectAdminPanel()
     {
         var panel = GetNode<AdminPanel>("AdminPanel");
-        panel.NormalMap = _survival is null ? BattleChoice.MapPath ?? MapPath : MapOrder.First;
+        panel.IsNormalSiege = BattleChoice.Mode == PlayMode.Siege;
+        panel.NormalMap = BattleChoice.Mode switch
+        {
+            PlayMode.Siege => GetNode<SiegeRound>("SiegeRound").RoutePath,
+            PlayMode.Survival => MapOrder.First,
+            _ => BattleChoice.MapPath ?? MapPath,
+        };
         panel.ShellTypes = _player.ShellTypes;
         panel.NormalPickupSeconds = GetNode<PickupSpawner>("Pickups").ReturnSeconds;
-        panel.IsPointerFree = () => !_player.GunEnabled;
-        panel.PointerModeStarted += () =>
-        {
-            _isPointerMode = true;
-            SetMouseCaptured(false);
-            GetTree().Paused = _isFrozen || panel.PausesGame;
-        };
-        panel.PointerModeEnded += keepPointerFree =>
-        {
-            _isPointerMode = false;
-            GetTree().Paused = _isFrozen;
-            SetMouseCaptured(!_isFrozen && !keepPointerFree, keysOnly: !_isFrozen && keepPointerFree);
-        };
         panel.SettingsChanged += ApplySettings;
         panel.NewRoundRequested += Restart;
         panel.CanResetEnemies = CanResetEnemies;
@@ -271,12 +257,13 @@ public partial class Main : Node3D
         MoveChild(chosen, place);
     }
 
-    /// <summary>The menu stands above the admin panel, which must not react or go on with the game meanwhile.</summary>
+    /// <summary>The admin panel is a page of this menu.</summary>
     private void ConnectPauseMenu()
     {
         var menu = GetNode<PauseMenu>("PauseMenu");
         var panel = GetNode<AdminPanel>("AdminPanel");
-        menu.CanOpen = () => !_isPointerMode;
+        menu.TestSettingsRequested += panel.Open;
+        panel.Closed += menu.LeaveTestSettings;
         if (_survival is not null || _siege is not null)
         {
             menu.RestartText = "Restart run";
@@ -289,13 +276,11 @@ public partial class Main : Node3D
                 menu.RestartText = _siege.Run.CanGoOn ? "Go on" : "Restart run";
             }
 
-            SetPanelMode(panel, ProcessModeEnum.Disabled);
             SetMouseCaptured(false);
             GetTree().Paused = true;
         };
         menu.Resumed += () =>
         {
-            SetPanelMode(panel, ProcessModeEnum.Always);
             GetTree().Paused = _isFrozen;
             SetMouseCaptured(!_isFrozen);
         };
@@ -311,15 +296,6 @@ public partial class Main : Node3D
             EndRun();
             GetTree().ChangeSceneToFile(MainMenuPath);
         };
-    }
-
-    /// <summary>The panel is gone in release builds.</summary>
-    private static void SetPanelMode(AdminPanel panel, ProcessModeEnum mode)
-    {
-        if (IsInstanceValid(panel))
-        {
-            panel.ProcessMode = mode;
-        }
     }
 
     /// <summary>Applies the settings that work on a running round. The map and the number of enemies are read when it starts.</summary>
@@ -491,6 +467,8 @@ public partial class Main : Node3D
             return;
         }
 
+        // From a map chosen in the admin panel during a siege, the round after it is not a siege either.
+        BattleChoice.Mode = PlayMode.Elimination;
         BattleChoice.MapPath = MapOrder.Next(_playedMap);
         // A map chosen in the admin panel would win over the next one.
         AdminPanel.Settings.MapPath = null;

@@ -72,6 +72,12 @@ custom_minimum_size = Vector2(0, 40)
 layout_mode = 2
 text = "Controls"
 
+[node name="TestSettings" type="Button" parent="Window/Panel/Lines"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 40)
+layout_mode = 2
+text = "Test settings"
+
 [node name="MainMenu" type="Button" parent="Window/Panel/Lines"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 40)

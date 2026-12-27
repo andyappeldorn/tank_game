@@ -20,8 +20,8 @@ public partial class PauseMenu : CanvasLayer
     /// <summary>Emitted when the player changed a key or a speed.</summary>
     [Signal] public delegate void ControlsChangedEventHandler();
 
-    /// <summary>Whether Escape may open the menu now.</summary>
-    public Func<bool> CanOpen { get; set; } = () => true;
+    /// <summary>Emitted when the admin panel should show in the place of the menu, until <see cref="LeaveTestSettings"/>.</summary>
+    [Signal] public delegate void TestSettingsRequestedEventHandler();
 
     /// <summary>What the button to start over says.</summary>
     public string RestartText { set => GetNode<Button>("%Restart").Text = value; }
@@ -29,6 +29,8 @@ public partial class PauseMenu : CanvasLayer
     private Control _window = null!;
     private ControlsPage _controls = null!;
     private Button _resume = null!;
+    private Button _testSettings = null!;
+    private bool _inTestSettings;
 
     public override void _Ready()
     {
@@ -48,6 +50,15 @@ public partial class PauseMenu : CanvasLayer
             _window.Show();
             openControls.GrabFocus();
         };
+        _testSettings = GetNode<Button>("%TestSettings");
+        // A released game has no admin panel.
+        _testSettings.Visible = OS.IsDebugBuild();
+        _testSettings.Pressed += () =>
+        {
+            _window.Hide();
+            _inTestSettings = true;
+            EmitSignal(SignalName.TestSettingsRequested);
+        };
         _controls.Changed += () => EmitSignal(SignalName.ControlsChanged);
         GetNode<Button>("%Restart").Pressed += () => EmitSignal(SignalName.RestartRequested);
         GetNode<Button>("%MainMenu").Pressed += () => EmitSignal(SignalName.MainMenuRequested);
@@ -62,7 +73,8 @@ public partial class PauseMenu : CanvasLayer
 
     public override void _Input(InputEvent @event)
     {
-        if (!@event.IsActionPressed("ui_cancel"))
+        // The admin panel closes itself.
+        if (_inTestSettings || !@event.IsActionPressed("ui_cancel"))
         {
             return;
         }
@@ -72,13 +84,21 @@ public partial class PauseMenu : CanvasLayer
             GetViewport().SetInputAsHandled();
             Resume();
         }
-        else if (CanOpen())
+        else
         {
             GetViewport().SetInputAsHandled();
             Show();
             _resume.GrabFocus();
             EmitSignal(SignalName.Opened);
         }
+    }
+
+    /// <summary>Shows the menu again after the admin panel.</summary>
+    public void LeaveTestSettings()
+    {
+        _inTestSettings = false;
+        _window.Show();
+        _testSettings.GrabFocus();
     }
 
     /// <summary>Keys that the menu has no use for must not reach the game behind it.</summary>

@@ -7,8 +7,8 @@ using TankGame.Core;
 namespace TankGame;
 
 /// <summary>
-/// Switches that change the game's behavior for testing. Only in debug builds. P turns pointer mode on and
-/// off: the pointer is free, and hovering the handle at the left edge slides the panel out.
+/// Switches that change the game's behavior for testing. Only in debug builds. A page of the menu that Escape
+/// opens: Main opens it when that menu asks for it.
 /// A new switch needs a property in <see cref="GameSettings"/>, one call to <see cref="AddToggle"/> or
 /// <see cref="AddSlider"/> in <see cref="_Ready"/>, and one line in Main.ApplySettings.
 /// </summary>
@@ -16,14 +16,8 @@ public partial class AdminPanel : CanvasLayer
 {
     private const string MapFolder = "res://maps";
 
-    /// <summary>Emitted when the pointer should be free, with aim and fire held.</summary>
-    [Signal] public delegate void PointerModeStartedEventHandler();
-
-    /// <summary>
-    /// Emitted when the game should go on where it was. The pointer stays free if hovering the handle
-    /// started pointer mode and the panel hid by itself, because it was free before.
-    /// </summary>
-    [Signal] public delegate void PointerModeEndedEventHandler(bool keepPointerFree);
+    /// <summary>Emitted when the player leaves the page, to go back to the menu.</summary>
+    [Signal] public delegate void ClosedEventHandler();
 
     /// <summary>Emitted when a setting changes, also one that waits for the next round.</summary>
     [Signal] public delegate void SettingsChangedEventHandler();
@@ -33,18 +27,8 @@ public partial class AdminPanel : CanvasLayer
     /// <summary>Emitted when all enemies should go back to how they started this round.</summary>
     [Signal] public delegate void EnemiesResetRequestedEventHandler();
 
-    /// <summary>Whether the game stands still in pointer mode.</summary>
-    [Export] public bool PausesGame { get; set; } = true;
-
-    [Export] public float SlideSeconds { get; set; } = 0.15f;
-
-    /// <summary>How long the pointer must be off the panel before it hides.</summary>
-    [Export] public float HideAfterSeconds { get; set; } = 0.3f;
-
-    [Export] public Color HandleColor { get; set; } = new(0.7f, 0.7f, 0.7f);
-
-    /// <summary>The handle's color while any setting is not normal.</summary>
-    [Export] public Color ReminderColor { get; set; } = new(1f, 0.8f, 0.3f);
+    /// <summary>Room left above and below the page, in pixels.</summary>
+    [Export] public float Margin { get; set; } = 16f;
 
     [Export] public float LeastSightRange { get; set; } = 4f;
     [Export] public float MostSightRange { get; set; } = 30f;
@@ -65,19 +49,19 @@ public partial class AdminPanel : CanvasLayer
             if (OS.IsDebugBuild())
             {
                 ListMaps();
-                ShowHandle();
+                ShowReminder();
             }
         }
     } = "";
+
+    /// <summary>The normal map is the route of a siege, which is not a map for the other modes. Set it before the map.</summary>
+    public bool IsNormalSiege { get; set; }
 
     /// <summary>The player's shells, which have the normal amounts.</summary>
     public IReadOnlyList<ShellType> ShellTypes { get; set; } = [];
 
     /// <summary>How long an ammunition pickup normally takes to come back.</summary>
     public float NormalPickupSeconds { get; set; }
-
-    /// <summary>Whether the pointer can be on the handle. A captured mouse has a position too, but must not count.</summary>
-    public Func<bool> IsPointerFree { get; set; } = () => false;
 
     /// <summary>Whether the round is still open and has enemies.</summary>
     public Func<bool> CanResetEnemies { get; set; } = () => false;
@@ -91,40 +75,17 @@ public partial class AdminPanel : CanvasLayer
     /// <summary>Show the current settings in the controls, one for each control.</summary>
     private readonly List<Action> _refreshers = [];
 
-    private Control _drawer = null!;
     private Control _window = null!;
-    private Control _handle = null!;
-    private Label _handleText = null!;
+    private Control _reminder = null!;
+    private Button _close = null!;
     private OptionButton _maps = null!;
     private ScrollContainer _scroll = null!;
     private Control _settings = null!;
     private Button _resetEnemies = null!;
     private bool _refreshing;
 
-    private bool _isPointerMode;
-
-    /// <summary>Hovering the handle started pointer mode, not the key, so it ends when the panel hides.</summary>
-    private bool _startedByHover;
-
-    /// <summary>The panel is being hidden. Godot then releases a held button, which would count as a click.</summary>
+    /// <summary>The page is being hidden. Godot then releases a held button, which would count as a click.</summary>
     private bool _isHiding;
-
-    private bool _hasFocus = true;
-
-    /// <summary>Whether the panel is out or on its way out.</summary>
-    private bool _isOut;
-
-    /// <summary>How far the panel is out, from 0 to 1.</summary>
-    private float _slide;
-
-    /// <summary>How long the pointer has been off the panel, in seconds.</summary>
-    private float _away;
-
-    /// <summary>The left button is held from a press on the panel.</summary>
-    private bool _isPressed;
-
-    /// <summary>The pointer was still on the handle when pointer mode ended, and must leave it first.</summary>
-    private bool _mustLeave;
 
     private (int Normal, int Starts) EnemyCounts => _enemyCounts.GetValueOrDefault(Settings.MapPath ?? NormalMap);
     private int EnemiesToPlace => Settings.EnemiesToPlace(EnemyCounts.Normal, EnemyCounts.Starts);
@@ -134,17 +95,16 @@ public partial class AdminPanel : CanvasLayer
 
     public override void _Ready()
     {
-        _drawer = GetNode<Control>("%Drawer");
         _window = GetNode<Control>("%Window");
-        _handle = GetNode<Control>("%Handle");
-        _handleText = GetNode<Label>("%HandleText");
+        _reminder = GetNode<Control>("%Reminder");
+        _close = GetNode<Button>("%Close");
         _maps = GetNode<OptionButton>("%Maps");
         _scroll = GetNode<ScrollContainer>("%Scroll");
         _settings = GetNode<Control>("%Settings");
         _resetEnemies = GetNode<Button>("%ResetEnemies");
         if (!OS.IsDebugBuild())
         {
-            _drawer.Hide();
+            Hide();
             SetProcess(false);
             SetProcessInput(false);
             QueueFree();
@@ -182,8 +142,6 @@ public partial class AdminPanel : CanvasLayer
         AddSurvival();
         AddSiege();
 
-        // The open list is a window of its own, which keeps the keys to itself.
-        _maps.GetPopup().WindowInput += @event => TogglePointerMode(@event);
         _maps.ItemSelected += index => Change(() =>
         {
             // The keyboard can pick a disabled entry. The refresh then shows the old choice again.
@@ -201,57 +159,20 @@ public partial class AdminPanel : CanvasLayer
             Settings = new GameSettings();
             StartNewRound();
         });
-        ConnectButton("%Close", () => EndPointerMode());
-        SetSlide(0f);
+        ConnectButton("%Close", Close);
     }
 
-    public override void _Notification(int what)
+    /// <summary>Shows the page. The game must be paused, with the pointer free.</summary>
+    public void Open()
     {
-        if (what == NotificationApplicationFocusOut)
-        {
-            _hasFocus = false;
-        }
-        else if (what == NotificationApplicationFocusIn)
-        {
-            _hasFocus = true;
-        }
+        ListMaps();
+        Refresh();
+        _window.Show();
+        _close.GrabFocus();
     }
 
     public override void _Process(double delta)
     {
-        Vector2 pointer = _window.GetGlobalMousePosition();
-        bool isHovered = _handle.GetGlobalRect().HasPoint(pointer) || IsOnPanel(pointer);
-        if (_isOut)
-        {
-            _isPressed &= Input.IsMouseButtonPressed(MouseButton.Left);
-            bool inUse = _isPressed || _maps.GetPopup().Visible;
-            _away = inUse || isHovered ? 0f : _away + (float)delta;
-            _isOut = _away < HideAfterSeconds;
-            if (!_isOut)
-            {
-                ReleaseKeyboard();
-            }
-
-            if (!_isOut && _startedByHover)
-            {
-                LeavePointerMode(keepPointerFree: true);
-            }
-        }
-        else if (!isHovered)
-        {
-            _mustLeave = false;
-        }
-        else if (!_mustLeave && _hasFocus && IsPointerFree())
-        {
-            SlideOut();
-        }
-
-        float target = _isOut ? 1f : 0f;
-        if (_slide != target)
-        {
-            SetSlide(Mathf.MoveToward(_slide, target, (float)delta / SlideSeconds));
-        }
-
         if (_window.Visible)
         {
             _resetEnemies.Disabled = !CanResetEnemies();
@@ -261,123 +182,40 @@ public partial class AdminPanel : CanvasLayer
 
     public override void _Input(InputEvent @event)
     {
-        if (TogglePointerMode(@event))
+        if (_window.Visible && @event.IsActionPressed("ui_cancel"))
         {
             GetViewport().SetInputAsHandled();
-        }
-        else if (_isOut && @event is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left } press
-            && IsOnPanel(press.Position))
-        {
-            _isPressed = true;
+            Close();
         }
     }
 
-    /// <summary>Returns whether the event was the key for it.</summary>
-    private bool TogglePointerMode(InputEvent @event)
+    private void Close()
     {
-        if (!@event.IsActionPressed("admin_panel"))
-        {
-            return false;
-        }
-
-        if (_isPointerMode)
-        {
-            EndPointerMode();
-        }
-        else
-        {
-            StartPointerMode();
-        }
-
-        return true;
+        HidePage();
+        EmitSignal(SignalName.Closed);
     }
 
-    private void StartPointerMode(bool byHover = false)
-    {
-        _isPointerMode = true;
-        _startedByHover = byHover;
-        EmitSignal(SignalName.PointerModeStarted);
-    }
-
-    /// <summary>Hides the panel without a slide, so that it cannot catch the first click of the game.</summary>
-    private void EndPointerMode()
-    {
-        HidePanel();
-        _mustLeave = true;
-        LeavePointerMode(keepPointerFree: false);
-    }
-
-    private void LeavePointerMode(bool keepPointerFree)
-    {
-        _isPointerMode = false;
-        _startedByHover = false;
-        EmitSignal(SignalName.PointerModeEnded, keepPointerFree);
-    }
-
-    private void SlideOut()
-    {
-        if (!_isPointerMode)
-        {
-            StartPointerMode(byHover: true);
-        }
-
-        if (!_window.Visible)
-        {
-            ListMaps();
-            Refresh();
-        }
-
-        _isOut = true;
-        _away = 0f;
-    }
-
-    private void HidePanel()
+    private void HidePage()
     {
         _isHiding = true;
-        ReleaseKeyboard();
         _maps.GetPopup().Hide();
-        _isOut = false;
-        _isPressed = false;
-        SetSlide(0f);
+        _window.Hide();
         _isHiding = false;
     }
 
-    /// <summary>Otherwise the arrows and Space would still change the setting used last.</summary>
-    private void ReleaseKeyboard()
-    {
-        Control? focused = _window.GetViewport().GuiGetFocusOwner();
-        if (focused is not null && _window.IsAncestorOf(focused))
-        {
-            focused.ReleaseFocus();
-        }
-    }
-
-    /// <summary>Places the panel. The handle is attached to its right side and stays at the screen edge while it is hidden.</summary>
-    private void SetSlide(float slide)
-    {
-        _slide = slide;
-        _window.Visible = slide > 0f;
-        float hidden = slide > 0f ? _window.GetCombinedMinimumSize().X * (1f - slide) : 0f;
-        _drawer.OffsetLeft = -hidden;
-        _drawer.OffsetRight = -hidden;
-    }
-
-    /// <summary>Makes the settings as high as their rows, up to the height of the drawer. Beyond that they scroll.</summary>
+    /// <summary>Makes the settings as high as their rows, up to the height of the screen. Beyond that they scroll.</summary>
     private void FitHeight()
     {
-        // Not the size of the drawer, because a panel that is too high stretches it.
-        float room = _drawer.GetViewportRect().Size.Y + _drawer.OffsetBottom - _drawer.OffsetTop;
+        float room = _window.GetViewportRect().Size.Y - 2f * Margin;
         float others = _window.GetCombinedMinimumSize().Y - _scroll.GetCombinedMinimumSize().Y;
         float height = Mathf.Min(_settings.GetCombinedMinimumSize().Y, room - others);
         _scroll.CustomMinimumSize = new Vector2(0f, height);
     }
 
-    private bool IsOnPanel(Vector2 point) => _window.Visible && _window.GetGlobalRect().HasPoint(point);
-
     private void StartNewRound()
     {
         // The scene is about to be replaced, so take no more input.
-        HidePanel();
+        HidePage();
         SetProcess(false);
         SetProcessInput(false);
         EmitSignal(SignalName.NewRoundRequested);
@@ -391,7 +229,8 @@ public partial class AdminPanel : CanvasLayer
         }
     };
 
-    private void ShowHandle()
+    /// <summary>Tells during the game that a setting is not normal.</summary>
+    private void ShowReminder()
     {
         // A number chosen on another map can be the normal one here.
         int? enemies = EnemiesToPlace == EnemyCounts.Normal ? null : Settings.Enemies;
@@ -401,8 +240,7 @@ public partial class AdminPanel : CanvasLayer
             Enemies = enemies,
             PowerUps = Settings.PowerUps with { OnMap = powerUps },
         }).IsNormal;
-        _handleText.Text = isNormal ? "P" : "Test\nsettings\non (P)";
-        _handleText.Modulate = isNormal ? HandleColor : ReminderColor;
+        _reminder.Visible = !isNormal;
     }
 
     private void AddToggle(Container rows, string text, Func<bool> read, Action<bool> write)
@@ -623,7 +461,7 @@ public partial class AdminPanel : CanvasLayer
 
         write();
         Refresh();
-        ShowHandle();
+        ShowReminder();
         EmitSignal(SignalName.SettingsChanged);
     }
 
@@ -669,6 +507,14 @@ public partial class AdminPanel : CanvasLayer
             int index = _maps.ItemCount;
             _maps.AddItem(path == NormalMap ? $"{name} (normal)" : name);
             _maps.SetItemMetadata(index, path);
+            if (IsNormalSiege && path == NormalMap)
+            {
+                _maps.SetItemText(index, "siege (normal)");
+                _enemyCounts[path] = (0, 0);
+                _powerUpCounts[path] = PowerUpValues.NormalOnMap(0);
+                continue;
+            }
+
             try
             {
                 MapData map = MapParser.Parse(FileAccess.GetFileAsString(path));
@@ -685,7 +531,7 @@ public partial class AdminPanel : CanvasLayer
         if (Settings.MapPath is { } chosen && !_enemyCounts.ContainsKey(chosen))
         {
             Settings.MapPath = null;
-            ShowHandle();
+            ShowReminder();
         }
     }
 }

@@ -18,7 +18,6 @@ public static class PlayerControls
 
     /// <summary>In the player's own folder on this computer, outside the game and the repository.</summary>
     private const string SavePath = "user://controls.cfg";
-    private const string AdminPanelAction = "admin_panel";
     private const string SpeedSection = "speed_percent";
     private const string MouseSpeedKey = "mouse";
     private const string AimKeySpeedKey = "aim_keys";
@@ -186,11 +185,6 @@ public static class PlayerControls
         let code = Keys.Get(action, slot)
         where code != KeyMap.None && (except is null || !Keys.IsShared(action, except, slot))
         select NameOf(slot, code));
-
-    /// <summary>Whether an action has the key that opens the admin panel. A released game has no panel.</summary>
-    public static bool OpensAdminPanel(string action) =>
-        OS.IsDebugBuild() && InputMap.ActionGetEvents(AdminPanelAction).Any(
-            open => InputMap.ActionGetEvents(action).Any(own => own.IsMatch(open)));
 
     private static int ClampSpeed(int percent) => Math.Clamp(percent, LeastSpeed, MostSpeed);
 
