@@ -76,6 +76,22 @@ You can run the game from source on Windows or a Mac. You need the [.NET 10 SDK]
    "$GODOT4" --path .
    ```
 
+## Make a Windows version to share
+
+This makes a copy of the game that runs without Godot or .NET. The settings are in `export_presets.cfg`.
+
+1. Install the export templates once. In the Godot editor, choose **Editor > Manage Export Templates** and download the ones for your version.
+2. In the project folder, in PowerShell:
+
+   ```powershell
+   New-Item -ItemType Directory -Force dist
+   & $env:GODOT4 --headless --path . --export-release Windows dist/TankGame.exe
+   ```
+
+3. Share the whole `dist` folder, for example as a ZIP. `TankGame.exe` needs the files beside it. It is about 185 MB.
+
+The test panel is not in this version. Windows may warn about an unknown publisher, because the game is not signed.
+
 ## Controls
 
 | Input | Action |
