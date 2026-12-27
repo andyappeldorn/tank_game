@@ -42,7 +42,7 @@ The game is developed on both systems and released for Windows. Keep code, paths
 - Children report upward with signals; parents call methods on children.
 - Read input through named actions in `project.godot`.
 - Defer adding or removing physics nodes inside collision callbacks.
-- Physics layers: 1 walls and rocks, 2 low obstacles (fences, trees), 3 tanks, 4 pickups, 5 trees (stop shells), 6 edges of hills (stop enemies only).
+- Physics layers: 1 walls and rocks, 2 low obstacles (fences, trees), 3 tanks, 4 pickups, 5 trees (stop shells).
 - Physics interpolation is on. After placing or teleporting a node, call `ResetPhysicsInterpolation()`. Anything that follows a moving node in `_Process` uses `GetGlobalTransformInterpolated()`.
 - Commit `.uid` files. Ignore `.godot/`, `bin/` and `obj/`.
 - Use simple placeholder shapes until the game is fun.
